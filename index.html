@@ -1,0 +1,2428 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>رواج — محتوى يروّج شغلك ويبيع عنك</title>
+<meta name="description" content="رواج: منصة عربية للبائعين وصنّاع المحتوى والفرق. محتوى باللهجات، تصاميم جاهزة، كتالوج منتجات، أدوات بيع وواتساب، ذاكرة علامة وتقويم نشر." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef0f4; --surface:#ffffff; --surface2:#e3e7ef; --ink:#101827; --muted:#5b6472;
+  --line:#d3d9e4; --brand:#14213d; --brand-dark:#0b1220; --accent:#c99a2c;
+  --brand-soft:#e2e7f0; --accent-soft:#f6ead0; --shadow:0 18px 44px rgba(16,24,39,.12);
+  --radius:20px; --gold-ink:#7a5a08;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#070b14; --surface:#101827; --surface2:#182238; --ink:#f5efe1; --muted:#aeb6c4;
+    --line:#2a3550; --brand:#d8ad45; --brand-dark:#f0c96a; --accent:#d8ad45;
+    --brand-soft:#252d47; --accent-soft:#2d2818; --shadow:0 18px 44px rgba(0,0,0,.5);
+    --gold-ink:#f0c96a;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+h1,h2,h3,.brand{font-family:"Tajawal",sans-serif;line-height:1.3;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 18px}
+
+nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:16px;padding:11px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.35rem;text-decoration:none}
+.brand-mark{width:40px;height:40px;border-radius:13px;background:var(--brand);color:var(--bg);display:grid;place-items:center;font-size:1.3rem;font-weight:900;flex:none}
+.brand small{display:block;font-family:"IBM Plex Sans Arabic";font-size:.68rem;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.nav-links{display:flex;gap:2px;margin-inline-start:auto}
+.nav-links a{text-decoration:none;color:var(--muted);font-weight:600;padding:8px 11px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center}
+.nav-links a:hover{color:var(--ink);background:var(--surface2)}
+.plan-badge{background:var(--brand-soft);color:var(--brand-dark);font-weight:800;border-radius:999px;padding:6px 14px;font-size:.85rem;white-space:nowrap}
+@media(max-width:860px){.nav-links{display:none}.plan-badge{margin-inline-start:auto}}
+
+.hero{padding:54px 0 34px;display:grid;grid-template-columns:1.12fr .88fr;gap:38px;align-items:center}
+@media(max-width:880px){.hero{grid-template-columns:1fr;padding-top:34px}}
+.hero h1{font-size:clamp(2.05rem,5.4vw,3.45rem);font-weight:900}
+.hero h1 .hl{color:var(--gold-ink)}
+.hero p.lead{color:var(--muted);font-size:1.13rem;margin:16px 0 24px;max-width:35em}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:12px 24px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.btn-primary{background:var(--brand);color:var(--bg)}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-ghost{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.hero-points{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;color:var(--muted);font-size:.92rem;font-weight:600}
+.hero-points span::before{content:"✓ ";color:var(--brand);font-weight:900}
+
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:34px;box-shadow:var(--shadow);padding:20px;max-width:380px;margin:0 auto;width:100%}
+.phone-head{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:900;font-family:"Tajawal"}
+.phone-head b{display:block;font-size:.95rem}
+.phone-head small{color:var(--muted)}
+.post{padding:16px 2px 6px;font-size:.98rem}
+.post .tags{color:var(--brand-dark);font-weight:600}
+.post-actions{display:flex;gap:8px;margin-top:14px}
+.chip{flex:1;text-align:center;background:var(--surface2);border-radius:10px;padding:8px 4px;font-size:.85rem;font-weight:700;color:var(--muted)}
+.mini-stat{display:flex;justify-content:space-between;gap:10px;background:var(--brand-soft);border-radius:14px;padding:12px 16px;margin-top:14px;font-weight:800}
+.mini-stat small{color:var(--muted);font-weight:600;display:block}
+
+section{padding:42px 0}
+.sec-head{max-width:660px;margin-bottom:24px}
+.sec-head h2{font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:900}
+.sec-head p{color:var(--muted);margin:8px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+/* dashboard */
+.dash{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:880px){.dash{grid-template-columns:1fr 1fr}}
+.dash .stat{padding:18px}
+.stat small{color:var(--muted);font-weight:600;display:block}
+.stat b{font-size:1.55rem;font-family:"Tajawal";font-weight:900}
+.stat .sub{color:var(--muted);font-size:.86rem}
+
+/* templates */
+.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:880px){.tpl-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.tpl-grid{grid-template-columns:1fr}}
+.tpl{padding:20px;text-align:start;width:100%}
+.tpl .ic{width:44px;height:44px;border-radius:14px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-size:1.25rem;margin-bottom:12px}
+.tpl h3{font-size:1.08rem;font-weight:800}
+.tpl p{color:var(--muted);margin:5px 0 12px;font-size:.94rem}
+.tpl .use{color:var(--brand-dark);font-weight:800;font-size:.9rem}
+button.tpl{border:1px solid var(--line);background:var(--surface)}
+button.tpl:hover{border-color:var(--brand)}
+
+/* studio */
+.studio{display:grid;grid-template-columns:400px 1fr;gap:0;overflow:hidden}
+@media(max-width:880px){.studio{grid-template-columns:1fr}}
+.studio-form{padding:24px;border-inline-end:1px solid var(--line)}
+@media(max-width:880px){.studio-form{border-inline-end:0;border-bottom:1px solid var(--line)}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.tool{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:9px 15px;font-weight:700;font-size:.9rem}
+.tool[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+label{display:block;font-weight:700;font-size:.92rem;margin:14px 0 6px}
+input[type=text],input[type=search],input[type=number],input[type=tel],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+textarea{resize:vertical;min-height:72px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
+.gen-btn{width:100%;margin-top:20px;font-size:1.05rem}
+.form-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.form-row .small-btn{flex:1 1 130px}
+.credits{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:.9rem;color:var(--muted);font-weight:600}
+.credits b{color:var(--ink)}
+.bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .4s}
+.studio-out{padding:24px;background:var(--surface2)}
+.out-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.out-head h3{font-size:1.1rem;font-weight:800}
+.out-head .spacer{margin-inline-start:auto}
+.small-btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-weight:700;font-size:.88rem}
+.small-btn:disabled{opacity:.5;cursor:default}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:40px 20px;text-align:center;color:var(--muted);background:var(--surface)}
+.empty .big{font-size:2rem;display:block;margin-bottom:8px;color:var(--brand);font-family:"Tajawal";font-weight:900}
+.variant{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.variant p{margin:0;white-space:pre-wrap}
+.variant-foot{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.variant-tag{font-size:.8rem;font-weight:800;color:var(--brand-dark);background:var(--brand-soft);border-radius:999px;padding:3px 12px}
+.variant-foot .push{margin-inline-start:auto}
+.list-box{margin-top:22px}
+.list-box h4{margin:0 0 10px;font-size:.98rem}
+.list-box .hint{color:var(--muted);font-size:.86rem;margin:-6px 0 12px}
+.item{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:.92rem}
+.item .grow{flex:1;min-width:0}
+.item .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .grow small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .small-btn{flex:none;padding:6px 11px}
+
+/* calendar */
+.cal-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:20px}
+.cal-controls .fld{flex:1;min-width:180px}
+.cal-controls label{margin-top:0}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:9px 20px;font-weight:800;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--bg)}
+.cal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:880px){.cal-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.cal-grid{grid-template-columns:1fr}}
+.day{padding:18px}
+.day .dow{color:var(--brand-dark);font-weight:800;font-size:.86rem}
+.day h3{font-size:1.02rem;font-weight:800;margin:3px 0 6px}
+.day p{color:var(--muted);margin:0;font-size:.93rem}
+.day .kind{display:inline-block;margin-top:12px;background:var(--accent-soft);color:var(--ink);font-weight:700;font-size:.8rem;border-radius:999px;padding:3px 11px}
+
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:880px){.plans{grid-template-columns:1fr}}
+.plan{padding:28px;position:relative;display:flex;flex-direction:column}
+.plan.pop{border:2px solid var(--brand)}
+.pop-tag{position:absolute;top:-14px;inset-inline-start:24px;background:var(--brand);color:var(--bg);font-weight:800;font-size:.82rem;border-radius:999px;padding:4px 16px}
+.plan h3{font-size:1.25rem;font-weight:900}
+.plan .desc{color:var(--muted);font-size:.94rem;margin:6px 0 18px}
+.price{font-family:"Tajawal";font-size:2.4rem;font-weight:900;line-height:1}
+.price small{font-size:.95rem;color:var(--muted);font-weight:600}
+.save-note{color:var(--brand-dark);font-weight:800;font-size:.88rem;min-height:1.4em;margin-top:6px}
+.plan ul{list-style:none;padding:0;margin:18px 0 24px;flex:1}
+.plan li{padding:6px 0;color:var(--muted);font-weight:500}
+.plan li::before{content:"✓ ";color:var(--brand);font-weight:900}
+.plan li.off::before{content:"— ";color:var(--muted)}
+.plan .btn{width:100%}
+.plan.current{outline:2px solid var(--accent);outline-offset:-2px}
+.billing-toggle{margin-bottom:24px}
+.note{color:var(--muted);font-size:.88rem;margin-top:14px}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden}
+@media(max-width:880px){.calc{grid-template-columns:1fr}}
+.calc-in{padding:26px;border-inline-end:1px solid var(--line)}
+@media(max-width:880px){.calc-in{border-inline-end:0;border-bottom:1px solid var(--line)}}
+input[type=range]{width:100%;accent-color:var(--brand);min-height:40px}
+.range-val{font-weight:900;color:var(--brand-dark)}
+.calc-out{padding:26px;background:var(--surface2)}
+.big-num{font-family:"Tajawal";font-size:2.6rem;font-weight:900;line-height:1.1;color:var(--brand-dark)}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.calc-grid .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.calc-grid .stat b{font-size:1.25rem}
+.scenarios{width:100%;border-collapse:collapse;margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.scenarios th,.scenarios td{padding:11px 14px;text-align:start;border-bottom:1px solid var(--line)}
+.scenarios tr:last-child td{border-bottom:0}
+.scenarios th{color:var(--muted);font-size:.88rem;background:var(--surface2)}
+@media(max-width:560px){.scenarios th,.scenarios td{padding:9px 8px;font-size:.9rem}}
+
+/* examples / steps / about */
+.examples{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:880px){.examples{grid-template-columns:1fr}}
+.ex{padding:20px}
+.ex .who{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.ex .who b{display:block}
+.ex .who small{color:var(--muted)}
+.ex p{margin:0;color:var(--muted);white-space:pre-wrap;font-size:.95rem}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:880px){.steps{grid-template-columns:1fr}}
+.step{padding:24px}
+.step .num{width:42px;height:42px;border-radius:14px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-family:"Tajawal";font-weight:900;font-size:1.15rem;margin-bottom:14px}
+.step h3{font-size:1.1rem;font-weight:800;margin-bottom:6px}
+.step p{color:var(--muted);margin:0;font-size:.96rem}
+.about{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
+@media(max-width:880px){.about{grid-template-columns:1fr}}
+.about p{color:var(--muted);margin:0 0 14px}
+.support{padding:24px}
+.support h3{font-weight:800;margin-bottom:10px}
+.support a{display:flex;justify-content:space-between;gap:10px;text-decoration:none;font-weight:700;padding:12px 2px;border-bottom:1px solid var(--line);min-height:44px;align-items:center}
+.support a:last-child{border-bottom:0}
+.support a span{color:var(--brand-dark)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 20px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:800;padding:14px 0;min-height:40px}
+details p{color:var(--muted);margin:0 0 16px}
+footer{border-top:1px solid var(--line);padding:32px 0 46px;color:var(--muted);font-size:.93rem}
+.foot-in{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap}
+.foot-links a{text-decoration:none;font-weight:600}
+/* brand memory / design / products / assistant */
+.split{display:grid;grid-template-columns:400px 1fr;gap:0;overflow:hidden}
+@media(max-width:880px){.split{grid-template-columns:1fr}}
+.split-form{padding:24px;border-inline-end:1px solid var(--line)}
+@media(max-width:880px){.split-form{border-inline-end:0;border-bottom:1px solid var(--line)}}
+.split-out{padding:24px;background:var(--surface2)}
+.brand-preview{background:var(--brand-dark);color:#f5efe1;border-radius:18px;padding:24px;min-height:100%}
+@media(prefers-color-scheme:dark){.brand-preview{background:#0b1220;border:1px solid var(--line)}}
+.brand-preview h3{font-size:1.6rem;font-weight:900;color:#f0c96a}
+.brand-preview p{color:#d7dce8}
+.brand-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.brand-tags span{border:1px solid rgba(240,201,106,.55);color:#f0c96a;border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:700}
+.swatches{display:flex;gap:10px;margin-top:6px}
+.swatch{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);padding:0}
+.swatch[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;border-radius:16px;box-shadow:var(--shadow);background:#101827}
+.product-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:880px){.product-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.product-grid{grid-template-columns:1fr}}
+.product{padding:18px}
+.product h3{font-weight:800}
+.product .price-line{color:var(--gold-ink);font-weight:900;font-family:"Tajawal";font-size:1.2rem;margin:6px 0}
+.product p{color:var(--muted);margin:0 0 14px;font-size:.94rem}
+.product .row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.assistant-plan{display:grid;gap:12px}
+.plan-step{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.plan-step .n{flex:none;width:38px;height:38px;border-radius:12px;background:var(--brand);color:var(--bg);display:grid;place-items:center;font-family:"Tajawal";font-weight:900}
+.plan-step h3{font-size:1rem;font-weight:800}
+.plan-step p{margin:3px 0 0;color:var(--muted);font-size:.94rem}
+.status-select{margin-top:12px;min-height:42px!important;padding:8px 12px!important}
+.roadmap{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:880px){.roadmap{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.roadmap{grid-template-columns:1fr}}
+.phase{padding:20px}
+.phase small{color:var(--gold-ink);font-weight:900}
+.phase h3{font-weight:800;margin:4px 0 6px}
+.phase p{color:var(--muted);margin:0;font-size:.93rem}
+
+/* onboarding / backup / checker / occasions */
+.dash-tools{display:grid;grid-template-columns:1.15fr .85fr;gap:26px}
+@media(max-width:880px){.dash-tools{grid-template-columns:1fr}}
+.dash-tools h3{font-weight:900;font-size:1.08rem}
+.dash-tools p{color:var(--muted);margin:6px 0 14px;font-size:.94rem}
+.checklist{display:grid;gap:8px}
+.check-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-weight:700;font-size:.93rem;text-decoration:none}
+.check-item .box{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;color:transparent;background:var(--surface)}
+.check-item.done .box{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+.check-item.done{color:var(--muted)}
+.check-item .go{margin-inline-start:auto;color:var(--gold-ink);font-size:.85rem;font-weight:800}
+.score-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.score-num{font-family:"Tajawal";font-size:3.2rem;font-weight:900;line-height:1;color:var(--brand-dark)}
+.score-label{color:var(--muted);font-weight:700}
+.check-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.check-stats span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:.86rem;font-weight:700}
+.check-tips{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.check-tips li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.94rem}
+.check-tips li b{color:var(--brand-dark)}
+.occ-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:880px){.occ-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.occ-grid{grid-template-columns:1fr}}
+.occ{padding:18px}
+.occ .when{color:var(--gold-ink);font-weight:900;font-size:.88rem}
+.occ h3{font-weight:800;margin:3px 0 6px}
+.occ p{color:var(--muted);margin:0 0 14px;font-size:.93rem}
+.cal-progress{margin-bottom:16px;font-weight:800;color:var(--muted)}
+.cal-progress b{color:var(--ink)}
+.variant-foot .chars{color:var(--muted);font-size:.82rem;font-weight:600}
+/* selling tools */
+.sell-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:880px){.sell-grid{grid-template-columns:1fr}}
+.sell-card{padding:24px}
+.sell-card h3{font-size:1.15rem;font-weight:900}
+.sell-card .sell-desc{color:var(--muted);margin:6px 0 6px;font-size:.95rem}
+.qr-box{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.qr-frame{width:172px;height:172px;flex:none;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;place-items:center;padding:10px;color:#5b6472;font-size:.85rem;font-weight:700;text-align:center}
+.qr-frame img,.qr-frame canvas{width:152px!important;height:152px!important}
+.link-out{direction:ltr;text-align:left;word-break:break-all;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:.9rem;font-weight:600;min-height:46px}
+.ad-results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.ad-results .stat{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:13px 15px}
+.ad-results .stat b{font-size:1.3rem}
+.verdict{margin-top:14px;border-radius:14px;padding:14px 16px;font-weight:700;background:var(--accent-soft);border:1px solid var(--line)}
+.reply-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.reply-card{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin-bottom:12px}
+.reply-card p{margin:0;white-space:pre-wrap}
+.reply-card .small-btn{margin-top:12px}
+.idea-card{background:var(--brand-dark);color:#f5efe1;border-radius:16px;padding:20px;margin-top:14px}
+@media(prefers-color-scheme:dark){.idea-card{background:#0b1220;border:1px solid var(--line)}}
+.idea-card .idea-kind{color:#f0c96a;font-weight:900;font-size:.88rem}
+.idea-card h4{margin:4px 0 6px;font-family:"Tajawal";font-size:1.25rem;font-weight:900;color:#f0c96a}
+.idea-card p{margin:0;color:#d7dce8}
+.tool-search{margin-bottom:10px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media print{nav,.toast,.btn,.small-btn,.seg{display:none!important}section{padding:16px 0}.card{box-shadow:none}body{background:#fff}}
+.toast{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  inset-inline:0;margin:0 auto;width:fit-content;max-width:92vw;z-index:80;
+  background:var(--ink);color:var(--bg);font-weight:700;border-radius:14px;padding:13px 22px;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateY(10px);transition:.3s;text-align:center}
+.toast.show{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><span class="brand-mark">ر</span><span>رواج<small>RAWAJ</small></span></a>
+    <div class="nav-links">
+      <a href="#studio">المحتوى</a>
+      <a href="#design">التصميم</a>
+      <a href="#products">المنتجات</a>
+      <a href="#sell">أدوات البيع</a>
+      <a href="#calendar">التقويم</a>
+      <a href="#plans">الاشتراكات</a>
+    </div>
+    <span class="plan-badge" id="planBadge">الخطة المجانية</span>
+  </div>
+</nav>
+
+<header class="wrap hero" id="top">
+  <div>
+    <h1>من أول فكرة…<br>لشغل <span class="hl">يروّج ويبيع</span></h1>
+    <p class="lead">منصة عربية للبائعين وصنّاع المحتوى والفرق في كل مكان: محتوى بلهجتك، تصاميم جاهزة للنشر، كتالوج منتجات، تقويم نشر، وذاكرة علامة تحفظ أسلوبك — كل شغلك التسويقي في مكان واحد.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#studio">ابدأ مجاناً</a>
+      <a class="btn btn-ghost" href="#brand">عرّف علامتك أولاً</a>
+    </div>
+    <div class="hero-points">
+      <span>فصحى ولهجات عربية</span><span>بدون بطاقة للبداية</span><span>محتوى وتصميم ومنتجات</span><span>21 أداة محتوى + أدوات بيع</span>
+    </div>
+  </div>
+  <div class="phone" aria-hidden="true">
+    <div class="phone-head">
+      <span class="avatar">م</span>
+      <div><b>متجرك على إنستغرام</b><small>منشور جهّزه رواج قبل دقيقة</small></div>
+    </div>
+    <div class="post">
+      وصل الجديد اللي كنتوا تستنوه 🔥<br>
+      جودة تفرق من أول استعمال، وسعر ما بيتكرر. اطلب اليوم قبل ما تخلص الكمية!<br>
+      <span class="tags">#تسوق_اونلاين #عروض #جديد</span>
+    </div>
+    <div class="post-actions">
+      <span class="chip">♥ إعجاب</span><span class="chip">💬 تعليق</span><span class="chip">↗ مشاركة</span>
+    </div>
+    <div class="mini-stat">
+      <div><small>وقت وفّرته اليوم</small>منشور جاهز بدل ساعة تفكير</div>
+      <div>ثوانٍ<small>للتجهيز</small></div>
+    </div>
+  </div>
+</header>
+
+<section class="wrap" id="dashboard">
+  <div class="sec-head">
+    <h2>لوحتك</h2>
+    <p>متابعة سريعة لاستخدامك وحدود خطتك ومحتواك في هذه الجلسة.</p>
+  </div>
+  <div class="dash">
+    <div class="card stat"><small>محتوى جهّزته</small><b id="dMade">0</b><div class="sub">توليدة في الجلسة</div></div>
+    <div class="card stat"><small>رصيدك المتبقي</small><b id="dCredits">5</b><div class="sub" id="dCreditsSub">من 5 مجانية</div></div>
+    <div class="card stat"><small>منشورات محفوظة</small><b id="dSaved">0</b><div class="sub">في مكتبتك بالأسفل</div></div>
+    <div class="card stat"><small>منتجاتك وتصاميمك</small><b id="dProjects">0</b><div class="sub" id="dPlanSub">خطتك: المجانية</div></div>
+  </div>
+  <div class="card" style="margin-top:16px;padding:22px">
+    <div class="dash-tools">
+      <div>
+        <h3>خطواتك الأولى <span id="onboardCount" style="color:var(--gold-ink)"></span></h3>
+        <p>امشِ عليها بالترتيب، ورواج بيعلّم كل خطوة بتخلصها بنفسه.</p>
+        <div class="checklist" id="onboardList"></div>
+      </div>
+      <div>
+        <h3>نسخة احتياطية لشغلك</h3>
+        <p>شغلك في هذه النسخة يعيش داخل جلستك. نزّل ملف نسخة احتياطية فيه علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك، واستورده متى رجعت لتكمل من وين وقفت.</p>
+        <div class="form-row">
+          <button class="small-btn" id="exportBackupBtn">تنزيل النسخة الاحتياطية</button>
+          <label class="small-btn" for="importBackupInput" style="margin:0;display:inline-flex;align-items:center;justify-content:center">استيراد نسخة</label>
+          <input type="file" id="importBackupInput" accept=".json,application/json" hidden>
+        </div>
+        <p class="note">الملف يبقى عندك على جهازك؛ لا يُرسل لأي مكان.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="brand">
+  <div class="sec-head">
+    <h2>ذاكرة علامتك</h2>
+    <p>عرّف رواج على مشروعك مرة واحدة: جمهورك، ميزتك، لهجتك، والكلمات التي لا تريدها. بعدها يلتزم المحتوى والتصميم بهويتك.</p>
+  </div>
+  <div class="card split">
+    <div class="split-form">
+      <label for="bName">اسم العلامة</label>
+      <input type="text" id="bName" value="عطر العود الملكي">
+      <label for="bAudience">جمهورك</label>
+      <input type="text" id="bAudience" value="محبو العطور الفاخرة والهدايا">
+      <label for="bEdge">ما الذي يميّزك؟</label>
+      <textarea id="bEdge">ثبات طويل، مكوّنات أصلية، وتغليف هدايا أنيق</textarea>
+      <div class="row2">
+        <div>
+          <label for="bDialect">اللغة واللهجة</label>
+          <select id="bDialect">
+            <option>شامية</option><option>فصحى مهنية</option><option>مصرية</option>
+            <option>خليجية</option><option>مغربية</option>
+          </select>
+        </div>
+        <div>
+          <label for="bAvoid">كلمات ممنوعة</label>
+          <input type="text" id="bAvoid" placeholder="مثال: الأرخص، مضمون 100%">
+        </div>
+      </div>
+      <button class="btn btn-primary gen-btn" id="applyBrandBtn">اعتمد ذاكرة العلامة</button>
+      <p class="note">في هذه النسخة تبقى ذاكرة العلامة داخل جلستك. مع الحسابات عند الإطلاق تُحفظ على مساحة عملك وتُستخدم عبر أجهزتك.</p>
+    </div>
+    <div class="split-out">
+      <div class="brand-preview">
+        <small style="color:#d8ad45;font-weight:800">بطاقة علامتك</small>
+        <h3 id="brandPreviewName">عطر العود الملكي</h3>
+        <p id="brandPreviewText">لـمحبو العطور الفاخرة والهدايا — ثبات طويل، مكوّنات أصلية، وتغليف هدايا أنيق.</p>
+        <div class="brand-tags" id="brandPreviewTags"><span>شامية</span><span>هوية ثابتة</span><span>محتوى على أسلوبك</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="templates">
+  <div class="sec-head">
+    <h2>قوالب جاهزة حسب مجالك</h2>
+    <p>اختر مجالك، ورواج بيعبّي الاستوديو ببيانات قريبة من شغلك. عدّل الاسم والعرض، وجهّز محتواك.</p>
+  </div>
+  <div class="tpl-grid" id="tplGrid"></div>
+</section>
+
+<section class="wrap" id="studio">
+  <div class="sec-head">
+    <h2>استوديو رواج</h2>
+    <p>21 أداة من المنشور والريلز حتى البايو والبريد التسويقي ورسائل الشكر ودعوات الفعاليات. اختر الأداة واللهجة والهدف، واضغط «جهّز المحتوى» (أو Ctrl+Enter). المجانية 5 توليدات للتجربة، وPro ‏300 شهرياً، وBusiness ‏1000 شهرياً — حدود واضحة من أول يوم.</p>
+  </div>
+
+  <div class="card studio">
+    <div class="studio-form">
+      <label for="toolSearch" style="margin-top:0">ابحث عن أداة</label>
+      <input type="search" id="toolSearch" class="tool-search" placeholder="مثال: ريلز، بايو، شكر، وظيفة…">
+      <div class="tools" id="tools" role="group" aria-label="أدوات المحتوى"></div>
+
+      <label for="fName">اسم المشروع أو المنتج</label>
+      <input type="text" id="fName" placeholder="مثال: عطر العود الملكي" value="عطر العود الملكي">
+
+      <div class="row2">
+        <div>
+          <label for="fField">المجال</label>
+          <select id="fField">
+            <option>متجر إلكتروني</option><option>مطعم وكافيه</option><option>عيادة ومركز طبي</option>
+            <option>صالون تجميل</option><option>ملابس وأزياء</option><option>خدمات وتدريب</option>
+            <option>عقارات</option><option>صناعة محتوى</option>
+          </select>
+        </div>
+        <div>
+          <label for="fPlatform">المنصة</label>
+          <select id="fPlatform">
+            <option>إنستغرام</option><option>تيك توك</option><option>فيسبوك</option><option>واتساب</option><option>إكس</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label for="fTone">النبرة</label>
+          <select id="fTone">
+            <option>حماسية</option><option>فخمة</option><option>ودودة</option><option>مباشرة وبسيطة</option>
+          </select>
+        </div>
+        <div>
+          <label for="fOffer">العرض أو السعر (اختياري)</label>
+          <input type="text" id="fOffer" placeholder="مثال: خصم 30% اليوم">
+        </div>
+      </div>
+
+      <label for="fDetail">أهم ميزة أو تفاصيل تريد إبرازها</label>
+      <textarea id="fDetail" placeholder="مثال: ثبات يدوم 12 ساعة، توصيل سريع، دفع عند الاستلام">ثبات يدوم أكثر من 12 ساعة وتوصيل سريع مع دفع عند الاستلام</textarea>
+
+      <div class="row2">
+        <div>
+          <label for="fAudience">الجمهور المستهدف</label>
+          <input type="text" id="fAudience" value="محبو العطور الفاخرة والهدايا">
+        </div>
+        <div>
+          <label for="fObjective">هدف المحتوى</label>
+          <select id="fObjective">
+            <option>زيادة المبيعات</option><option>جذب متابعين جدد</option>
+            <option>بناء الثقة</option><option>حجوزات واستفسارات</option><option>إطلاق منتج</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="fDialect">اللهجة</label>
+          <select id="fDialect">
+            <option>شامية</option><option>فصحى مهنية</option><option>مصرية</option>
+            <option>خليجية</option><option>مغربية</option>
+          </select>
+        </div>
+        <div>
+          <label for="fLength">طول النص</label>
+          <select id="fLength">
+            <option>متوسط</option><option>قصير ومباشر</option><option>مفصّل</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="fSource">نصّك الأصلي (لأدوات إعادة الصياغة والتلخيص والتدقيق)</label>
+      <textarea id="fSource" placeholder="الصق هنا النص الذي تريد إعادة صياغته أو تلخيصه أو تدقيقه"></textarea>
+
+      <button class="btn btn-primary gen-btn" id="genBtn">جهّز المحتوى</button>
+      <div class="form-row">
+        <button class="small-btn" id="saveProjectBtn">حفظ كمشروع</button>
+        <button class="small-btn" id="clearFormBtn">تفريغ الحقول</button>
+      </div>
+
+      <div class="credits"><span>توليدات متبقية بالجلسة</span><b id="creditsTxt">5 من 5</b></div>
+      <div class="bar"><i id="creditsBar" style="width:100%"></i></div>
+    </div>
+
+    <div class="studio-out">
+      <div class="out-head">
+        <h3 id="outTitle">النتيجة</h3>
+        <span class="spacer"></span>
+        <button class="small-btn" id="downloadBtn" disabled>تنزيل الكل (.txt)</button>
+      </div>
+      <div id="outBody">
+        <div class="empty"><span class="big">ر</span>اضغط «جهّز المحتوى» وستظهر هنا 3 نسخ جاهزة للنسخ والنشر.</div>
+      </div>
+
+      <div class="list-box" id="projectsBox" hidden>
+        <h4>مشاريعي</h4>
+        <p class="hint">محفوظة في هذه الجلسة — حمّل أي مشروع ليرجع الاستوديو لبياناته.</p>
+        <div id="projectsList"></div>
+      </div>
+
+      <div class="list-box" id="savedBox" hidden>
+        <h4>مكتبة منشوراتي</h4>
+        <p class="hint">النسخ التي حفظتها من النتائج، جاهزة للنسخ متى احتجتها.</p>
+        <div id="savedList"></div>
+      </div>
+
+      <div class="list-box" id="historyBox" hidden>
+        <h4>آخر ما جهّزته</h4>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="wrap" id="check">
+  <div class="sec-head">
+    <h2>فحص قبل النشر</h2>
+    <p>الصق أي منشور قبل ما تنشره، ورواج بيفحص طوله وخطافه ودعوته للطلب وهاشتاغاته وكلمات علامتك الممنوعة، وبيعطيك درجة ونصائح واضحة.</p>
+  </div>
+  <div class="card split">
+    <div class="split-form">
+      <label for="checkText">نص المنشور</label>
+      <textarea id="checkText" style="min-height:150px" placeholder="الصق هنا المنشور الذي تريد فحصه قبل النشر"></textarea>
+      <label for="checkPlatform">وين رح تنشره؟</label>
+      <select id="checkPlatform">
+        <option>إنستغرام</option><option>تيك توك</option><option>فيسبوك</option><option>واتساب</option><option>إكس</option>
+      </select>
+      <button class="btn btn-primary gen-btn" id="checkBtn">افحص المنشور</button>
+      <p class="note">الفحص فوري وداخل صفحتك؛ نصّك لا يغادر جهازك.</p>
+    </div>
+    <div class="split-out" id="checkOut">
+      <div class="empty"><span class="big">ر</span>الصق منشورك واضغط «افحص المنشور» لتظهر درجته ونصائحه هنا. أو اضغط «افحصه» تحت أي نسخة جهّزها الاستوديو.</div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="design">
+  <div class="sec-head">
+    <h2>استوديو التصميم</h2>
+    <p>حوّل عرضك إلى منشور بصري جاهز: اختر المقاس واللون، عدّل النص، ونزّل التصميم PNG بجودة النشر.</p>
+  </div>
+  <div class="card split">
+    <div class="split-form">
+      <label for="dzTitle">العنوان الرئيسي</label>
+      <input type="text" id="dzTitle" value="وصل الجديد">
+      <label for="dzSub">النص المساعد</label>
+      <textarea id="dzSub">ثبات يدوم أكثر من 12 ساعة — اطلب اليوم قبل نفاد الكمية</textarea>
+      <label for="dzBrand">اسم العلامة على التصميم</label>
+      <input type="text" id="dzBrand" value="عطر العود الملكي">
+      <div class="row2">
+        <div>
+          <label for="dzSize">المقاس</label>
+          <select id="dzSize">
+            <option value="1080x1080">منشور مربع 1080×1080</option>
+            <option value="1080x1350">منشور عمودي 1080×1350</option>
+            <option value="1080x1920">ستوري / ريلز 1080×1920</option>
+            <option value="1200x628">إعلان أفقي 1200×628</option>
+          </select>
+        </div>
+        <div>
+          <label for="dzStyle">أسلوب التصميم</label>
+          <select id="dzStyle">
+            <option value="royal">ملكي داكن وذهبي</option>
+            <option value="clean">فاتح نظيف</option>
+            <option value="bold">عرض صريح</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="dzBadge">شارة العرض (اختياري)</label>
+          <input type="text" id="dzBadge" placeholder="مثال: خصم 30% اليوم">
+        </div>
+        <div>
+          <label for="dzPattern">زخرفة الخلفية</label>
+          <select id="dzPattern">
+            <option value="circles">دوائر ناعمة</option>
+            <option value="lines">خطوط مائلة</option>
+            <option value="none">بدون زخرفة</option>
+          </select>
+        </div>
+      </div>
+      <label>لون التمييز</label>
+      <div class="swatches" id="dzSwatches" role="group" aria-label="لون التمييز">
+        <button class="swatch" data-color="#c99a2c" style="background:#c99a2c" aria-label="ذهبي" aria-pressed="true"></button>
+        <button class="swatch" data-color="#0a7a5f" style="background:#0a7a5f" aria-label="أخضر" aria-pressed="false"></button>
+        <button class="swatch" data-color="#b42318" style="background:#b42318" aria-label="أحمر" aria-pressed="false"></button>
+        <button class="swatch" data-color="#2456a6" style="background:#2456a6" aria-label="أزرق" aria-pressed="false"></button>
+        <button class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="بنفسجي" aria-pressed="false"></button>
+      </div>
+      <button class="btn btn-primary gen-btn" id="dzDownloadBtn">تنزيل التصميم PNG</button>
+      <div class="form-row"><button class="small-btn" id="dzShuffleBtn">جرّب شكلاً آخر</button></div>
+      <p class="note">المعاينة تتحدث مباشرة أثناء الكتابة، والملف المنزّل بالمقاس الكامل المختار.</p>
+    </div>
+    <div class="split-out">
+      <canvas class="poster" id="posterCanvas" width="1080" height="1080" aria-label="معاينة التصميم"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="products">
+  <div class="sec-head">
+    <h2>كتالوج منتجاتك</h2>
+    <p>احفظ منتجاتك بأسعارها ومزاياها، وحوّل أي منتج إلى محتوى بيعي بضغطة، أو صدّر الكتالوج CSV لمتجرك.</p>
+  </div>
+  <div class="card split" style="margin-bottom:18px">
+    <div class="split-form">
+      <label for="pName">اسم المنتج</label>
+      <input type="text" id="pName" placeholder="مثال: عطر العود الملكي 100مل">
+      <div class="row2">
+        <div><label for="pPrice">السعر</label><input type="text" id="pPrice" placeholder="مثال: 45$"></div>
+        <div><label for="pStock">الحالة</label>
+          <select id="pStock"><option>متوفر</option><option>كمية محدودة</option><option>نفد مؤقتاً</option></select>
+        </div>
+      </div>
+      <label for="pDesc">أهم مزايا المنتج</label>
+      <textarea id="pDesc" placeholder="مثال: ثبات 12 ساعة، تغليف هدايا، توصيل سريع"></textarea>
+      <button class="btn btn-primary gen-btn" id="addProductBtn">أضف إلى الكتالوج</button>
+    </div>
+    <div class="split-out">
+      <h3 style="font-weight:800;margin-bottom:8px">تصدير واستيراد</h3>
+      <p style="color:var(--muted)">نزّل كتالوجك CSV لمتجرك أو جداول البيانات، أو انسخه قائمة واتساب، أو نزّله صورة قائمة أسعار جاهزة للمشاركة والطباعة، أو استورد ملف CSV بنفس الأعمدة: الاسم، السعر، الحالة، المزايا.</p>
+      <div class="form-row">
+        <button class="small-btn" id="exportCsvBtn">تصدير CSV</button>
+        <button class="small-btn" id="waListBtn">نسخ قائمة واتساب</button>
+        <button class="small-btn" id="priceListBtn">قائمة أسعار PNG</button>
+        <label class="small-btn" for="importCsvInput" style="margin:0;display:inline-flex;align-items:center;justify-content:center">استيراد CSV</label>
+        <input type="file" id="importCsvInput" accept=".csv,text/csv" hidden>
+      </div>
+      <p class="note">الكتالوج محفوظ داخل جلستك في هذه النسخة، وينتقل لحسابك عند إطلاق الحسابات.</p>
+    </div>
+  </div>
+  <label for="pSearch" style="margin-top:0">ابحث في كتالوجك</label>
+  <input type="search" id="pSearch" placeholder="اكتب اسم منتج لتصفية الكتالوج" style="margin-bottom:16px">
+  <div class="product-grid" id="productGrid"></div>
+</section>
+
+<section class="wrap" id="sell">
+  <div class="sec-head">
+    <h2>أدوات البيع</h2>
+    <p>اللي بيحوّل المحتوى لطلبات: رابط طلب واتساب مع رمز QR، حاسبة ربحية إعلانات، ردود جاهزة على اعتراضات الزبائن، وفكرة محتوى جديدة كل يوم. كلها تشتغل فوراً وبدون ما تستهلك رصيد توليداتك.</p>
+  </div>
+  <div class="sell-grid">
+
+    <div class="card sell-card">
+      <h3>رابط طلب واتساب + QR</h3>
+      <p class="sell-desc">اكتب رقمك بصيغة دولية، ورواج بيجهّز رابطاً يفتح محادثة واتساب برسالة طلب جاهزة — حطّه بالبايو، أو اطبع الـQR على تغليفك وواجهة محلك.</p>
+      <label for="waPhone">رقم واتساب (مع رمز الدولة، بدون +)</label>
+      <input type="tel" id="waPhone" inputmode="numeric" placeholder="مثال: 970599000000" autocomplete="tel">
+      <label for="waMsg">رسالة الطلب الجاهزة</label>
+      <textarea id="waMsg" placeholder="أهلاً، بدي أطلب…"></textarea>
+      <label>رابطك</label>
+      <div class="link-out" id="waLinkOut">اكتب رقمك وبيظهر الرابط هنا</div>
+      <div class="qr-box">
+        <div class="qr-frame" id="qrFrame">رمز QR بيظهر هنا بعد كتابة الرقم</div>
+        <div style="flex:1;min-width:180px">
+          <div class="form-row" style="margin-top:0">
+            <button class="small-btn" id="waCopyBtn">نسخ الرابط</button>
+            <a class="small-btn" id="waOpenBtn" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">فتح الرابط</a>
+          </div>
+          <div class="form-row">
+            <button class="small-btn" id="qrDownloadBtn">تنزيل QR صورة PNG</button>
+          </div>
+          <p class="note">رقمك يبقى داخل جلستك ولا يُرسل لأي مكان؛ الرابط نفسه من واتساب الرسمي wa.me.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card sell-card">
+      <h3>حاسبة ربحية الإعلانات</h3>
+      <p class="sell-desc">قبل ما تصرف على إعلان، اعرف أرقامك: كم طلباً متوقعاً، وكم أقصى كلفة للطلب حتى ما تخسر. الأرقام تقديرية على افتراضاتك أنت.</p>
+      <div class="row2">
+        <div><label for="adBudget">ميزانية الإعلان ($)</label><input type="number" id="adBudget" min="0" step="1" value="50"></div>
+        <div><label for="adCpc">كلفة النقرة المتوقعة ($)</label><input type="number" id="adCpc" min="0" step="0.01" value="0.25"></div>
+      </div>
+      <div class="row2">
+        <div><label for="adConv">نسبة التحويل لطلب (%)</label><input type="number" id="adConv" min="0" max="100" step="0.1" value="3"></div>
+        <div><label for="adPrice">سعر البيع للطلب ($)</label><input type="number" id="adPrice" min="0" step="0.01" value="30"></div>
+      </div>
+      <label for="adCost">كلفتك الكاملة للطلب قبل الإعلان ($)</label>
+      <input type="number" id="adCost" min="0" step="0.01" value="16">
+      <div class="ad-results">
+        <div class="stat"><small>نقرات متوقعة</small><b id="adClicks">—</b></div>
+        <div class="stat"><small>طلبات متوقعة</small><b id="adOrders">—</b></div>
+        <div class="stat"><small>ربحك بعد الإعلان</small><b id="adProfit">—</b></div>
+        <div class="stat"><small>العائد على الإعلان ROAS</small><b id="adRoas">—</b></div>
+        <div class="stat"><small>أقصى كلفة للطلب بدون خسارة</small><b id="adMaxCpa">—</b></div>
+        <div class="stat"><small>أقصى كلفة نقرة بدون خسارة</small><b id="adMaxCpc">—</b></div>
+      </div>
+      <div class="verdict" id="adVerdict">عدّل الأرقام وبتتحدث النتيجة فوراً.</div>
+    </div>
+
+    <div class="card sell-card">
+      <h3>ردود جاهزة على اعتراضات الزبائن</h3>
+      <p class="sell-desc">الزبون قال «غالي» أو «بدي أفكر»؟ اختر الاعتراض وانسخ رداً هادئاً ببيع بدون ضغط، مخصّصاً باسم علامتك.</p>
+      <div class="reply-chips" id="replyChips" role="group" aria-label="اعتراضات الزبائن"></div>
+      <div id="replyOut"></div>
+    </div>
+
+    <div class="card sell-card">
+      <h3>فكرة محتوى اليوم</h3>
+      <p class="sell-desc">فكرة جديدة كل يوم على قدّ مجالك، حتى ما يوقف حسابك ولا يوم. عجبتك؟ جهّزها بالاستوديو بضغطة.</p>
+      <label for="ideaField">مجال شغلك</label>
+      <select id="ideaField">
+        <option>متجر إلكتروني</option><option>مطعم وكافيه</option><option>عيادة ومركز طبي</option>
+        <option>صالون تجميل</option><option>ملابس وأزياء</option><option>خدمات وتدريب</option>
+        <option>عقارات</option><option>صناعة محتوى</option>
+      </select>
+      <div class="idea-card">
+        <div class="idea-kind" id="ideaKind">فكرة اليوم</div>
+        <h4 id="ideaTitle">—</h4>
+        <p id="ideaDesc">—</p>
+      </div>
+      <div class="form-row">
+        <button class="small-btn" id="ideaMakeBtn">جهّزها بالاستوديو</button>
+        <button class="small-btn" id="ideaNextBtn">فكرة ثانية</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="wrap" id="assistant">
+  <div class="sec-head">
+    <h2>مساعد رواج</h2>
+    <p>قلّنا هدفك بجملة واحدة، ونرتّب لك خطة تنفيذ من أدوات رواج: محتوى، تصميم، منتجات وتقويم — وأنت توافق قبل أي خطوة.</p>
+  </div>
+  <div class="card split">
+    <div class="split-form">
+      <label for="aGoal">شو هدفك هالأسبوع؟</label>
+      <textarea id="aGoal" placeholder="مثال: بدي أطلق منتج جديد وأزيد طلبات واتساب قبل نهاية الأسبوع">بدي أطلق منتج جديد وأزيد طلبات واتساب قبل نهاية الأسبوع</textarea>
+      <label for="aChannel">قناتك الأقوى</label>
+      <select id="aChannel">
+        <option>إنستغرام</option><option>تيك توك</option><option>واتساب</option><option>فيسبوك</option>
+      </select>
+      <button class="btn btn-primary gen-btn" id="assistantBtn">رتّب لي الخطة</button>
+      <p class="note">المساعد يقترح ويرتّب فقط؛ لا ينشر ولا يرسل أي شيء عنك.</p>
+    </div>
+    <div class="split-out">
+      <div class="assistant-plan" id="assistantPlan">
+        <div class="empty"><span class="big">ر</span>اكتب هدفك واضغط «رتّب لي الخطة» لتظهر خطواتك مرتبة هنا.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="calendar">
+  <div class="sec-head">
+    <h2>تقويم محتوى جاهز</h2>
+    <p>خطة نشر أسبوعية أو شهرية على قدّ مجالك، مع حالة لكل منشور. النشر التلقائي يأتي لاحقاً عبر القنوات الرسمية وموافقات المنصات — حتى ذلك الحين تنشر بنفسك وتعلّم الحالة هنا.</p>
+  </div>
+  <div class="cal-controls">
+    <div class="fld">
+      <label for="calField">مجال شغلك</label>
+      <select id="calField">
+        <option>متجر إلكتروني</option><option>مطعم وكافيه</option><option>عيادة ومركز طبي</option>
+        <option>صالون تجميل</option><option>ملابس وأزياء</option><option>خدمات وتدريب</option>
+        <option>عقارات</option><option>صناعة محتوى</option>
+      </select>
+    </div>
+    <div class="seg" role="group" aria-label="مدة التقويم">
+      <button id="calWeek" aria-pressed="true">أسبوع</button>
+      <button id="calMonth" aria-pressed="false">شهر كامل</button>
+    </div>
+    <button class="btn btn-primary" id="calGenBtn">جهّز التقويم</button>
+    <button class="small-btn" id="calDownloadBtn" disabled>تنزيل (.txt)</button>
+  </div>
+  <div class="cal-progress" id="calProgress"></div>
+  <div class="cal-grid" id="calGrid"></div>
+</section>
+
+<section class="wrap" id="occasions">
+  <div class="sec-head">
+    <h2>مناسبات تبيع</h2>
+    <p>أقرب المواسم والمناسبات مرتبة حسب قربها من اليوم، مع فكرة حملة لكل واحدة. اضغط «جهّز حملتها» ورواج بيعبّي أداة الحملة الموسمية عنك.</p>
+  </div>
+  <div class="occ-grid" id="occGrid"></div>
+</section>
+
+<section class="wrap">
+  <div class="sec-head">
+    <h2>أمثلة من الاستوديو</h2>
+    <p>نماذج توضيحية من قوالب رواج، بنفس الأسلوب الذي سيصلك.</p>
+  </div>
+  <div class="examples">
+    <div class="card ex">
+      <div class="who"><span class="avatar">م</span><div><b>مطعم وكافيه</b><small>منشور تسويقي</small></div></div>
+      <p>ريحة الشوي وصلت لآخر الشارع 🔥
+طبق اليوم جاهز، والطعم بيحكي عن حاله. تعال جرّب بنفسك، أو اطلب ويوصلك سخن.
+#أكل_لذيذ #مطاعم #جرب_الطعم</p>
+    </div>
+    <div class="card ex">
+      <div class="who"><span class="avatar">ع</span><div><b>عيادة أسنان</b><small>رد واتساب</small></div></div>
+      <p>أهلاً وسهلاً فيك 🌸
+موعد الكشف متاح هالأسبوع، والفحص الأول مع صورة أشعة بسعر خاص.
+تحب أحجزلك الصبح ولا بعد الظهر؟</p>
+    </div>
+    <div class="card ex">
+      <div class="who"><span class="avatar">ب</span><div><b>بوتيك ملابس</b><small>سكربت ريلز</small></div></div>
+      <p>🎬 [0-3ث] «ثلاث قطع بتغيّر إطلالتك كلها»
+[3-20ث] جرّبي كل قطعة قدام الكاميرا
+[20-30ث] «المقاسات بتخلص بسرعة، الرابط بالبايو»</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="roadmap">
+  <div class="sec-head">
+    <h2>رواج يكبر مع شغلك</h2>
+    <p>نبني على مراحل واضحة، وكل مرحلة تُعلن فقط بعد تنفيذها واختبارها. هذا ما بين يديك اليوم، وهذا طريقنا التالي.</p>
+  </div>
+  <div class="roadmap">
+    <div class="card phase"><small>متاح الآن في هذه النسخة</small><h3>المحتوى والتصميم</h3><p>21 أداة محتوى باللهجات، ذاكرة علامة، فحص قبل النشر، تصاميم وقوائم أسعار PNG، كتالوج منتجات، أدوات بيع (واتساب وQR وحاسبة إعلانات وردود اعتراضات)، تقويم نشر، مناسبات موسمية، نسخ احتياطية ومساعد خطوات.</p></div>
+    <div class="card phase"><small>المرحلة التالية</small><h3>الحسابات والحفظ السحابي</h3><p>حساب لكل مستخدم ومساحة عمل لعلامته، بحيث تبقى مشاريعه ومنتجاته محفوظة على كل أجهزته.</p></div>
+    <div class="card phase"><small>بعدها</small><h3>النشر والجدولة الرسمية</h3><p>ربط حسابات التواصل عبر القنوات الرسمية فقط، بعد موافقات المنصات، مع معاينة وموافقة قبل كل نشر.</p></div>
+    <div class="card phase"><small>ثم</small><h3>التطبيق والفرق</h3><p>تطبيق أندرويد بنفس حسابك وبياناتك، ومساحات للوكالات والفرق بأدوار وصلاحيات وتقارير.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="plans">
+  <div class="sec-head">
+    <h2>خطط الاشتراك</h2>
+    <p>ابدأ مجاناً، ورقّي لما يصير رواج جزءاً من يومك. أسعار إطلاق منافسة للمشتركين الأوائل، وحدود استخدام واضحة بلا مفاجآت.</p>
+  </div>
+  <div class="seg billing-toggle" role="group" aria-label="دورة الدفع">
+    <button id="billMonthly" aria-pressed="true">شهري</button>
+    <button id="billYearly" aria-pressed="false">سنوي — شهران مجاناً</button>
+  </div>
+  <div class="plans" id="plansGrid"></div>
+  <p class="note">اختيار خطة هنا يفعّلها تجريبياً داخل جلستك لتجربة الفرق. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p>
+</section>
+
+<section class="wrap" id="calc">
+  <div class="sec-head">
+    <h2>حاسبة أرباح الاشتراكات</h2>
+    <p>لصاحب رواج: حرّك الأرقام وشوف كم مشتركاً تحتاج للدخل الذي تريده. الأرقام تقديرية قبل الضرائب.</p>
+  </div>
+  <div class="card calc">
+    <div class="calc-in">
+      <label for="cSubs">عدد المشتركين المدفوعين: <span class="range-val" id="cSubsVal">200</span></label>
+      <input type="range" id="cSubs" min="10" max="5000" step="10" value="200">
+      <label for="cPrice">سعر الاشتراك الشهري ($): <span class="range-val" id="cPriceVal">9.99</span></label>
+      <input type="range" id="cPrice" min="2" max="30" step="0.01" value="9.99">
+      <label for="cFee">عمولة المتجر / بوابة الدفع (%): <span class="range-val" id="cFeeVal">15</span></label>
+      <input type="range" id="cFee" min="0" max="30" step="1" value="15">
+      <label for="cCost">تكلفة تشغيل لكل مشترك شهرياً ($): <span class="range-val" id="cCostVal">1.5</span></label>
+      <input type="range" id="cCost" min="0" max="5" step="0.25" value="1.5">
+    </div>
+    <div class="calc-out">
+      <small style="color:var(--muted);font-weight:700">صافي الربح الشهري التقديري</small>
+      <div class="big-num" id="netMonthly">$0</div>
+      <div class="calc-grid">
+        <div class="stat"><small>الدخل الشهري قبل المصاريف</small><b id="grossMonthly">$0</b></div>
+        <div class="stat"><small>صافي الربح السنوي</small><b id="netYearly">$0</b></div>
+        <div class="stat"><small>ربحك من كل مشترك</small><b id="perSub">$0</b></div>
+        <div class="stat"><small>مشتركون لربح $1,000 شهرياً</small><b id="needSubs">—</b></div>
+      </div>
+      <table class="scenarios">
+        <tr><th>عدد المشتركين</th><th>صافي الربح الشهري</th><th>صافي الربح السنوي</th></tr>
+        <tbody id="scenarioBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="sec-head">
+    <h2>كيف يشتغل رواج؟</h2>
+    <p>ثلاث خطوات، وخلصت حكاية «شو أنشر اليوم؟».</p>
+  </div>
+  <div class="steps">
+    <div class="card step"><div class="num">1</div><h3>عرّفنا على شغلك</h3><p>اسم مشروعك ومجالك وأهم ميزة عندك. دقيقة واحدة، واحفظه كمشروع لترجعله متى شئت.</p></div>
+    <div class="card step"><div class="num">2</div><h3>اختر الأداة وجهّز</h3><p>منشور، وصف منتج، ريلز، رد واتساب، هاشتاغات أو عنوان إعلان — ثلاث نسخ جاهزة كل مرة.</p></div>
+    <div class="card step"><div class="num">3</div><h3>انسخ وانشر وراقب</h3><p>انسخ النسخة التي تعجبك، احفظها بمكتبتك، وامشِ على تقويم المحتوى حتى يضل حسابك نشيطاً.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="about">
+  <div class="sec-head"><h2>من نحن</h2></div>
+  <div class="about">
+    <div>
+      <p><b>رواج</b> أداة عربية وُلدت من مشكلة يعرفها كل صاحب شغل: المنتج جاهز، والزبائن موجودون، بس المحتوى اليومي بياكل الوقت. كتابة منشور واحد ممكن تاخد ساعة تفكير، وبالآخر بيننشر متأخر أو ما بيننشر أصلاً.</p>
+      <p>عشان هيك عملنا رواج: قوالب عربية مكتوبة بعناية وبلهجة قريبة من الناس، تتخصّص حسب مجالك ومنصّتك ونبرتك، وتعطيك محتوى جاهزاً للنشر بثوانٍ. مطعم، عيادة، بوتيك، متجر إلكتروني أو صانع محتوى — كل واحد إله قالبه وأسلوبه.</p>
+      <p>هدفنا بسيط: شغلك يروّج، ووقتك يضل لشغلك. رواج يُبنى على مراحل: محتوى وتصميم ومنتجات اليوم، ثم حسابات وحفظ سحابي ونشر رسمي وتطبيق أندرويد — ولا نعلن أي مرحلة قبل تنفيذها واختبارها.</p>
+    </div>
+    <div class="card support">
+      <h3>الدعم والمساعدة</h3>
+      <a href="#faq">أسئلة شائعة <span>←</span></a>
+      <a href="#studio">جرّب استوديو المحتوى <span>←</span></a>
+      <a href="#check">فحص قبل النشر <span>←</span></a>
+      <a href="#design">استوديو التصميم <span>←</span></a>
+      <a href="#occasions">مناسبات تبيع <span>←</span></a>
+      <a href="#products">كتالوج المنتجات <span>←</span></a>
+      <a href="#sell">أدوات البيع <span>←</span></a>
+      <a href="#calendar">تقويم المحتوى <span>←</span></a>
+      <a href="#plans">خطط الاشتراك <span>←</span></a>
+      <p class="note">عند الإطلاق الرسمي سيتوفر دعم مباشر داخل حسابك، مع حفظ مشاريعك ومنشوراتك على حسابك الخاص.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="faq">
+  <div class="sec-head"><h2>أسئلة شائعة</h2></div>
+  <details><summary>شو هو رواج بالضبط؟</summary><p>أداة عربية تجهّز محتوى البيع لأصحاب المشاريع وصنّاع المحتوى: منشورات تسويقية، وصف منتجات، سكربتات ريلز، ردود واتساب، هاشتاغات، عناوين إعلانات، بايو حساب، أسماء مشاريع، بريد تسويقي، وصف فيديو، رسائل شكر وطلب تقييم، إعلانات وظائف، دعوات فعاليات، أسئلة ستوري، فحص قبل النشر، أدوات بيع (رابط واتساب وQR وحاسبة إعلانات وردود اعتراضات)، وتقويم محتوى أسبوعي وشهري — كلها بلهجة قريبة من زبائنك.</p></details>
+  <details><summary>شو هي أدوات البيع؟</summary><p>أربع أدوات تشتغل فوراً بدون رصيد توليدات: رابط طلب واتساب مع رمز QR للبايو والتغليف، حاسبة ربحية إعلانات تعرف منها أقصى كلفة للطلب قبل ما تصرف، ردود جاهزة على اعتراضات مثل «السعر غالي»، وفكرة محتوى جديدة كل يوم حسب مجالك. رقم واتسابك يبقى داخل جلستك ولا يُرسل لأي خادم.</p></details>
+  <details><summary>هل الدفع شغال الآن؟</summary><p>لا بعد. هذه نسخة أولى لتجربة الأدوات والخطط، وتفعيل الخطة هنا تجريبي داخل جلستك. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p></details>
+  <details><summary>هل مشاريعي ومنشوراتي محفوظة؟</summary><p>في هذه النسخة تُحفظ مشاريعك ومنشوراتك داخل جلستك الحالية فقط. عند الإطلاق مع حسابات المستخدمين ستبقى محفوظة على حسابك وتفتحها من أي جهاز.</p></details>
+  <details><summary>لأي مجالات ينفع رواج؟</summary><p>متاجر إلكترونية، مطاعم وكافيهات، عيادات ومراكز طبية، صالونات تجميل، ملابس وأزياء، عقارات، خدمات وتدريب، وصناعة محتوى — ولكل مجال قوالب وتقويم خاص فيه.</p></details>
+  <details><summary>شو الفرق بين الخطط؟</summary><p>المجانية 5 توليدات للتجربة. الاحترافية Pro بـ9.99 دولار شهرياً تعطيك 300 توليدة وكل الأدوات وذاكرة علامة وتقويماً شهرياً. والأعمال Business بـ24.99 دولار تعطيك 1000 توليدة وحملات موسمية ومتابعات زبائن وكتالوجاً مع استيراد وتصدير CSV؛ أما العلامات المتعددة وأعضاء الفريق والتقارير فتأتي في مرحلة لاحقة وتُعلن عند تنفيذها. جرّب تفعيل أي خطة تجريبياً من قسم الاشتراكات لتشوف الفرق بنفسك.</p></details>
+  <details><summary>هل ينشر رواج على حساباتي تلقائياً؟</summary><p>ليس بعد. النشر والجدولة التلقائية تحتاج ربطاً رسمياً وموافقات من منصات التواصل، وسنفعّلها فقط عبر القنوات الرسمية مع معاينتك وموافقتك قبل كل نشر. اليوم تجهّز المحتوى والتصميم هنا وتنشر بنفسك.</p></details>
+  <details><summary>الخصوصية والشروط</summary><p>بيانات جلستك الحالية (علامتك ومنتجاتك ومنشوراتك) تبقى داخل متصفحك في هذه النسخة ولا تُرسل لأي خادم. عند إطلاق الحسابات سننشر سياسة خصوصية وشروط استخدام كاملة قبل أي اشتراك مدفوع، مع إمكانية تصدير بياناتك وحذف حسابك.</p></details>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div><b style="color:var(--ink)">رواج</b> — محتوى يروّج شغلك ويبيع عنك.</div>
+    <div class="foot-links">
+      <a href="#studio">المحتوى</a><a href="#design">التصميم</a><a href="#products">المنتجات</a><a href="#sell">أدوات البيع</a>
+      <a href="#plans">الاشتراكات</a><a href="#about">من نحن</a><a href="#faq">الدعم</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+  function money(n){ return "$" + n.toLocaleString("en-US",{maximumFractionDigits: n % 1 ? 2 : 0}); }
+  function copyText(text, doneMsg){
+    function done(){ toast(doneMsg || "تم النسخ — الصقه وانشره مباشرة ✓"); }
+    function fallback(){
+      var ta = document.createElement("textarea"); ta.value = text;
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ toast("انسخ النص يدوياً من البطاقة"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+  function download(name, text, type){
+    var blob = new Blob([text], {type:(type || "text/plain") + ";charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  var FREE_CREDITS = 5;
+  var PLAN_CREDITS = { free:5, pro:300, business:1000 };
+  var state = { tool:"post", plan:"free", planName:"المجانية", credits:FREE_CREDITS,
+                creditLimit:FREE_CREDITS, billing:"monthly", made:0, last:[], history:[],
+                projects:[], saved:[], products:[], designs:0, calDays:7, calText:"",
+                calItems:[], brandApplied:false, brand:{name:"", audience:"", edge:"", dialect:"شامية", avoid:""} };
+
+  /* ---------- dashboard + credits ---------- */
+  function refreshDash(){
+    $("dMade").textContent = state.made;
+    $("dSaved").textContent = state.saved.length;
+    $("dProjects").textContent = state.products.length + state.designs;
+    $("dPlanSub").textContent = "خطتك: " + state.planName;
+    $("dCredits").textContent = state.credits;
+    $("dCreditsSub").textContent = "من " + state.creditLimit + (state.plan === "free" ? " مجانية" : " توليدة بالخطة");
+    $("creditsTxt").textContent = state.credits + " من " + state.creditLimit;
+    $("creditsBar").style.width = Math.max(0, Math.min(100, state.credits / state.creditLimit * 100)) + "%";
+    renderOnboard();
+  }
+  function renderOnboard(){
+    var box = $("onboardList"); if (!box) return;
+    var calDone = state.calItems.some(function(it){ return it.status === "تم نشره" || it.status === "جاهز"; });
+    var steps = [
+      {label:"اعتمد ذاكرة علامتك", done:state.brandApplied, go:"#brand"},
+      {label:"جهّز أول محتوى من الاستوديو", done:state.made > 0, go:"#studio"},
+      {label:"احفظ نسخة بمكتبة منشوراتك", done:state.saved.length > 0, go:"#studio"},
+      {label:"أضف منتجاً لكتالوجك", done:state.products.length > 0, go:"#products"},
+      {label:"نزّل أول تصميم PNG", done:state.designs > 0, go:"#design"},
+      {label:"علّم منشوراً جاهزاً أو منشوراً بالتقويم", done:calDone, go:"#calendar"}
+    ];
+    var doneCount = steps.filter(function(x){ return x.done; }).length;
+    $("onboardCount").textContent = "— " + doneCount + " من " + steps.length;
+    box.innerHTML = "";
+    steps.forEach(function(step){
+      var a = document.createElement("a");
+      a.className = "check-item" + (step.done ? " done" : "");
+      a.href = step.go;
+      var boxEl = document.createElement("span"); boxEl.className = "box"; boxEl.textContent = "✓";
+      var label = document.createElement("span"); label.textContent = step.label;
+      var go = document.createElement("span"); go.className = "go";
+      go.textContent = step.done ? "تم" : "ابدأ ←";
+      a.appendChild(boxEl); a.appendChild(label); a.appendChild(go);
+      box.appendChild(a);
+    });
+  }
+
+  /* ---------- tools ---------- */
+  var TOOLS = [
+    {id:"post",    label:"منشور تسويقي",        title:"منشورات تسويقية"},
+    {id:"product", label:"وصف منتج",            title:"أوصاف منتج"},
+    {id:"reel",    label:"سكربت ريلز / تيك توك", title:"سكربتات ريلز"},
+    {id:"reply",   label:"رد واتساب لزبون",      title:"ردود واتساب"},
+    {id:"ideas",   label:"أفكار محتوى أسبوع",    title:"خطة أفكار الأسبوع"},
+    {id:"tags",    label:"هاشتاغات",             title:"مجموعات هاشتاغات"},
+    {id:"ad",      label:"عناوين إعلانات",       title:"عناوين إعلانات"},
+    {id:"rewrite", label:"إعادة صياغة",          title:"إعادة صياغة نصّك"},
+    {id:"summary", label:"تلخيص",                title:"تلخيص نصّك"},
+    {id:"proof",   label:"تدقيق لغوي",           title:"تدقيق نصّك"},
+    {id:"campaign",label:"حملة موسمية",          title:"أفكار حملة موسمية"},
+    {id:"faq",     label:"أسئلة شائعة للمنتج",   title:"أسئلة شائعة جاهزة"},
+    {id:"followup",label:"متابعة زبون",          title:"رسائل متابعة"},
+    {id:"bio",     label:"بايو حساب",            title:"بايو جاهز لحسابك"},
+    {id:"naming",  label:"اسم مشروع وشعار",      title:"أسماء وشعارات مقترحة"},
+    {id:"email",   label:"بريد تسويقي",          title:"رسائل بريد تسويقية"},
+    {id:"youtube", label:"عنوان ووصف فيديو",     title:"عناوين وأوصاف فيديو"},
+    {id:"thanks",  label:"شكر وطلب تقييم",       title:"رسائل شكر وطلب تقييم"},
+    {id:"job",     label:"إعلان وظيفة",          title:"إعلانات وظائف"},
+    {id:"event",   label:"دعوة فعالية / افتتاح", title:"دعوات فعاليات وافتتاحات"},
+    {id:"story",   label:"أسئلة ستوري تفاعلية",  title:"أسئلة ستوري تفاعلية"}
+  ];
+  var toolsBox = $("tools");
+  function selectTool(id){
+    state.tool = id;
+    Array.prototype.forEach.call(toolsBox.children, function(c){
+      c.setAttribute("aria-pressed", c.dataset.tool === id ? "true" : "false");
+    });
+  }
+  TOOLS.forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "tool"; b.textContent = t.label; b.dataset.tool = t.id;
+    b.setAttribute("aria-pressed", t.id === state.tool ? "true" : "false");
+    b.addEventListener("click", function(){ selectTool(t.id); });
+    toolsBox.appendChild(b);
+  });
+  $("toolSearch").addEventListener("input", function(){
+    var q = $("toolSearch").value.trim();
+    Array.prototype.forEach.call(toolsBox.children, function(c){
+      c.style.display = (!q || c.textContent.indexOf(q) !== -1) ? "" : "none";
+    });
+  });
+
+  var TAG_BANK = {
+    "متجر إلكتروني":["#تسوق_اونلاين","#عروض","#اطلب_الآن","#توصيل_سريع","#دفع_عند_الاستلام","#جديدنا","#خصومات","#تسوق"],
+    "مطعم وكافيه":["#أكل_لذيذ","#مطاعم","#جرب_الطعم","#طبق_اليوم","#قهوة","#فطور","#عشاء","#وصفات"],
+    "عيادة ومركز طبي":["#صحة","#عيادة","#ابتسامة_صحية","#فحص_دوري","#رعاية_طبية","#احجز_موعدك","#صحتك_أهم","#تجميل"],
+    "صالون تجميل":["#جمال","#عناية","#صالون","#شعر","#مكياج","#بشرة_نضرة","#إطلالة","#دلعي_نفسك"],
+    "ملابس وأزياء":["#موضة","#ستايل","#تشكيلة_جديدة","#أزياء","#إطلالة_اليوم","#بوتيك","#ملابس","#أناقة"],
+    "خدمات وتدريب":["#تطوير_ذات","#تعلم","#نجاح","#دورات","#مهارات","#تدريب","#ابدأ_الآن","#استثمر_بنفسك"],
+    "عقارات":["#عقارات","#بيت_الأحلام","#استثمار","#شقق_للبيع","#فلل","#سكن","#فرصة","#عقار"],
+    "صناعة محتوى":["#محتوى","#صناعة_محتوى","#ترند","#ريلز","#فيديو","#تابعنا","#اكسبلور","#يوميات"]
+  };
+  function hashtags(field, platform, n){
+    var base = (TAG_BANK[field] || TAG_BANK["متجر إلكتروني"]).slice(0, n || 3);
+    if (platform === "تيك توك") base = base.concat(["#fyp","#اكسبلور"]);
+    if (platform === "إنستغرام") base = base.concat(["#انستغرام"]);
+    return base.join(" ");
+  }
+
+  function generate(){
+    var name = $("fName").value.trim() || "منتجنا الجديد";
+    var field = $("fField").value, platform = $("fPlatform").value;
+    var tone = $("fTone").value, offer = $("fOffer").value.trim();
+    var detail = $("fDetail").value.trim() || "جودة عالية وتجربة تستحقها";
+    var audience = $("fAudience").value.trim() || state.brand.audience || "زبائنك";
+    var objective = $("fObjective").value, dialect = $("fDialect").value;
+    var length = $("fLength").value, source = $("fSource").value.trim();
+    var brandEdge = state.brand.edge;
+    var tags = hashtags(field, platform);
+    var offerLine = offer ? "\n🎁 " + offer + " — لفترة محدودة!" : "";
+    var ctaByDialect = {
+      "شامية":"اطلب هلق من الرابط بالبايو أو راسلنا خاص 📩",
+      "فصحى مهنية":"اطلب الآن عبر الرابط في الوصف أو راسلنا مباشرة 📩",
+      "مصرية":"اطلب دلوقتي من اللينك في البايو أو ابعتلنا رسالة 📩",
+      "خليجية":"اطلب الحين من الرابط في البايو أو تواصل معنا خاص 📩",
+      "مغربية":"طلب دابا من الرابط في البايو ولا صيفط لينا رسالة 📩"
+    };
+    var cta = platform === "واتساب" ? "راسلنا الآن على واتساب واحجز طلبك 📲"
+            : platform === "تيك توك" ? "تابعنا لمزيد، والرابط بالبايو 🔗"
+            : (ctaByDialect[dialect] || ctaByDialect["شامية"]);
+    var open = {
+      "حماسية":["وصل اللي كنتوا تستنوه 🔥","ما رح تصدقوا شو جهزنا لكم 😍","أخيراً صار متوفر!"],
+      "فخمة":["حين تجتمع الفخامة بالتفاصيل ✨","تجربة راقية تليق بذوقك","لأنك تستحق الأفضل دائماً"],
+      "ودودة":["أهلاً فيكم يا غاليين 💛","حبينا نشارككم شي جديد","من قلبنا لكم"],
+      "مباشرة وبسيطة":["جديدنا اليوم:","باختصار وبدون لف:","إذا بتدور على الأفضل:"]
+    }[tone];
+    var out = [];
+    if (state.tool === "post"){
+      out = [
+        open[0] + "\n" + name + " صار بين إيديكم.\n" + detail + "." + offerLine + "\n" + cta + "\n" + tags,
+        open[1] + "\nليش الكل بيحكي عن " + name + "؟\nلأنه ببساطة: " + detail + "." + offerLine + "\n" + cta + "\n" + tags,
+        "سؤال سريع 👇\nشو أهم شي بتدور عليه؟ إذا جوابك «" + detail + "» فـ" + name + " معمول عشانك." + offerLine + "\n" + cta + "\n" + tags
+      ];
+    } else if (state.tool === "product"){
+      out = [
+        name + "\n\n" + detail + ".\nصُمم ليمنحك تجربة مختلفة من أول استعمال، بخامات مختارة بعناية وتفاصيل مدروسة." + offerLine + "\n" + cta,
+        "✨ " + name + " ✨\n✔ " + detail + "\n✔ جودة مضمونة\n✔ توصيل سريع ودفع عند الاستلام" + offerLine + "\n" + cta,
+        "إذا كنت تبحث عن الأفضل، توقف هنا.\n" + name + " يجمع بين: " + detail + "، وسعر ينافس الجميع." + offerLine + "\n" + cta
+      ];
+    } else if (state.tool === "reel"){
+      out = [
+        "🎬 سكربت ريلز (30 ثانية)\n[0-3ث] خطاف: «استنى! قبل ما تشتري، شوف هاد»\n[3-15ث] اعرض " + name + " من قريب واذكر: " + detail + "\n[15-25ث] جرّبه قدام الكاميرا وبيّن الفرق\n[25-30ث] " + (offer ? offer + " — " : "") + cta + "\n" + tags,
+        "🎬 سكربت «قبل / بعد»\n[0-3ث] «هيك كنت… وهيك صرت»\n[3-20ث] اعرض المشكلة ثم الحل مع " + name + ": " + detail + "\n[20-30ث] نتيجة واضحة + " + cta + "\n" + tags,
+        "🎬 سكربت أسئلة الزبائن\n[0-5ث] «أكثر سؤال بيوصلنا عن " + name + "…»\n[5-25ث] جاوب بثقة: " + detail + (offer ? "، و" + offer : "") + "\n[25-30ث] «عندك سؤال ثاني؟ اكتبه بالتعليقات»\n" + tags
+      ];
+    } else if (state.tool === "reply"){
+      out = [
+        "أهلاً وسهلاً فيك 🌸\nشكراً لتواصلك معنا بخصوص " + name + ".\n" + detail + "." + offerLine + "\nتحب أجهزلك الطلب الآن؟ بس ابعتلي الاسم والعنوان ورقم الجوال.",
+        "هلا فيك 👋\n" + name + " متوفر حالياً، وأهم ما يميزه: " + detail + "." + offerLine + "\nإذا حابب تطلب، أنا جاهز أخدمك خطوة بخطوة.",
+        "مساء الخير 🌙\nوصلت للمكان الصح! " + name + " — " + detail + "." + offerLine + "\nكم قطعة بتحتاج؟ ولوين التوصيل؟"
+      ];
+    } else if (state.tool === "ideas"){
+      out = [
+        "📅 خطة محتوى أسبوع لـ" + name + ":\nالسبت: تعريف بالمنتج وفائدته\nالأحد: رأي زبون حقيقي\nالاثنين: كواليس التحضير\nالثلاثاء: مقارنة قبل/بعد\nالأربعاء: إجابة عن أكثر سؤال متكرر\nالخميس: عرض الأسبوع" + (offer ? " (" + offer + ")" : "") + "\nالجمعة: تفاعل ومسابقة خفيفة",
+        "💡 7 أفكار جاهزة:\n1) «3 أخطاء بتخرب تجربتك»\n2) جولة سريعة بالمكان\n3) تحدي 7 أيام مع " + name + "\n4) أسئلة وأجوبة مباشرة\n5) قصة أول زبون\n6) نصيحة سريعة بـ15 ثانية\n7) إعلان مفاجأة للمتابعين",
+        "🎯 أسبوع بيعي مركز:\nيوم 1-2: إثارة فضول (تشويق)\nيوم 3: إطلاق " + name + " مع " + detail + "\nيوم 4-5: إثبات اجتماعي وآراء\nيوم 6: تذكير بنهاية العرض" + (offer ? " — " + offer : "") + "\nيوم 7: شكر المتابعين وسؤال عن المنتج القادم"
+      ];
+    } else if (state.tool === "tags"){
+      var bank = TAG_BANK[field] || TAG_BANK["متجر إلكتروني"];
+      out = [
+        "مجموعة متوازنة (منشور عادي):\n" + bank.slice(0,5).join(" ") + "\n\nنصيحة: 5 هاشتاغات مركّزة أفضل من 20 عامة.",
+        "مجموعة انتشار (ريلز وتيك توك):\n" + bank.slice(2,7).join(" ") + " #fyp #اكسبلور #ترند\n\nنصيحة: حطها بأول تعليق حتى يضل المنشور نظيفاً.",
+        "مجموعة بيعية (عروض وإعلانات):\n" + bank.slice(0,3).join(" ") + " #عرض_خاص #لفترة_محدودة #اطلب_الآن\n\nنصيحة: بدّل مجموعة كل أسبوع حتى ما يملّ الحساب."
+      ];
+    } else if (state.tool === "rewrite"){
+      var base = source || (name + ": " + detail + (offer ? "، " + offer : ""));
+      out = [
+        "صياغة بيعية أقوى:\n" + open[0] + "\n" + base + "\n" + cta,
+        "صياغة ودودة قريبة من " + audience + ":\nحبينا نشارككم هالشي: " + base + "\nإذا عندكم أي سؤال، إحنا جاهزين نجاوبكم.",
+        "صياغة مختصرة للنشر السريع:\n" + name + " — " + detail + (offer ? " | " + offer : "") + "\n" + cta + "\n" + tags
+      ];
+    } else if (state.tool === "summary"){
+      var src = source || detail;
+      var sentences = src.split(/[.!؟\n]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+      var first = sentences.slice(0,2).join(". ");
+      out = [
+        "ملخص بسطرين:\n" + (first || src) + ".",
+        "ملخص بنقاط:\n• " + sentences.slice(0,4).join("\n• "),
+        "ملخص تسويقي قصير:\n" + name + ": " + detail.split("،")[0] + (offer ? " — " + offer : "") + ". " + cta
+      ];
+    } else if (state.tool === "proof"){
+      var raw = source || detail;
+      var fixed = raw.replace(/\s+/g," ").replace(/\s+([،.!؟])/g,"$1").trim();
+      if (fixed && !/[.!؟]$/.test(fixed)) fixed += ".";
+      out = [
+        "النص بعد التدقيق:\n" + fixed,
+        "نسخة مدققة بفصحى مهنية:\n" + fixed.replace(/هلق/g,"الآن").replace(/بدي/g,"أريد").replace(/شو/g,"ما"),
+        "ملاحظات سريعة:\n• تأكد من علامات الترقيم بعد كل جملة.\n• وحّد صيغة المخاطبة (أنت/أنتم) من أول النص لآخره.\n• اختصر أي جملة أطول من سطرين عند النشر."
+      ];
+    } else if (state.tool === "campaign"){
+      var month = new Date().getMonth() + 1;
+      var season = month >= 3 && month <= 5 ? "الربيع ومواسم الهدايا"
+                 : month >= 6 && month <= 8 ? "الصيف والسفر والعطلات"
+                 : month >= 9 && month <= 11 ? "العودة للمدارس والجامعات وبداية الموسم"
+                 : "نهاية السنة والشتاء والهدايا";
+      out = [
+        "حملة " + season + " لـ" + name + ":\n١) تشويق 3 أيام بسؤال للمتابعين\n٢) إطلاق عرض: " + (offer || "خصم خاص لفترة محدودة") + "\n٣) إثبات اجتماعي: آراء زبائن حقيقية\n٤) تذكير أخير قبل انتهاء العرض\nالهدف: " + objective + " عند " + audience,
+        "فكرة حملة تفاعلية:\nمسابقة بسيطة مرتبطة بـ" + season + "، جائزتها تجربة " + name + "، وشرطها تعليق ومشاركة. المحتوى اليومي: نصيحة، كواليس، رأي زبون، عدّ تنازلي.",
+        "حملة باقات:\nاجمع " + name + " مع منتج مكمل كباقة موسمية بسعر أوضح من شرائهما منفصلين، وسمّها باسم الموسم. ركّز الرسالة على: " + detail + "."
+      ];
+    } else if (state.tool === "faq"){
+      out = [
+        "أسئلة شائعة عن " + name + ":\nس: شو أهم ميزة؟\nج: " + detail + ".\nس: كيف أطلب؟\nج: " + cta + "\nس: في عرض حالياً؟\nج: " + (offer || "تابعنا، العروض بتنزل أول بأول على حساباتنا") + ".",
+        "نسخة واتساب قصيرة:\nأهلاً فيك 🌸 " + name + " متوفر، وأهم ما يميزه: " + detail + ". " + (offer ? offer + ". " : "") + "تحب أجهزلك الطلب؟",
+        "أسئلة لصفحة المنتج:\n• لمن يناسب؟ " + audience + "\n• ما الذي يميّزه؟ " + (brandEdge || detail) + "\n• كيف أبدأ؟ " + cta
+      ];
+    } else if (state.tool === "followup"){
+      out = [
+        "متابعة سلة متروكة:\nأهلاً فيك 🌸 لاحظنا إنك كنت قريب تطلب " + name + ". إذا عندك أي سؤال عن " + detail + " إحنا جاهزين، وطلبك بينحجزلك اليوم" + (offer ? " مع " + offer : "") + ".",
+        "متابعة بعد الشراء:\nشكراً لثقتك فينا 💛 كيف كانت تجربتك مع " + name + "؟ رأيك بيهمنا، وإذا احتجت أي مساعدة راسلنا بأي وقت.",
+        "رد على شكوى بهدوء:\nحقك علينا، وبنعتذر عن أي إزعاج. خلينا نحل الموضوع فوراً: ابعتلنا رقم الطلب وصورة المشكلة، وبنرجعلك بحل واضح اليوم."
+      ];
+
+    } else if (state.tool === "bio"){
+      out = [
+        name + " ✨\n" + detail + "\n📩 للطلب والاستفسار: راسلنا خاص\n👇 اطلب من الرابط",
+        "أهلاً فيكم عند " + name + " 💛\nنساعد " + audience + " بـ" + detail + "\n" + (offer ? "🎁 " + offer + "\n" : "") + "📲 واتساب والطلبات بالرابط",
+        name + " | " + field + "\n✔ " + detail + "\n✔ رد سريع وخدمة تليق فيك\n👇 كل التفاصيل والطلب من هنا"
+      ];
+    } else if (state.tool === "naming"){
+      var seed = name.split(/\s+/).filter(Boolean)[0] || "رواج";
+      var fieldWord = {"متجر إلكتروني":"متجر","مطعم وكافيه":"مذاق","عيادة ومركز طبي":"رعاية",
+        "صالون تجميل":"لمسة","ملابس وأزياء":"بوتيك","خدمات وتدريب":"أكاديمية",
+        "عقارات":"دار","صناعة محتوى":"استوديو"}[field] || "دار";
+      out = [
+        "أسماء قريبة من اسمك الحالي:\n• " + fieldWord + " " + seed + "\n• " + seed + " هاوس\n• عالم " + seed + "\n• ركن " + seed + "\nشعار مقترح: «" + detail.split("،")[0] + "… بلا تعقيد»",
+        "أسماء قصيرة تصلح شعاراً وحساباً:\n• " + seed + "نا\n• بيت " + seed + "\n• " + seed + " ستور\n• لمسة " + seed + "\nشعار مقترح: «من عندنا… لعندك»",
+        "قبل ما تعتمد أي اسم:\n١) تأكد إنه متاح كحساب إنستغرام وتيك توك بنفس الصيغة\n٢) جرّب تنطقه بصوت عالٍ: إذا انحفظ من أول مرة، هو الصح\n٣) ابتعد عن أسماء منافسين معروفين حتى ما يلتبس على الزبون\n٤) خلّي الشعار يشرح فائدتك: " + detail
+      ];
+    } else if (state.tool === "email"){
+      out = [
+        "الموضوع: " + (offer || "جديدنا وصلك قبل الكل") + " — " + name + "\n\nأهلاً فيك،\nحبينا تكون أول من يعرف: " + name + " صار جاهزاً، وأهم ما يميّزه " + detail + "." + offerLine + "\n" + cta + "\nفريق " + name,
+        "الموضوع: سؤال سريع قبل ما يخلص العرض\n\nإذا كنت من " + audience + "، فهذه الرسالة إلك.\n" + detail + " — وهذا بالضبط ما يقدمه " + name + "." + offerLine + "\nرد على هذا البريد أو " + cta,
+        "الموضوع: شكراً لثقتك… وهذا هديتنا إلك\n\nلأنك من زبائننا الغاليين، جهزنا لك " + (offer || "عرضاً خاصاً") + " على " + name + ".\n" + detail + ".\n" + cta + "\nبانتظارك دائماً، فريق " + name
+      ];
+    } else if (state.tool === "youtube"){
+      out = [
+        "عناوين مقترحة:\n• " + name + ": كل ما تحتاج تعرفه قبل ما تشتري\n• جرّبت " + name + " لأسبوع… وهذه النتيجة\n• " + detail.split("،")[0] + "؟ شوف بنفسك\n\nوصف الفيديو:\nفي هذا الفيديو نجرّب " + name + " خطوة بخطوة: " + detail + "." + offerLine + "\n" + cta + "\n" + tags,
+        "عنوان يشدّ النقر:\n• لا تشتري قبل ما تشوف هذا الفيديو عن " + name + "\n\nأقسام الفيديو:\n00:00 المقدمة والمشكلة\n00:45 تجربة " + name + " عملياً\n02:30 المزايا والعيوب بصراحة\n04:00 الخلاصة ولمن يناسب: " + audience + "\n" + tags,
+        "وصف جاهز للنسخ:\n" + name + " — " + detail + ".\nإذا عجبك الفيديو اشترك وفعّل الجرس، واكتب بالتعليقات شو حابب نجرّب بالفيديو الجاي." + offerLine + "\n" + cta + "\n" + tags
+      ];
+    } else if (state.tool === "thanks"){
+      out = [
+        "شكراً من القلب 💛\nسعدنا بخدمتك عند " + name + "، ونتمنى تكون تجربتك على قدّ توقعاتك: " + detail + ".\nإذا عجبك شغلنا، تقييمك بنجمة وتعليق صغير بيفرق معنا كثير وبيساعد غيرك يختار صح ⭐",
+        "أهلاً فيك 🌸\nكيف كانت تجربتك مع " + name + "؟ رأيك الصريح بيهمنا، وإذا في أي ملاحظة راسلنا مباشرة وبنحلها فوراً.\nوإذا كنت مبسوط، شارك تجربتك بتقييم سريع — شكراً لثقتك فينا.",
+        "رسالة قصيرة للواتساب:\nهلا فيك 👋 شكراً لطلبك من " + name + ". إذا وصلك كل شي تمام، اكتبلنا كلمة حلوة بالتقييمات ⭐" + (offer ? "\nومرة الجاي إلك: " + offer : "")
+      ];
+    } else if (state.tool === "job"){
+      out = [
+        "📢 فرصة عمل عند " + name + "\nمطلوب موظف/ة للانضمام لفريقنا في مجال " + field + ".\nالمهام الأساسية: خدمة الزبائن، متابعة الطلبات، والحفاظ على مستوى يليق بـ" + audience + ".\nالمطلوب: التزام، لباقة بالتعامل، وقدرة على الشغل ضمن فريق.\nللتقديم: ابعت سيرتك الذاتية ورقمك برسالة خاصة، وبنرجعلك بموعد مقابلة.",
+        "انضم لفريق " + name + " ✨\nإحنا بنكبر وبندور على شخص شغوف بمجال " + field + ".\nليش تشتغل معنا؟ بيئة محترمة، تعلّم مستمر، و" + detail + ".\n" + (offer ? "المزايا: " + offer + "\n" : "") + "ابعتلنا اسمك وخبرتك باختصار، والمقابلات هالأسبوع.",
+        "نسخة مختصرة للستوري والواتساب:\nمطلوب موظف/ة عند " + name + " (" + field + ") — خبرة بسيطة تكفي، والأهم الالتزام وحسن التعامل.\nللتفاصيل والتقديم راسلنا خاص 📩 وشارك الإعلان مع حدا ممكن يستفيد."
+      ];
+    } else if (state.tool === "event"){
+      out = [
+        "🎉 دعوة خاصة\nيسعدنا دعوتكم لحضور " + (offer || "افتتاحنا") + " عند " + name + "!\n" + detail + ".\nوجودكم بيشرّفنا وبيكمّل فرحتنا — " + cta + "\n" + tags,
+        "عدّ تنازلي بدأ ⏳\nقريباً عند " + name + ": " + (offer || "فعالية خاصة لزبائننا") + ".\nجهزنا لكم " + detail + "، ومفاجآت للحضور الأوائل.\nاحجز مكانك من الآن: " + cta + "\n" + tags,
+        "نسخة واتساب للزبائن:\nأهلاً فيك 🌸 حبينا تكون أول من يعرف: " + name + " بيستضيف " + (offer || "فعالية خاصة") + " قريباً، و" + detail + ".\nإذا حابب تحضر، رد على هالرسالة وبنحجزلك مكانك."
+      ];
+    } else if (state.tool === "story"){
+      out = [
+        "أسئلة ستوري جاهزة لـ" + name + ":\n١) استفتاء: بتفضّل العرض يكون خصم ولا شحن مجاني؟\n٢) سؤال مفتوح: شو أول شي بتدور عليه قبل ما تطلب؟\n٣) هذا أو ذاك: " + detail.split("،")[0] + "… ولا السعر الأقل؟\n٤) اختبار سريع: بتعرف شو بيفرّق " + name + " عن غيره؟",
+        "ستوري تفاعل بأسبوع كامل:\nالسبت: صوّتوا على منتج الأسبوع\nالأحد: اسألنا أي شي (صندوق أسئلة)\nالاثنين: صح ولا غلط؟ معلومة من مجال " + field + "\nالأربعاء: اختر إطلالتك/طلبك المفضل\nالجمعة: مسابقة سريعة وجائزة رمزية",
+        "أسئلة بتجيب طلبات:\n• «بدك نجهزلك طلبك اليوم؟» (نعم / لسا بفكر)\n• «شو بيمنعك تطلب؟» (السعر / التوصيل / بدي أعرف أكثر) — وجاوب كل مجموعة برسالة\n• عدّ تنازلي لانتهاء " + (offer || "العرض") + " مع رابط الطلب"
+      ];
+    } else { /* ad */
+      out = [
+        "عناوين قصيرة للإعلان:\n• " + name + " — " + detail.split("،")[0] + "\n• " + (offer || "عرض خاص هالأسبوع") + " على " + name + "\n• جرّب " + name + " ولاحظ الفرق من أول مرة",
+        "عناوين بسؤال يشدّ الانتباه:\n• تعبت من الحلول اللي ما بتزبط؟\n• شو رأيك بـ" + detail + "؟\n• ليش الكل صار يطلب " + name + "؟",
+        "عناوين استعجال وندرة:\n• الكمية محدودة — " + name + " بيخلص بسرعة\n• " + (offer ? offer + "، وبس لآخر الأسبوع" : "آخر أيام العرض") + "\n• احجز مكانك قبل ما يفوتك"
+      ];
+    }
+    if (length === "قصير ومباشر"){
+      out = out.map(function(t){ return t.split("\n").slice(0,3).join("\n"); });
+    } else if (length === "مفصّل" && ["post","product","campaign"].indexOf(state.tool) >= 0){
+      out = out.map(function(t){
+        return t + "\n\nلمن هذا؟ " + audience + ".\nليش يفرق؟ " + (brandEdge || detail) + ".";
+      });
+    }
+    var avoid = (state.brand.avoid || "").split(/[,،]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    avoid.forEach(function(word){
+      out = out.map(function(t){ return t.split(word).join(""); });
+    });
+    return out;
+  }
+
+  function renderVariants(list, toolTitle){
+    state.last = list;
+    $("outTitle").textContent = toolTitle;
+    $("downloadBtn").disabled = false;
+    var body = $("outBody"); body.innerHTML = "";
+    list.forEach(function(text, i){
+      var card = document.createElement("div"); card.className = "variant";
+      var p = document.createElement("p"); p.textContent = text;
+      var foot = document.createElement("div"); foot.className = "variant-foot";
+      var tag = document.createElement("span"); tag.className = "variant-tag";
+      tag.textContent = "نسخة " + (i + 1);
+      var copy = document.createElement("button"); copy.className = "small-btn push"; copy.textContent = "نسخ";
+      copy.addEventListener("click", function(){ copyText(text); });
+      var save = document.createElement("button"); save.className = "small-btn"; save.textContent = "حفظ بمكتبتي";
+      save.addEventListener("click", function(){
+        state.saved.unshift({tool:toolTitle, text:text});
+        renderSaved(); refreshDash();
+        toast("انحفظت بمكتبة منشوراتك ✓");
+      });
+      var chars = document.createElement("span"); chars.className = "chars";
+      chars.textContent = text.length + " حرف";
+      var toDesign = document.createElement("button"); toDesign.className = "small-btn"; toDesign.textContent = "حوّلها لتصميم";
+      toDesign.addEventListener("click", function(){
+        var lines = text.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+        $("dzTitle").value = (lines[0] || "وصل الجديد").slice(0, 48);
+        $("dzSub").value = lines.slice(1).join(" ").slice(0, 140);
+        drawPoster();
+        document.getElementById("design").scrollIntoView({behavior:"smooth"});
+        toast("صارت نسختك تصميماً — عدّل ونزّلها PNG");
+      });
+      var toCheck = document.createElement("button"); toCheck.className = "small-btn"; toCheck.textContent = "افحصها قبل النشر";
+      toCheck.addEventListener("click", function(){
+        $("checkText").value = text;
+        $("checkPlatform").value = $("fPlatform").value;
+        runCheck();
+        document.getElementById("check").scrollIntoView({behavior:"smooth"});
+      });
+      foot.appendChild(tag); foot.appendChild(chars); foot.appendChild(copy); foot.appendChild(save);
+      foot.appendChild(toDesign); foot.appendChild(toCheck);
+      card.appendChild(p); card.appendChild(foot);
+      body.appendChild(card);
+    });
+  }
+
+  $("genBtn").addEventListener("click", function(){
+    if (state.credits <= 0){
+      toast("خلص رصيد خطتك — رقّي خطتك أو انتظر تجديد الرصيد");
+      document.getElementById("plans").scrollIntoView({behavior:"smooth"});
+      return;
+    }
+    state.credits--;
+    state.made++;
+    var tool = TOOLS.filter(function(t){ return t.id === state.tool; })[0];
+    var list = generate();
+    renderVariants(list, tool.title);
+    state.history.unshift({tool:tool.title, name:$("fName").value.trim() || "بدون اسم", list:list});
+    state.history = state.history.slice(0, 6);
+    renderHistory(); refreshDash();
+    if (state.credits === 0){
+      toast("هذه آخر توليدة برصيد خطتك الحالي");
+    }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && e.target.closest && e.target.closest("#studio")){
+      e.preventDefault(); $("genBtn").click();
+    }
+  });
+
+  function renderHistory(){
+    var box = $("historyBox"), list = $("historyList");
+    box.hidden = state.history.length === 0;
+    list.innerHTML = "";
+    state.history.forEach(function(h){
+      var row = document.createElement("div"); row.className = "item";
+      var grow = document.createElement("div"); grow.className = "grow";
+      var b = document.createElement("b"); b.textContent = h.name;
+      var sm = document.createElement("small"); sm.textContent = h.tool;
+      grow.appendChild(b); grow.appendChild(sm);
+      var btn = document.createElement("button"); btn.className = "small-btn"; btn.textContent = "عرض";
+      btn.addEventListener("click", function(){ renderVariants(h.list, h.tool); });
+      row.appendChild(grow); row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }
+
+  function renderSaved(){
+    var box = $("savedBox"), list = $("savedList");
+    box.hidden = state.saved.length === 0;
+    list.innerHTML = "";
+    state.saved.forEach(function(s, idx){
+      var row = document.createElement("div"); row.className = "item";
+      var grow = document.createElement("div"); grow.className = "grow";
+      var b = document.createElement("b"); b.textContent = s.text.split("\n")[0];
+      var sm = document.createElement("small"); sm.textContent = s.tool;
+      grow.appendChild(b); grow.appendChild(sm);
+      var copy = document.createElement("button"); copy.className = "small-btn"; copy.textContent = "نسخ";
+      copy.addEventListener("click", function(){ copyText(s.text); });
+      var del = document.createElement("button"); del.className = "small-btn"; del.textContent = "حذف";
+      del.addEventListener("click", function(){
+        state.saved.splice(idx, 1); renderSaved(); refreshDash();
+      });
+      row.appendChild(grow); row.appendChild(copy); row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  /* ---------- projects ---------- */
+  function formData(){
+    return { name:$("fName").value, field:$("fField").value, platform:$("fPlatform").value,
+             tone:$("fTone").value, offer:$("fOffer").value, detail:$("fDetail").value, tool:state.tool,
+             audience:$("fAudience").value, objective:$("fObjective").value,
+             dialect:$("fDialect").value, length:$("fLength").value, source:$("fSource").value };
+  }
+  function loadForm(d){
+    $("fName").value = d.name; $("fField").value = d.field; $("fPlatform").value = d.platform;
+    $("fTone").value = d.tone; $("fOffer").value = d.offer; $("fDetail").value = d.detail;
+    if (d.audience) $("fAudience").value = d.audience;
+    if (d.objective) $("fObjective").value = d.objective;
+    if (d.dialect) $("fDialect").value = d.dialect;
+    if (d.length) $("fLength").value = d.length;
+    $("fSource").value = d.source || "";
+    if (d.tool) selectTool(d.tool);
+  }
+  $("saveProjectBtn").addEventListener("click", function(){
+    var d = formData();
+    if (!d.name.trim()){ toast("اكتب اسم المشروع أولاً"); $("fName").focus(); return; }
+    var existing = state.projects.filter(function(p){ return p.name === d.name; })[0];
+    if (existing){ Object.assign(existing, d); toast("تحدّث مشروع «" + d.name + "» ✓"); }
+    else { state.projects.unshift(d); toast("انحفظ مشروع «" + d.name + "» ✓"); }
+    renderProjects(); refreshDash();
+  });
+  $("clearFormBtn").addEventListener("click", function(){
+    loadForm({name:"", field:"متجر إلكتروني", platform:"إنستغرام", tone:"حماسية", offer:"", detail:"", tool:state.tool});
+    $("fName").focus();
+  });
+  function renderProjects(){
+    var box = $("projectsBox"), list = $("projectsList");
+    box.hidden = state.projects.length === 0;
+    list.innerHTML = "";
+    state.projects.forEach(function(p, idx){
+      var row = document.createElement("div"); row.className = "item";
+      var grow = document.createElement("div"); grow.className = "grow";
+      var b = document.createElement("b"); b.textContent = p.name;
+      var sm = document.createElement("small"); sm.textContent = p.field + " • " + p.platform;
+      grow.appendChild(b); grow.appendChild(sm);
+      var load = document.createElement("button"); load.className = "small-btn"; load.textContent = "تحميل";
+      load.addEventListener("click", function(){ loadForm(p); toast("رجع الاستوديو لبيانات «" + p.name + "»"); });
+      var del = document.createElement("button"); del.className = "small-btn"; del.textContent = "حذف";
+      del.addEventListener("click", function(){
+        state.projects.splice(idx, 1); renderProjects(); refreshDash();
+      });
+      row.appendChild(grow); row.appendChild(load); row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  $("downloadBtn").addEventListener("click", function(){
+    if (!state.last.length) return;
+    download("رواج-محتوى.txt", state.last.join("\n\n———\n\n"));
+  });
+
+  /* ---------- templates ---------- */
+  var TEMPLATES = [
+    {icon:"م", title:"مطاعم وكافيهات", desc:"طبق اليوم، عروض الغداء، وحجوزات الطاولات.",
+     data:{name:"مطعم البيت", field:"مطعم وكافيه", platform:"إنستغرام", tone:"حماسية",
+           offer:"خصم 20% على طلبات الغداء", detail:"أكل بيتي سخن، توصيل سريع، وأسعار على قدّ الجيب", tool:"post"}},
+    {icon:"أ", title:"ملابس وأزياء", desc:"تشكيلات جديدة، مقاسات، وعروض موسمية.",
+     data:{name:"بوتيك لمسة", field:"ملابس وأزياء", platform:"إنستغرام", tone:"فخمة",
+           offer:"تشكيلة الموسم وصلت", detail:"قطع مختارة بعناية، خامات مريحة، ومقاسات لكل الأذواق", tool:"reel"}},
+    {icon:"ع", title:"عيادات ومراكز طبية", desc:"حجوزات، فحوصات دورية، وردود تطمئن المريض.",
+     data:{name:"عيادة الابتسامة", field:"عيادة ومركز طبي", platform:"واتساب", tone:"ودودة",
+           offer:"فحص أول مع صورة أشعة بسعر خاص", detail:"حجز سريع، تعقيم كامل، وأطباء بخبرة طويلة", tool:"reply"}},
+    {icon:"د", title:"عقارات", desc:"شقق وفلل، جولات تصوير، وفرص استثمار.",
+     data:{name:"مكتب الدار العقاري", field:"عقارات", platform:"فيسبوك", tone:"مباشرة وبسيطة",
+           offer:"معاينة مجانية هالأسبوع", detail:"مواقع حيوية، تشطيب حديث، وأسعار منافسة مع إمكانية تقسيط", tool:"post"}},
+    {icon:"ت", title:"متاجر إلكترونية", desc:"إطلاق منتجات، عروض فلاش، وردود زبائن.",
+     data:{name:"متجرنا الإلكتروني", field:"متجر إلكتروني", platform:"إنستغرام", tone:"حماسية",
+           offer:"شحن مجاني للطلبات فوق 50 دولار", detail:"دفع عند الاستلام، استبدال سهل، وتوصيل خلال 48 ساعة", tool:"product"}},
+    {icon:"ج", title:"صالونات تجميل", desc:"حجوزات، باقات عناية، وإطلالات قبل/بعد.",
+     data:{name:"صالون جمالك", field:"صالون تجميل", platform:"تيك توك", tone:"ودودة",
+           offer:"باقة العروس بسعر خاص هالشهر", detail:"خبيرات معتمدات، منتجات أصلية، وحجز بنفس اليوم", tool:"reel"}}
+  ];
+  var tplGrid = $("tplGrid");
+  TEMPLATES.forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "card tpl"; b.type = "button";
+    b.innerHTML = '<span class="ic"></span><h3></h3><p></p><span class="use">استخدم القالب ←</span>';
+    b.querySelector(".ic").textContent = t.icon;
+    b.querySelector("h3").textContent = t.title;
+    b.querySelector("p").textContent = t.desc;
+    b.addEventListener("click", function(){
+      loadForm(t.data);
+      document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+      toast("انعبّى الاستوديو بقالب " + t.title + " — عدّل الاسم وجهّز");
+    });
+    tplGrid.appendChild(b);
+  });
+
+  /* ---------- calendar ---------- */
+  var CAL_IDEAS = {
+    "متجر إلكتروني":[["منتج الأسبوع","عرّف بمنتجك الأقوى وفائدته الأساسية","منشور بيعي"],["رأي زبون","انشر تجربة زبون حقيقي بصورة أو سكرين شوت","ثقة"],["كواليس التغليف","صوّر تجهيز الطلبات من الطلب للتسليم","ريلز"],["مقارنة سريعة","منتجك مقابل البديل العادي، بنقاط واضحة","تعليمي"],["سؤال وجواب","اجمع أسئلة المتابعين وجاوب عليها بستوري","تفاعل"],["عرض نهاية الأسبوع","خصم أو شحن مجاني بوقت محدد","عرض"],["مسابقة خفيفة","سؤال بسيط وجائزة رمزية لرفع التفاعل","تفاعل"]],
+    "مطعم وكافيه":[["طبق اليوم","صورة شهية وسعر واضح ووقت التقديم","منشور بيعي"],["من المطبخ","كواليس التحضير وصوت الشوي أو القهوة","ريلز"],["رأي ضيف","تعليق زبون سعيد مع صورة طبقه","ثقة"],["منيو الأسبوع","أصناف جديدة أو الأكثر طلباً","تعليمي"],["سؤال الذوق","حار ولا خفيف؟ صوّتوا بالستوري","تفاعل"],["عرض الغداء","وجبة كاملة بسعر خاص بأيام الدوام","عرض"],["أجواء المكان","جولة قصيرة بالمكان والجلسات","ريلز"]],
+    "عيادة ومركز طبي":[["نصيحة صحية","معلومة بسيطة تنفع متابعينك اليوم","تعليمي"],["تعرّف على الطبيب","خبرته وتخصصه باختصار وود","ثقة"],["فحص دوري","ذكّر بأهمية الفحص ومواعيد الحجز","منشور بيعي"],["سؤال شائع","أكثر سؤال بيوصلكم وجاوبه بوضوح","تعليمي"],["قبل وبعد","نتيجة علاج بإذن المريض وبدون مبالغة","ثقة"],["مواعيد الأسبوع","الأوقات المتاحة للحجز هالأسبوع","حجوزات"],["طمأنينة","كيف بنعقّم وبنهتم براحة المريض","ثقة"]],
+    "صالون تجميل":[["إطلالة الأسبوع","نتيجة شغل حقيقية قبل/بعد","ريلز"],["نصيحة عناية","روتين بسيط للشعر أو البشرة بالبيت","تعليمي"],["باقة خاصة","عرض باقة عناية بسعر واضح","عرض"],["رأي زبونة","تجربتها بكلماتها","ثقة"],["كواليس الصالون","أجواء المكان والفريق أثناء الشغل","ريلز"],["حجز نهاية الأسبوع","المواعيد المتبقية قبل الزحمة","حجوزات"],["سؤال الإطلالة","شو الإطلالة اللي حابة تجربيها؟","تفاعل"]],
+    "ملابس وأزياء":[["تشكيلة جديدة","أبرز ثلاث قطع وصلت اليوم","منشور بيعي"],["تنسيق إطلالة","قطعة واحدة بثلاث تنسيقات","ريلز"],["المقاسات المتوفرة","رد على أكثر سؤال بيتكرر","تعليمي"],["رأي زبونة","صورتها بالقطعة بإذنها","ثقة"],["خامة وتفاصيل","قرّب الكاميرا على القماش والخياطة","ريلز"],["عرض الموسم","خصم بوقت محدد على قطع مختارة","عرض"],["صوّتوا","أي لون أحلى؟ استفتاء ستوري","تفاعل"]],
+    "خدمات وتدريب":[["مشكلة وحل","مشكلة جمهورك وكيف خدمتك بتحلها","تعليمي"],["قصة نجاح","نتيجة طالب أو عميل بأرقام واضحة","ثقة"],["نصيحة سريعة","معلومة عملية بـ30 ثانية","ريلز"],["موعد الدفعة القادمة","التسجيل مفتوح والمقاعد محدودة","منشور بيعي"],["أسئلة وأجوبة","لايف قصير أو ستوري أسئلة","تفاعل"],["ماذا ستتعلم؟","محاور الدورة بنقاط مختصرة","تعليمي"],["خصم التسجيل المبكر","سعر خاص لأول المسجلين","عرض"]],
+    "عقارات":[["عقار الأسبوع","أبرز شقة أو فيلا بصور واضحة وسعر","منشور بيعي"],["جولة مصوّرة","امشِ بالعقار واشرح التقسيم","ريلز"],["نصيحة شراء","شو تنتبه له قبل ما توقّع","تعليمي"],["منطقة تحت المجهر","خدمات الحي وأسعاره التقريبية","تعليمي"],["فرصة استثمار","عائد متوقع وحساب بسيط","منشور بيعي"],["معاينة مفتوحة","موعد معاينة جماعية هالأسبوع","حجوزات"],["سؤال المتابعين","بتفضّل شقة ولا فيلا؟ وليش؟","تفاعل"]],
+    "صناعة محتوى":[["فيديو تعليمي","علّم متابعينك شيئاً جديداً باختصار","ريلز"],["يوميات","كواليس يومك بصدق وبساطة","تفاعل"],["ترند الأسبوع","اركب الترند بأسلوبك الخاص","ريلز"],["سؤال وجواب","اجمع أسئلة وجاوب بأقصر شكل","تفاعل"],["قصة شخصية","موقف علّمك درساً يستحق المشاركة","ثقة"],["تحدي المتابعين","تحدي 7 أيام بسيط وممتع","تفاعل"],["إعلان مفاجأة","شوّق لشيء قادم بدون ما تحرقه","تشويق"]]
+  };
+  var DAYS = ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
+  function buildCalText(field){
+    var lines = ["تقويم محتوى رواج — " + field + " (" + (state.calDays === 7 ? "أسبوع" : "شهر") + ")", ""];
+    state.calItems.forEach(function(it){
+      lines.push(it.dow + ": " + it.title + " — " + it.desc + " [" + it.kind + "] • الحالة: " + it.status);
+    });
+    state.calText = lines.join("\n");
+  }
+  function renderCalendar(){
+    var field = $("calField").value;
+    var ideas = CAL_IDEAS[field] || CAL_IDEAS["متجر إلكتروني"];
+    var grid = $("calGrid"); grid.innerHTML = "";
+    var previous = state.calItems;
+    state.calItems = [];
+    for (var i = 0; i < state.calDays; i++){
+      var idea = ideas[i % ideas.length];
+      var week = Math.floor(i / 7) + 1;
+      var item = {
+        dow: DAYS[i % 7] + (state.calDays > 7 ? " • يوم " + (i + 1) : ""),
+        title: idea[0] + (state.calDays > 7 && week > 1 ? " — أسبوع " + week : ""),
+        desc: idea[1], kind: idea[2],
+        status: previous[i] ? previous[i].status : "مسودة"
+      };
+      state.calItems.push(item);
+      var card = document.createElement("div"); card.className = "card day";
+      var dow = document.createElement("div"); dow.className = "dow"; dow.textContent = item.dow;
+      var h = document.createElement("h3"); h.textContent = item.title;
+      var pEl = document.createElement("p"); pEl.textContent = item.desc;
+      var kind = document.createElement("span"); kind.className = "kind"; kind.textContent = item.kind;
+      var sel = document.createElement("select"); sel.className = "status-select";
+      sel.setAttribute("aria-label", "حالة منشور " + item.title);
+      ["مسودة","جاهز","مجدول يدوياً","تم نشره"].forEach(function(st){
+        var o = document.createElement("option"); o.textContent = st; o.value = st;
+        if (st === item.status) o.selected = true;
+        sel.appendChild(o);
+      });
+      (function(it, select){
+        select.addEventListener("change", function(){
+          it.status = select.value; buildCalText(field); updateCalProgress(); refreshDash();
+          toast("حالة «" + it.title + "»: " + it.status);
+        });
+      })(item, sel);
+      var makeBtn = document.createElement("button");
+      makeBtn.className = "small-btn"; makeBtn.textContent = "جهّز محتواه";
+      makeBtn.style.cssText = "display:block;margin-top:10px;width:100%";
+      (function(it){
+        makeBtn.addEventListener("click", function(){
+          $("fField").value = field;
+          $("fDetail").value = it.desc;
+          selectTool(it.kind === "ريلز" ? "reel" : it.kind === "ثقة" ? "followup" : "post");
+          document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+          toast("الاستوديو جاهز لمنشور «" + it.title + "» — اضغط جهّز المحتوى");
+        });
+      })(item);
+      card.appendChild(dow); card.appendChild(h); card.appendChild(pEl);
+      card.appendChild(kind); card.appendChild(sel); card.appendChild(makeBtn);
+      grid.appendChild(card);
+    }
+    buildCalText(field);
+    $("calDownloadBtn").disabled = false;
+    updateCalProgress();
+  }
+  function updateCalProgress(){
+    var el = $("calProgress"); if (!el) return;
+    var total = state.calItems.length;
+    var ready = state.calItems.filter(function(it){ return it.status === "جاهز" || it.status === "مجدول يدوياً"; }).length;
+    var published = state.calItems.filter(function(it){ return it.status === "تم نشره"; }).length;
+    el.innerHTML = "تقدّم خطتك: <b>" + published + " تم نشره</b> • <b>" + ready + " جاهز أو مجدول</b> من أصل " + total + " منشوراً";
+  }
+  function setCalDays(d){
+    state.calDays = d;
+    $("calWeek").setAttribute("aria-pressed", d === 7 ? "true" : "false");
+    $("calMonth").setAttribute("aria-pressed", d === 30 ? "true" : "false");
+    renderCalendar();
+  }
+  $("calWeek").addEventListener("click", function(){ setCalDays(7); });
+  $("calMonth").addEventListener("click", function(){ setCalDays(30); });
+  $("calGenBtn").addEventListener("click", function(){
+    renderCalendar();
+    toast("جهز تقويم " + $("calField").value + " ✓");
+  });
+  $("calField").addEventListener("change", renderCalendar);
+  $("calDownloadBtn").addEventListener("click", function(){
+    if (state.calText) download("رواج-تقويم-المحتوى.txt", state.calText);
+  });
+  renderCalendar();
+
+  /* ---------- plans ---------- */
+  var PLANS = [
+    {id:"free", name:"المجانية", desc:"للتجربة والبداية", monthly:0, yearly:0,
+     features:["5 توليدات للتجربة","الأدوات والقوالب الأساسية","استوديو تصميم بمقاسات النشر","تقويم محتوى أسبوعي"],
+     off:["رصيد شهري كبير","حفظ سحابي على حسابك"]},
+    {id:"pro", name:"الاحترافية Pro", desc:"للبائعين وصنّاع المحتوى", monthly:9.99, yearly:99.9, pop:true,
+     features:["300 توليدة شهرياً","كل أدوات المحتوى واللهجات","ذاكرة علامة واحدة","تصاميم وكتالوج منتجات","تقويم شهري وحالات نشر","تصدير المحتوى والمنتجات"],
+     off:[]},
+    {id:"business", name:"الأعمال Business", desc:"للمتاجر والفرق والوكالات الصغيرة", monthly:24.99, yearly:249.9,
+     features:["1000 توليدة شهرياً","كل مزايا Pro","حملات موسمية ومتابعات زبائن","كتالوج منتجات مع استيراد وتصدير CSV","تقويم شهري وحالات نشر"],
+     off:["قادم لاحقاً: حتى 3 علامات و3 أعضاء فريق وتقارير استخدام"]}
+  ];
+  function renderPlans(){
+    var grid = $("plansGrid"); grid.innerHTML = "";
+    PLANS.forEach(function(p){
+      var card = document.createElement("div");
+      card.className = "card plan" + (p.pop ? " pop" : "") + (state.plan === p.id ? " current" : "");
+      var price = state.billing === "monthly" ? p.monthly : p.yearly;
+      var per = p.monthly === 0 ? "للأبد" : (state.billing === "monthly" ? "/ شهرياً" : "/ سنوياً");
+      var save = (state.billing === "yearly" && p.monthly > 0)
+        ? "وفّر " + money(p.monthly * 12 - p.yearly) + " بالسنة" : "";
+      card.innerHTML = (p.pop ? '<span class="pop-tag">الأكثر اختياراً</span>' : "")
+        + "<h3>" + p.name + "</h3><p class='desc'>" + p.desc + "</p>"
+        + "<div class='price'>" + (price === 0 ? "$0" : money(price)) + " <small>" + per + "</small></div>"
+        + "<div class='save-note'>" + save + "</div><ul>"
+        + p.features.map(function(f){ return "<li>" + f + "</li>"; }).join("")
+        + p.off.map(function(f){ return "<li class='off'>" + f + "</li>"; }).join("")
+        + "</ul>";
+      var btn = document.createElement("button");
+      btn.className = "btn " + (p.pop ? "btn-primary" : "btn-ghost");
+      btn.textContent = state.plan === p.id ? "خطتك الحالية ✓"
+        : (p.id === "free" ? "الرجوع للمجانية" : "فعّل " + p.name + " تجريبياً");
+      btn.addEventListener("click", function(){
+        state.plan = p.id; state.planName = p.name;
+        state.creditLimit = PLAN_CREDITS[p.id];
+        state.credits = state.creditLimit;
+        $("planBadge").textContent = "الخطة: " + p.name;
+        refreshDash(); renderPlans();
+        toast(p.id === "free" ? "رجعت للخطة المجانية"
+          : "تم تفعيل " + p.name + " تجريبياً بالجلسة — رصيدك " + state.creditLimit + " توليدة");
+        if (p.id !== "free") document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+      });
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+  function setBilling(b){
+    state.billing = b;
+    $("billMonthly").setAttribute("aria-pressed", b === "monthly" ? "true" : "false");
+    $("billYearly").setAttribute("aria-pressed", b === "yearly" ? "true" : "false");
+    renderPlans();
+  }
+  $("billMonthly").addEventListener("click", function(){ setBilling("monthly"); });
+  $("billYearly").addEventListener("click", function(){ setBilling("yearly"); });
+  renderPlans();
+  refreshDash();
+
+  /* ---------- brand memory ---------- */
+  function applyBrand(showToast){
+    state.brand = {
+      name:$("bName").value.trim(), audience:$("bAudience").value.trim(),
+      edge:$("bEdge").value.trim(), dialect:$("bDialect").value, avoid:$("bAvoid").value.trim()
+    };
+    if (state.brand.name){
+      $("fName").value = state.brand.name;
+      $("dzBrand").value = state.brand.name;
+      $("brandPreviewName").textContent = state.brand.name;
+    }
+    if (state.brand.audience) $("fAudience").value = state.brand.audience;
+    if (state.brand.edge) $("fDetail").value = state.brand.edge;
+    $("fDialect").value = state.brand.dialect;
+    $("brandPreviewText").textContent =
+      (state.brand.audience ? "لـ" + state.brand.audience + " — " : "") +
+      (state.brand.edge || "هوية محفوظة تُستخدم في كل محتوى وتصميم.");
+    var tags = $("brandPreviewTags"); tags.innerHTML = "";
+    [state.brand.dialect, "هوية ثابتة", state.brand.avoid ? "يتجنب: " + state.brand.avoid : "محتوى على أسلوبك"]
+      .forEach(function(t){
+        var sp = document.createElement("span"); sp.textContent = t; tags.appendChild(sp);
+      });
+    drawPoster();
+    if (showToast){ state.brandApplied = true; refreshDash(); }
+    if (showToast) toast("اعتمدنا ذاكرة علامتك — المحتوى والتصميم صاروا على أسلوبك ✓");
+  }
+  $("applyBrandBtn").addEventListener("click", function(){ applyBrand(true); });
+
+  /* ---------- design studio ---------- */
+  var dzColor = "#c99a2c";
+  function wrapLines(ctx, text, maxWidth){
+    var words = String(text || "").split(/\s+/).filter(Boolean), lines = [], line = "";
+    words.forEach(function(w){
+      var test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxWidth && line){ lines.push(line); line = w; }
+      else line = test;
+    });
+    if (line) lines.push(line);
+    return lines.slice(0, 5);
+  }
+  function drawPoster(){
+    var canvas = $("posterCanvas"); if (!canvas) return;
+    var parts = $("dzSize").value.split("x");
+    var W = +parts[0], H = +parts[1];
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    var style = $("dzStyle").value;
+    var bg = style === "clean" ? "#f7f2e7" : style === "bold" ? dzColor : "#101827";
+    var ink = style === "clean" ? "#101827" : "#ffffff";
+    var sub = style === "clean" ? "#4b5563" : "rgba(255,255,255,.86)";
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = dzColor;
+    ctx.fillRect(0, H - Math.max(18, H * 0.022), W, Math.max(18, H * 0.022));
+    var pattern = $("dzPattern") ? $("dzPattern").value : "circles";
+    ctx.globalAlpha = style === "bold" ? 0.16 : 0.2;
+    if (pattern === "circles"){
+      [[0.88,0.12,0.16],[0.08,0.85,0.11],[0.94,0.72,0.07]].forEach(function(c){
+        ctx.beginPath();
+        ctx.arc(W * c[0], H * c[1], Math.min(W, H) * c[2], 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (pattern === "lines"){
+      ctx.save();
+      ctx.translate(W / 2, H / 2); ctx.rotate(-0.5);
+      for (var lx = -W; lx < W; lx += Math.max(46, W * 0.07)){
+        ctx.fillRect(lx, -H, Math.max(10, W * 0.016), H * 2);
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.direction = "rtl"; ctx.textAlign = "center";
+    var pad = W * 0.09, maxW = W - pad * 2;
+    var brandSize = Math.max(30, W * 0.038);
+    ctx.fillStyle = style === "bold" ? "#ffffff" : dzColor;
+    ctx.font = "800 " + brandSize + "px Tajawal, sans-serif";
+    ctx.fillText($("dzBrand").value.trim() || "رواج", W / 2, H * 0.16);
+    var badge = $("dzBadge") ? $("dzBadge").value.trim() : "";
+    if (badge){
+      var badgeSize = Math.max(28, W * 0.04);
+      ctx.font = "900 " + badgeSize + "px Tajawal, sans-serif";
+      var bw = ctx.measureText(badge).width + badgeSize * 1.7;
+      var bh = badgeSize * 1.85, bx = (W - bw) / 2, by = H * 0.225;
+      ctx.fillStyle = style === "bold" ? "#ffffff" : dzColor;
+      ctx.beginPath();
+      ctx.moveTo(bx + bh / 2, by);
+      ctx.lineTo(bx + bw - bh / 2, by);
+      ctx.arc(bx + bw - bh / 2, by + bh / 2, bh / 2, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(bx + bh / 2, by + bh);
+      ctx.arc(bx + bh / 2, by + bh / 2, bh / 2, Math.PI / 2, Math.PI * 1.5);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = style === "bold" ? dzColor : "#ffffff";
+      ctx.fillText(badge, W / 2, by + bh / 2 + badgeSize * 0.36);
+    }
+    var titleSize = Math.max(54, Math.min(W * 0.105, H * 0.11));
+    ctx.fillStyle = ink;
+    ctx.font = "900 " + titleSize + "px Tajawal, sans-serif";
+    var titleLines = wrapLines(ctx, $("dzTitle").value.trim() || "وصل الجديد", maxW);
+    var y = H * 0.34;
+    titleLines.forEach(function(line){ ctx.fillText(line, W / 2, y); y += titleSize * 1.25; });
+    var subSize = Math.max(30, W * 0.042);
+    ctx.fillStyle = sub;
+    ctx.font = "600 " + subSize + "px 'IBM Plex Sans Arabic', sans-serif";
+    wrapLines(ctx, $("dzSub").value.trim(), maxW * 0.92).forEach(function(line){
+      y += subSize * 0.55; ctx.fillText(line, W / 2, y); y += subSize * 1.35;
+    });
+    ctx.fillStyle = style === "bold" ? "#ffffff" : dzColor;
+    ctx.font = "800 " + Math.max(26, W * 0.032) + "px Tajawal, sans-serif";
+    ctx.fillText("صُنع برواج", W / 2, H * 0.92);
+  }
+  ["dzTitle","dzSub","dzBrand","dzSize","dzStyle","dzBadge","dzPattern"].forEach(function(id){
+    $(id).addEventListener("input", drawPoster);
+    $(id).addEventListener("change", drawPoster);
+  });
+  Array.prototype.forEach.call($("dzSwatches").children, function(btn){
+    btn.addEventListener("click", function(){
+      dzColor = btn.dataset.color;
+      Array.prototype.forEach.call($("dzSwatches").children, function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      drawPoster();
+    });
+  });
+  $("dzDownloadBtn").addEventListener("click", function(){
+    drawPoster();
+    var a = document.createElement("a");
+    a.href = $("posterCanvas").toDataURL("image/png");
+    a.download = "rawaj-design-" + $("dzSize").value + ".png";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    state.designs++; refreshDash();
+    toast("نزّلنا تصميمك PNG بالمقاس الكامل ✓");
+  });
+  $("dzShuffleBtn").addEventListener("click", function(){
+    var styles = ["royal","clean","bold"];
+    var colors = ["#c99a2c","#0a7a5f","#b42318","#2456a6","#7c3aed"];
+    var patterns = ["circles","lines","none"];
+    function pick(arr, current){
+      var next = arr[Math.floor(Math.random() * arr.length)];
+      return next === current ? arr[(arr.indexOf(next) + 1) % arr.length] : next;
+    }
+    $("dzStyle").value = pick(styles, $("dzStyle").value);
+    $("dzPattern").value = pick(patterns, $("dzPattern").value);
+    dzColor = pick(colors, dzColor);
+    Array.prototype.forEach.call($("dzSwatches").children, function(b){
+      b.setAttribute("aria-pressed", b.dataset.color === dzColor ? "true" : "false");
+    });
+    drawPoster();
+    toast("شكل جديد جاهز — إذا عجبك نزّله، وإذا لا جرّب مرة ثانية");
+  });
+  drawPoster();
+
+  /* ---------- products ---------- */
+  function renderProducts(){
+    var grid = $("productGrid"); grid.innerHTML = "";
+    var query = ($("pSearch") ? $("pSearch").value.trim() : "");
+    if (!state.products.length){
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big">ر</span>كتالوجك فاضي بعد — أضف أول منتج من النموذج فوق.</div>';
+      return;
+    }
+    var shown = 0;
+    state.products.forEach(function(prod, idx){
+      if (query && (prod.name + " " + prod.desc).indexOf(query) === -1) return;
+      shown++;
+      var card = document.createElement("div"); card.className = "card product";
+      var h = document.createElement("h3"); h.textContent = prod.name;
+      var price = document.createElement("div"); price.className = "price-line";
+      price.textContent = (prod.price || "السعر عند الطلب") + " • " + prod.stock;
+      var pEl = document.createElement("p"); pEl.textContent = prod.desc || "بدون وصف بعد";
+      var actions = document.createElement("div"); actions.className = "row-actions";
+      var use = document.createElement("button"); use.className = "small-btn"; use.textContent = "جهّز محتواه";
+      use.addEventListener("click", function(){
+        $("fName").value = prod.name;
+        $("fOffer").value = prod.price ? "بسعر " + prod.price : "";
+        $("fDetail").value = prod.desc;
+        selectTool("product");
+        document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+        toast("الاستوديو جاهز ببيانات «" + prod.name + "»");
+      });
+      var design = document.createElement("button"); design.className = "small-btn"; design.textContent = "صمّم له منشوراً";
+      design.addEventListener("click", function(){
+        $("dzTitle").value = prod.name;
+        $("dzSub").value = prod.desc;
+        $("dzBadge").value = prod.price ? "بسعر " + prod.price : "";
+        drawPoster();
+        document.getElementById("design").scrollIntoView({behavior:"smooth"});
+      });
+      var del = document.createElement("button"); del.className = "small-btn"; del.textContent = "حذف";
+      del.addEventListener("click", function(){
+        state.products.splice(idx, 1); renderProducts(); refreshDash();
+      });
+      var dup = document.createElement("button"); dup.className = "small-btn"; dup.textContent = "نسخ المنتج";
+      dup.addEventListener("click", function(){
+        state.products.splice(idx + 1, 0, {name:prod.name + " (نسخة)", price:prod.price, stock:prod.stock, desc:prod.desc});
+        renderProducts(); refreshDash();
+        toast("انعملت نسخة من «" + prod.name + "» — عدّلها من الحذف والإضافة عند الحاجة");
+      });
+      actions.appendChild(use); actions.appendChild(design); actions.appendChild(dup); actions.appendChild(del);
+      card.appendChild(h); card.appendChild(price); card.appendChild(pEl); card.appendChild(actions);
+      grid.appendChild(card);
+    });
+    if (!shown){
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big">ر</span>ما في منتج بيطابق بحثك — جرّب كلمة ثانية أو امسح البحث.</div>';
+    }
+  }
+  $("pSearch").addEventListener("input", renderProducts);
+  $("waListBtn").addEventListener("click", function(){
+    if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل أولاً"); return; }
+    var brandName = state.brand.name || $("fName").value.trim() || "كتالوجنا";
+    var lines = ["🛍️ كتالوج " + brandName, ""];
+    state.products.forEach(function(prod, i){
+      lines.push((i + 1) + ") " + prod.name + (prod.price ? " — " + prod.price : "") +
+        " (" + prod.stock + ")" + (prod.desc ? "\n   " + prod.desc : ""));
+    });
+    lines.push("", "للطلب راسلنا هنا مباشرة 📲");
+    copyText(lines.join("\n"), "اننسخت قائمة واتساب — الصقها لزبائنك ✓");
+  });
+  $("addProductBtn").addEventListener("click", function(){
+    var name = $("pName").value.trim();
+    if (!name){ toast("اكتب اسم المنتج أولاً"); $("pName").focus(); return; }
+    state.products.unshift({ name:name, price:$("pPrice").value.trim(),
+      stock:$("pStock").value, desc:$("pDesc").value.trim() });
+    $("pName").value = ""; $("pPrice").value = ""; $("pDesc").value = "";
+    renderProducts(); refreshDash();
+    toast("انضاف «" + name + "» لكتالوجك ✓");
+  });
+  function csvCell(v){ return '"' + String(v || "").replace(/"/g, '""') + '"'; }
+  $("exportCsvBtn").addEventListener("click", function(){
+    if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل قبل التصدير"); return; }
+    var rows = [["الاسم","السعر","الحالة","المزايا"]].concat(state.products.map(function(prod){
+      return [prod.name, prod.price, prod.stock, prod.desc];
+    }));
+    download("rawaj-products.csv", "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\n"));
+  });
+  $("importCsvInput").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    file.text().then(function(text){
+      var lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(function(l){ return l.trim(); });
+      var added = 0;
+      lines.slice(1).forEach(function(line){
+        var cells = line.split(",").map(function(c){ return c.replace(/^"|"$/g, "").replace(/""/g, '"').trim(); });
+        if (cells[0]){
+          state.products.unshift({ name:cells[0], price:cells[1] || "",
+            stock:cells[2] || "متوفر", desc:cells[3] || "" });
+          added++;
+        }
+      });
+      renderProducts(); refreshDash();
+      toast(added ? "استوردنا " + added + " منتج لكتالوجك ✓" : "ما لقينا منتجات بالملف");
+    }).catch(function(){ toast("تعذّرت قراءة الملف — جرّب CSV بنفس أعمدة التصدير"); });
+    ev.target.value = "";
+  });
+  renderProducts();
+
+  /* ---------- assistant ---------- */
+  $("assistantBtn").addEventListener("click", function(){
+    var goal = $("aGoal").value.trim() || "زيادة المبيعات";
+    var channel = $("aChannel").value;
+    var brandName = state.brand.name || $("fName").value.trim() || "مشروعك";
+    var steps = [
+      {t:"ثبّت رسالة العلامة", d:"راجع ذاكرة علامة «" + brandName + "»: جمهورك وميزتك ولهجتك، حتى يطلع كل محتوى بصوت واحد.", go:"#brand", label:"افتح ذاكرة العلامة"},
+      {t:"جهّز محتوى الهدف", d:"هدفك: " + goal + ". ابدأ بمنشور تسويقي وسكربت ريلز على " + channel + "، ونسخة رد واتساب جاهزة للاستفسارات.", go:"#studio", label:"افتح استوديو المحتوى"},
+      {t:"صمّم منشور الإطلاق", d:"حوّل أقوى نسخة إلى تصميم بمقاس المنصة، ونزّله PNG جاهزاً للنشر.", go:"#design", label:"افتح استوديو التصميم"},
+      {t:"رتّب أسبوع النشر", d:"امشِ على تقويم المحتوى وعلّم حالة كل منشور: مسودة، جاهز، مجدول يدوياً، تم نشره.", go:"#calendar", label:"افتح التقويم"},
+      {t:"حوّل الاهتمام لطلب", d:"حط رابط طلب واتساب بالبايو، وجهّز ردود الاعتراضات، وراجع حاسبة الإعلانات قبل أي صرف على " + channel + ".", go:"#sell", label:"افتح أدوات البيع"},
+      {t:"تابع وكرّر ما نجح", d:"راقب أي منشور جاب استفسارات أكثر، واطلب من رواج نسخاً جديدة بنفس الزاوية الأسبوع القادم.", go:"#studio", label:"جهّز نسخاً جديدة"}
+    ];
+    var box = $("assistantPlan"); box.innerHTML = "";
+    steps.forEach(function(step, i){
+      var row = document.createElement("div"); row.className = "plan-step";
+      var n = document.createElement("span"); n.className = "n"; n.textContent = i + 1;
+      var body = document.createElement("div");
+      var h = document.createElement("h3"); h.textContent = step.t;
+      var pEl = document.createElement("p"); pEl.textContent = step.d;
+      var link = document.createElement("a"); link.href = step.go; link.textContent = step.label + " ←";
+      link.style.cssText = "display:inline-block;margin-top:8px;font-weight:800;color:var(--gold-ink);text-decoration:none";
+      body.appendChild(h); body.appendChild(pEl); body.appendChild(link);
+      row.appendChild(n); row.appendChild(body);
+      box.appendChild(row);
+    });
+    toast("جهزت خطتك — امشِ عليها خطوة خطوة ✓");
+  });
+  applyBrand(false);
+
+
+  /* ---------- pre-publish checker ---------- */
+  function runCheck(){
+    var text = $("checkText").value.trim();
+    var platform = $("checkPlatform").value;
+    var out = $("checkOut");
+    if (!text){
+      out.innerHTML = '<div class="empty"><span class="big">ر</span>الصق منشورك أولاً، وبعدها افحصه.</div>';
+      return;
+    }
+    var chars = text.length;
+    var words = text.split(/\s+/).filter(Boolean).length;
+    var tags = (text.match(/#[^\s#]+/g) || []).length;
+    var emojis = (text.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length;
+    var firstLine = text.split("\n")[0].trim();
+    var hasCta = /اطلب|راسل|احجز|تواصل|اشتري|سجّل|سجل|الرابط|البايو|واتساب|زورونا|تعال/.test(text);
+    var hasOffer = /\d|%|خصم|مجاني|عرض|سعر|توصيل/.test(text);
+    var ranges = {"إنستغرام":[60,2200],"تيك توك":[30,2200],"فيسبوك":[60,1500],"واتساب":[20,700],"إكس":[20,280]};
+    var range = ranges[platform] || [40,1500];
+    var avoid = (state.brand.avoid || "").split(/[,،]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var bannedHit = avoid.filter(function(w){ return text.indexOf(w) !== -1; });
+    var checks = [
+      {ok: chars >= range[0] && chars <= range[1], pts:20,
+       good:"الطول مناسب لـ" + platform + " (" + chars + " حرف)",
+       bad: chars < range[0] ? "النص قصير على " + platform + " — زيد فائدة أو تفصيلاً يقنع الزبون"
+                             : "النص طويل على " + platform + " — اختصر وخلي أهم معلومة بالأول"},
+      {ok: firstLine.length > 0 && firstLine.length <= 70, pts:15,
+       good:"السطر الأول خطاف واضح وقصير",
+       bad:"السطر الأول طويل — اختصره بجملة تشدّ من أول نظرة، لأنها اللي بتقرر يكمل القارئ أو لا"},
+      {ok: hasCta, pts:25,
+       good:"في دعوة واضحة للطلب أو التواصل",
+       bad:"ما في دعوة للطلب — زيد سطراً مثل: اطلب من الرابط بالبايو أو راسلنا واتساب"},
+      {ok: hasOffer, pts:15,
+       good:"في سعر أو عرض أو تفصيل عملي يحرّك الزبون",
+       bad:"ما في سعر ولا عرض — الزبون بيحب يعرف الكلفة أو الفائدة قبل ما يسأل"},
+      {ok: platform === "واتساب" ? tags === 0 : (tags >= 2 && tags <= 8), pts:15,
+       good: platform === "واتساب" ? "بدون هاشتاغات، وهذا الصح لواتساب" : "عدد الهاشتاغات متوازن (" + tags + ")",
+       bad: platform === "واتساب" ? "شيل الهاشتاغات من رسالة واتساب، بتشتت الزبون"
+            : tags < 2 ? "زيد هاشتاغين إلى خمسة من مجالك حتى يوصل المنشور لناس جدد"
+                       : "الهاشتاغات كثيرة (" + tags + ") — خليها بين 3 و8 مركّزة"},
+      {ok: emojis >= 1 && emojis <= 6, pts:5,
+       good:"الإيموجي متوازنة وبتعطي روح للنص",
+       bad: emojis === 0 ? "زيد إيموجي أو اثنين بأول سطر حتى يوقف الإصبع عند منشورك"
+                         : "الإيموجي كثيرة — قلّلها حتى يضل النص سهل القراءة"},
+      {ok: bannedHit.length === 0, pts:5,
+       good:"ما في كلمات من قائمة علامتك الممنوعة",
+       bad:"انتبه: النص فيه كلمة ممنوعة عند علامتك: " + bannedHit.join("، ")}
+    ];
+    var score = checks.reduce(function(sum, c){ return sum + (c.ok ? c.pts : 0); }, 0);
+    var verdict = score >= 85 ? "جاهز للنشر، انشر وتوكّل"
+                : score >= 60 ? "قريب… عدّل النقاط تحت وبيصير أقوى"
+                : "لسا بده شغل — امشِ على النصائح تحت";
+    out.innerHTML = "";
+    var wrap = document.createElement("div"); wrap.className = "score-wrap";
+    var num = document.createElement("div"); num.className = "score-num"; num.textContent = score;
+    var lab = document.createElement("div");
+    var labB = document.createElement("b"); labB.textContent = "من 100 — " + verdict;
+    var labP = document.createElement("div"); labP.className = "score-label";
+    labP.textContent = "فحص منشور " + platform;
+    lab.appendChild(labB); lab.appendChild(labP);
+    wrap.appendChild(num); wrap.appendChild(lab);
+    out.appendChild(wrap);
+    var stats = document.createElement("div"); stats.className = "check-stats";
+    [chars + " حرف", words + " كلمة", tags + " هاشتاغ", emojis + " إيموجي"].forEach(function(t){
+      var sp = document.createElement("span"); sp.textContent = t; stats.appendChild(sp);
+    });
+    out.appendChild(stats);
+    var ul = document.createElement("ul"); ul.className = "check-tips";
+    checks.forEach(function(c){
+      var li = document.createElement("li");
+      var b = document.createElement("b"); b.textContent = c.ok ? "✓ " : "• ";
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(c.ok ? c.good : c.bad));
+      ul.appendChild(li);
+    });
+    out.appendChild(ul);
+  }
+  $("checkBtn").addEventListener("click", runCheck);
+
+  /* ---------- occasions ---------- */
+  function nextOccasion(month, day){
+    var now = new Date();
+    var d = new Date(now.getFullYear(), month - 1, day);
+    if (d < new Date(now.getFullYear(), now.getMonth(), now.getDate())){
+      d = new Date(now.getFullYear() + 1, month - 1, day);
+    }
+    return d;
+  }
+  function whiteFriday(){
+    var now = new Date();
+    function lastFriday(year){
+      var d = new Date(year, 10, 30);
+      while (d.getDay() !== 5) d.setDate(d.getDate() - 1);
+      return d;
+    }
+    var d = lastFriday(now.getFullYear());
+    if (d < new Date(now.getFullYear(), now.getMonth(), now.getDate())) d = lastFriday(now.getFullYear() + 1);
+    return d;
+  }
+  var OCCASIONS = [
+    {name:"رأس السنة", date:nextOccasion(1,1), idea:"بداية جديدة: باقة بداية السنة وهدف الزبون الأول هالسنة."},
+    {name:"عيد الأم", date:nextOccasion(3,21), idea:"هدايا جاهزة بتغليف أنيق، ورسالة شكر تنكتب عن الزبون."},
+    {name:"بداية الصيف", date:nextOccasion(6,21), idea:"تشكيلة صيفية خفيفة وعروض سفر وعطلات."},
+    {name:"العودة للمدارس والجامعات", date:nextOccasion(9,1), idea:"قائمة احتياجات جاهزة وباقات توفر على الأهل والطلاب."},
+    {name:"عروض 11.11", date:nextOccasion(11,11), idea:"يوم تسوق عالمي: خصم واضح بوقت محدد وعدّ تنازلي."},
+    {name:"الجمعة البيضاء", date:whiteFriday(), idea:"أقوى موسم بيع بالسنة: جهّز مخزونك وعرضك قبلها بأسبوعين."},
+    {name:"نهاية السنة", date:nextOccasion(12,31), idea:"تصفية نهاية سنة وهدايا، مع شكر زبائنك على سنتهم معك."}
+  ];
+  (function renderOccasions(){
+    var grid = $("occGrid"); if (!grid) return;
+    var today = new Date(); today.setHours(0,0,0,0);
+    var items = OCCASIONS.slice().sort(function(a,b){ return a.date - b.date; });
+    items.push({name:"رمضان والعيدان", date:null,
+      idea:"مواعيدها هجرية وتتحرك كل سنة؛ جهّز حملتك قبلها بثلاثة أسابيع: باقات إفطار وهدايا ومواعيد عمل واضحة."});
+    items.forEach(function(occ){
+      var card = document.createElement("div"); card.className = "card occ";
+      var when = document.createElement("div"); when.className = "when";
+      if (occ.date){
+        var days = Math.round((occ.date - today) / 86400000);
+        when.textContent = (days === 0 ? "اليوم!" : days === 1 ? "بكرة" : "بعد " + days + " يوم") +
+          " • " + occ.date.toLocaleDateString("ar", {day:"numeric", month:"long", year:"numeric"});
+      } else {
+        when.textContent = "موسم يتحرك كل سنة";
+      }
+      var h = document.createElement("h3"); h.textContent = occ.name;
+      var pEl = document.createElement("p"); pEl.textContent = occ.idea;
+      var btn = document.createElement("button"); btn.className = "small-btn"; btn.textContent = "جهّز حملتها";
+      btn.addEventListener("click", function(){
+        selectTool("campaign");
+        $("fOffer").value = "عرض " + occ.name;
+        $("fDetail").value = occ.idea;
+        $("fObjective").value = "زيادة المبيعات";
+        document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+        toast("أداة الحملة جاهزة لـ" + occ.name + " — عدّل العرض واضغط جهّز المحتوى");
+      });
+      card.appendChild(when); card.appendChild(h); card.appendChild(pEl); card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  })();
+
+  /* ---------- backup export / import ---------- */
+  $("exportBackupBtn").addEventListener("click", function(){
+    var data = {
+      app:"rawaj", version:1, exportedAt:new Date().toISOString(),
+      brand:{ name:$("bName").value, audience:$("bAudience").value, edge:$("bEdge").value,
+              dialect:$("bDialect").value, avoid:$("bAvoid").value },
+      studio:formData(),
+      sell:{ waPhone:$("waPhone").value, waMsg:$("waMsg").value },
+      projects:state.projects, saved:state.saved, products:state.products,
+      calendar:{ field:$("calField").value, days:state.calDays,
+                 statuses:state.calItems.map(function(it){ return it.status; }) }
+    };
+    download("rawaj-backup.json", JSON.stringify(data, null, 2), "application/json");
+    toast("نزّلت نسختك الاحتياطية — احفظها بمكان آمن ✓");
+  });
+  $("importBackupInput").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    file.text().then(function(text){
+      var data = JSON.parse(text);
+      if (!data || data.app !== "rawaj") throw new Error("not rawaj");
+      if (data.brand){
+        $("bName").value = data.brand.name || "";
+        $("bAudience").value = data.brand.audience || "";
+        $("bEdge").value = data.brand.edge || "";
+        if (data.brand.dialect) $("bDialect").value = data.brand.dialect;
+        $("bAvoid").value = data.brand.avoid || "";
+        state.brandApplied = true;
+        applyBrand(false);
+      }
+      if (data.studio) loadForm(data.studio);
+      if (data.sell){
+        $("waPhone").value = data.sell.waPhone || "";
+        if (data.sell.waMsg) $("waMsg").value = data.sell.waMsg;
+        updateWa();
+      }
+      state.projects = Array.isArray(data.projects) ? data.projects : [];
+      state.saved = Array.isArray(data.saved) ? data.saved : [];
+      state.products = Array.isArray(data.products) ? data.products : [];
+      if (data.calendar){
+        if (data.calendar.field) $("calField").value = data.calendar.field;
+        state.calDays = data.calendar.days === 30 ? 30 : 7;
+        $("calWeek").setAttribute("aria-pressed", state.calDays === 7 ? "true" : "false");
+        $("calMonth").setAttribute("aria-pressed", state.calDays === 30 ? "true" : "false");
+        state.calItems = (Array.isArray(data.calendar.statuses) ? data.calendar.statuses : [])
+          .map(function(st){ return {status:st}; });
+        renderCalendar();
+      }
+      renderProjects(); renderSaved(); renderProducts(); refreshDash();
+      toast("رجع شغلك من النسخة الاحتياطية — كمّل من وين وقفت ✓");
+    }).catch(function(){ toast("هذا الملف مو نسخة احتياطية من رواج — اختر ملف rawaj-backup.json"); });
+    ev.target.value = "";
+  });
+
+  /* ---------- selling tools ---------- */
+  function brandLabel(){
+    return state.brand.name || $("fName").value.trim() || "مشروعنا";
+  }
+
+  /* WhatsApp order link + QR */
+  var waTimer = null;
+  function waLink(){
+    var digits = $("waPhone").value.replace(/\D/g, "");
+    if (digits.indexOf("00") === 0) digits = digits.slice(2);
+    if (digits.length < 7 || digits.length > 15) return "";
+    var msg = $("waMsg").value.trim() || ("أهلاً، بدي أطلب من " + brandLabel());
+    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(msg);
+  }
+  function updateWa(){
+    var link = waLink();
+    var frame = $("qrFrame");
+    if (!link){
+      $("waLinkOut").textContent = "اكتب رقمك بصيغة دولية (رمز الدولة + الرقم) وبيظهر الرابط هنا";
+      $("waOpenBtn").href = "#";
+      frame.textContent = "رمز QR بيظهر هنا بعد كتابة الرقم";
+      return;
+    }
+    $("waLinkOut").textContent = link;
+    $("waOpenBtn").href = link;
+    frame.innerHTML = "";
+    if (window.QRCode){
+      new window.QRCode(frame, { text:link, width:152, height:152,
+        correctLevel: window.QRCode.CorrectLevel.M });
+    } else {
+      frame.textContent = "تعذّر تحميل مولّد QR — الرابط فوق شغال، انسخه واستخدمه";
+    }
+  }
+  function scheduleWa(){ clearTimeout(waTimer); waTimer = setTimeout(updateWa, 250); }
+  $("waPhone").addEventListener("input", scheduleWa);
+  $("waMsg").addEventListener("input", scheduleWa);
+  $("waCopyBtn").addEventListener("click", function(){
+    var link = waLink();
+    if (!link){ toast("اكتب رقم واتساب صحيح أولاً"); $("waPhone").focus(); return; }
+    copyText(link, "اننسخ رابط الطلب — حطّه بالبايو أو ابعته لزبائنك ✓");
+  });
+  $("waOpenBtn").addEventListener("click", function(ev){
+    if (!waLink()){ ev.preventDefault(); toast("اكتب رقم واتساب صحيح أولاً"); $("waPhone").focus(); }
+  });
+  $("qrDownloadBtn").addEventListener("click", function(){
+    if (!waLink()){ toast("اكتب رقم واتساب صحيح أولاً"); $("waPhone").focus(); return; }
+    var canvas = $("qrFrame").querySelector("canvas");
+    var img = $("qrFrame").querySelector("img");
+    var href = canvas ? canvas.toDataURL("image/png") : (img && img.src ? img.src : "");
+    if (!href){ toast("رمز QR لسا ما جهز — جرّب بعد لحظة"); return; }
+    var a = document.createElement("a");
+    a.href = href; a.download = "rawaj-whatsapp-qr.png";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast("نزّلنا رمز QR — اطبعه على التغليف أو واجهة المحل ✓");
+  });
+  if (!$("waMsg").value) $("waMsg").value = "أهلاً، بدي أطلب من " + brandLabel() + " — ممكن التفاصيل؟";
+  updateWa();
+
+  /* ad profitability calculator */
+  function fmtMoney(n){
+    var v = Math.round(Math.abs(n) * 100) / 100;
+    return (n < 0 ? "-$" : "$") + v.toLocaleString("en-US", {maximumFractionDigits: v % 1 ? 2 : 0});
+  }
+  function adCalc(){
+    var budget = parseFloat($("adBudget").value) || 0;
+    var cpc = parseFloat($("adCpc").value) || 0;
+    var conv = parseFloat($("adConv").value) || 0;
+    var price = parseFloat($("adPrice").value) || 0;
+    var cost = parseFloat($("adCost").value) || 0;
+    var margin = price - cost;
+    var clicks = cpc > 0 ? budget / cpc : 0;
+    var orders = clicks * conv / 100;
+    var revenue = orders * price;
+    var profit = orders * margin - budget;
+    $("adClicks").textContent = Math.round(clicks).toLocaleString("en-US");
+    $("adOrders").textContent = orders < 10 ? orders.toFixed(1) : Math.round(orders).toLocaleString("en-US");
+    $("adProfit").textContent = fmtMoney(profit);
+    $("adRoas").textContent = budget > 0 ? (revenue / budget).toFixed(2) + "×" : "—";
+    $("adMaxCpa").textContent = margin > 0 ? fmtMoney(margin) : "—";
+    $("adMaxCpc").textContent = margin > 0 && conv > 0 ? fmtMoney(margin * conv / 100) : "—";
+    var v = $("adVerdict");
+    if (margin <= 0){
+      v.textContent = "انتبه: سعر البيع ما بيغطي كلفتك أصلاً — ارفع السعر أو قلّل الكلفة قبل أي إعلان.";
+    } else if (!budget || !cpc || !conv){
+      v.textContent = "عبّي الميزانية وكلفة النقرة ونسبة التحويل حتى تظهر النتيجة.";
+    } else if (profit > 0 && revenue / budget >= 2){
+      v.textContent = "أرقامك قوية على هالافتراضات: كل دولار إعلان بيرجع " + (revenue / budget).toFixed(1) + " دولار مبيعات. جرّب بميزانية صغيرة أولاً وتأكد من نسبة التحويل الحقيقية قبل ما تكبّر.";
+    } else if (profit > 0){
+      v.textContent = "الإعلان رابح على هالافتراضات بس بهامش ضيق — أي تراجع بسيط بنسبة التحويل بيقلبه خسارة. حسّن صفحة المنتج وسرعة الرد على واتساب قبل ما تزود الميزانية.";
+    } else {
+      var needConv = cpc / margin * 100;
+      v.textContent = "على هالأرقام الإعلان بيخسر. حتى تتعادل بدك نسبة تحويل " + needConv.toFixed(1) + "% على الأقل، أو كلفة نقرة أقل من " + fmtMoney(margin * conv / 100) + "، أو سعر/هامش أعلى. لا تصرف قبل ما تصلّح واحد منهم.";
+    }
+  }
+  ["adBudget","adCpc","adConv","adPrice","adCost"].forEach(function(id){
+    $(id).addEventListener("input", adCalc);
+  });
+  adCalc();
+
+  /* objection replies */
+  var OBJECTIONS = [
+    {label:"السعر غالي", replies:[
+      "أفهمك تماماً، والسعر مهم. خليني أوضحلك شو بيفرّق عند {brand}: الجودة والخدمة اللي بتوصلك مع الطلب، مش بس المنتج نفسه. وإذا حابب، بجهزلك خياراً أخف بنفس الروح وضمن ميزانيتك — شو الحد اللي بيناسبك؟",
+      "حقك تقارن قبل ما تدفع. جرّب تسأل حالك: كم مرة اشتريت الأرخص ورجعت اشتريت مرة ثانية؟ عند {brand} بتدفع مرة وحدة وبتاخد شي يدوم. وإذا السعر لسا عائق، قلي وبنلاقي حلاً يناسبك."]},
+    {label:"بدي أفكر", replies:[
+      "أكيد، خذ وقتك على راحتك 🌸 بس حتى قرارك يكون أسهل: شو أكثر شي متردد فيه؟ إذا جاوبتك عنه هلق، بتوفر على حالك التفكير الطويل، وطلبك بينحجزلك بدون أي التزام.",
+      "تمام، فكّر على مهلك. أنا بحجزلك نفس العرض لليوم، وإذا قررت بس ابعتلي «جاهز» وبكمل طلبك فوراً. وإذا عندك أي سؤال بنص التفكير، أنا هون."]},
+    {label:"عند غيرك أرخص", replies:[
+      "ممكن، والسوق مليان خيارات. الفرق عند {brand} إنك بتعرف شو بتاخد بالضبط: جودة ثابتة وخدمة بترد عليك بعد البيع، مش بس قبله. إذا حابب تقارن بند ببند، ببعتلك التفاصيل كاملة وانت قرر.",
+      "إذا لقيت نفس الجودة والخدمة بسعر أقل، حقك تروح له. بس تأكد من التوصيل والاستبدال والضمان قبل ما تحسب الفرق — غالباً هون بيختفي التوفير. وإحنا جاهزين نخدمك متى رجعت."]},
+    {label:"التوصيل غالي / بطيء", replies:[
+      "معك حق، التوصيل بيفرق بالحساب النهائي. خليني أشوفلك أسرع وأرخص طريقة لمنطقتك، وإذا طلبك كبر شوي ممكن يصير التوصيل علينا — بجهزلك الحساب النهائي قبل ما تأكد أي شي.",
+      "بنشتغل نوصلّك بأسرع وقت ممكن، وبنأكدلك الموعد قبل الشحن حتى ما تستنى على الفاضي. ابعتلي منطقتك وبحسبلك الكلفة والمدة بالضبط."]},
+    {label:"خايف من الجودة", replies:[
+      "خوفك بمحله، والشراء أونلاين بده ثقة. عشان هيك عند {brand} بنوضحلك كل التفاصيل قبل الطلب، وبنبعتلك صوراً حقيقية من شغلنا وآراء زبائن قبلك. وإذا وصلك شي غير اللي اتفقنا عليه، راسلنا وبنصلّحه فوراً.",
+      "جرّب بطلب صغير أول مرة وشوف بنفسك — أغلب زبائننا بدأوا هيك وصاروا يطلبوا بثقة. أنا بجهزلك أول طلب وبضل معك خطوة بخطوة لحد ما يوصلك."]},
+    {label:"ما عندي وقت هلق", replies:[
+      "ولا يهمك، طلبك بياخد دقيقة وحدة: ابعتلي اسمك ومنطقتك، وأنا بجهز كل شي وبأكدلك التفاصيل برسالة وحدة. الباقي علينا.",
+      "تمام، برجعلك بوقت يناسبك. بس حتى ما يفوتك العرض، بحجزلك طلبك اليوم وبتأكده متى فضيت — قلي بس «احجزلي»."]}
+  ];
+  var replyIdx = 0;
+  function renderReplies(){
+    var chips = $("replyChips"); chips.innerHTML = "";
+    OBJECTIONS.forEach(function(o, i){
+      var b = document.createElement("button");
+      b.className = "tool"; b.textContent = o.label;
+      b.setAttribute("aria-pressed", i === replyIdx ? "true" : "false");
+      b.addEventListener("click", function(){ replyIdx = i; renderReplies(); });
+      chips.appendChild(b);
+    });
+    var out = $("replyOut"); out.innerHTML = "";
+    OBJECTIONS[replyIdx].replies.forEach(function(tpl){
+      var text = tpl.split("{brand}").join(brandLabel());
+      var card = document.createElement("div"); card.className = "reply-card";
+      var p = document.createElement("p"); p.textContent = text;
+      var copy = document.createElement("button");
+      copy.className = "small-btn"; copy.textContent = "نسخ الرد";
+      copy.addEventListener("click", function(){ copyText(text, "اننسخ الرد — الصقه للزبون ✓"); });
+      card.appendChild(p); card.appendChild(copy);
+      out.appendChild(card);
+    });
+  }
+  renderReplies();
+  $("applyBrandBtn").addEventListener("click", renderReplies);
+
+  /* idea of the day */
+  var IDEA_BANK = [
+    ["ريلز","جرّبها قدام الكاميرا","صوّر تجربة حقيقية لمنتجك أو خدمتك من أول لحظة لآخرها بدون قصّ، وخلي النتيجة تحكي عنك.","reel"],
+    ["ثقة","رأي زبون بصوته","اطلب من زبون سعيد جملة واحدة عن تجربته، وانشرها بتصميم نظيف مع شكره بالاسم الأول.","followup"],
+    ["تعليمي","3 أخطاء بتخرب النتيجة","علّم جمهورك ثلاثة أخطاء شائعة بمجالك وكيف يتجنبوها — المحتوى التعليمي بيبني ثقة وبيتشارك.","post"],
+    ["كواليس","من الطلب للتسليم","صوّر رحلة طلب واحد: التحضير، التغليف، والإرسال. الكواليس بتقرّب الزبون منك أكثر من أي إعلان.","reel"],
+    ["تفاعل","صوّتوا وقرروا معنا","استفتاء ستوري بين خيارين حقيقيين (لون، نكهة، موعد) وخلي النتيجة تقرر عرض الأسبوع.","story"],
+    ["بيع","قارن بصراحة","جدول مقارنة بسيط: منتجك مقابل البديل العادي، بنقاط واضحة وبدون مبالغة.","post"],
+    ["ثقة","قصة أول زبون","احكِ قصة بداية مشروعك أو أول طلب وصلك، بصدق وباختصار. الناس بتشتري من ناس.","post"],
+    ["تعليمي","سؤال الأسبوع","اجمع أكثر سؤال بيتكرر عليك وجاوبه بفيديو 30 ثانية، وثبّته بأعلى حسابك.","reel"],
+    ["بيع","باقة توفر عليك","اجمع منتجين مكملين كباقة بسعر أوضح من شرائهما منفصلين، وسمّها باسم ينشاف.","campaign"],
+    ["تفاعل","تحدي 7 أيام","تحدي بسيط مرتبط بمجالك يشارك فيه المتابعون يومياً، مع جائزة رمزية بالأخير.","story"],
+    ["كواليس","تعرّف على الفريق","عرّف بحدا من فريقك أو بنفسك: شو شغلك وشو أكثر شي بتحبه فيه.","bio"],
+    ["بيع","آخر الكمية بصدق","إذا كمية منتج فعلاً قربت تخلص، قولها بوضوح مع عدد تقريبي — الندرة الصادقة بتبيع.","post"],
+    ["تعليمي","قبل ما تشتري اسأل","قائمة أسئلة ذكية يسألها الزبون قبل الشراء من أي مكان، وجوابك عنها عندك.","faq"],
+    ["ثقة","شكراً لزبائن الأسبوع","منشور شكر بسيط للي طلبوا هالأسبوع، مع دعوة لطيفة يشاركوا تجربتهم.","thanks"]
+  ];
+  var ideaOffset = 0, currentIdea = null;
+  function renderIdea(){
+    var field = $("ideaField").value;
+    var now = new Date();
+    var daySeed = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    var fieldSeed = field.length * 3;
+    var idx = (daySeed + fieldSeed + ideaOffset) % IDEA_BANK.length;
+    currentIdea = IDEA_BANK[idx];
+    $("ideaKind").textContent = "فكرة اليوم • " + currentIdea[0] + " • " + field;
+    $("ideaTitle").textContent = currentIdea[1];
+    $("ideaDesc").textContent = currentIdea[2];
+  }
+  $("ideaField").addEventListener("change", function(){ ideaOffset = 0; renderIdea(); });
+  $("ideaNextBtn").addEventListener("click", function(){ ideaOffset++; renderIdea(); });
+  $("ideaMakeBtn").addEventListener("click", function(){
+    if (!currentIdea) return;
+    $("fField").value = $("ideaField").value;
+    $("fDetail").value = currentIdea[2];
+    selectTool(currentIdea[3]);
+    document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+    toast("الاستوديو جاهز بفكرة «" + currentIdea[1] + "» — اضغط جهّز المحتوى");
+  });
+  renderIdea();
+
+  /* price list PNG from catalog */
+  function fitText(ctx, text, maxWidth){
+    text = String(text || "");
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    while (text.length > 1 && ctx.measureText(text + "…").width > maxWidth){
+      text = text.slice(0, -1);
+    }
+    return text + "…";
+  }
+  $("priceListBtn").addEventListener("click", function(){
+    if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل أولاً"); return; }
+    var items = state.products.slice(0, 12);
+    var W = 1080, rowH = 148, headH = 300, footH = 150;
+    var extra = state.products.length - items.length;
+    var H = headH + items.length * rowH + (extra > 0 ? 70 : 0) + footH;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#f7f2e7"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#101827"; ctx.fillRect(0, 0, W, 210);
+    ctx.fillStyle = "#c99a2c"; ctx.fillRect(0, 210, W, 10);
+    ctx.direction = "rtl"; ctx.textAlign = "center";
+    ctx.fillStyle = "#f0c96a";
+    ctx.font = "900 64px Tajawal, sans-serif";
+    ctx.fillText(fitText(ctx, brandLabel(), W - 160), W / 2, 105);
+    ctx.fillStyle = "#f5efe1";
+    ctx.font = "700 40px 'IBM Plex Sans Arabic', sans-serif";
+    ctx.fillText("قائمة الأسعار • " + new Date().toLocaleDateString("ar", {day:"numeric", month:"long", year:"numeric"}), W / 2, 168);
+    var y = headH;
+    items.forEach(function(prod, i){
+      if (i % 2 === 0){ ctx.fillStyle = "#ffffff"; ctx.fillRect(48, y - 58, W - 96, rowH - 14); }
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#101827";
+      ctx.font = "800 44px Tajawal, sans-serif";
+      ctx.fillText(fitText(ctx, prod.name, W - 380), W - 84, y + 8);
+      ctx.fillStyle = "#5b6472";
+      ctx.font = "500 32px 'IBM Plex Sans Arabic', sans-serif";
+      var subLine = [prod.stock, prod.desc].filter(Boolean).join(" • ");
+      if (subLine) ctx.fillText(fitText(ctx, subLine, W - 380), W - 84, y + 58);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#7a5a08";
+      ctx.font = "900 48px Tajawal, sans-serif";
+      ctx.fillText(fitText(ctx, prod.price || "عند الطلب", 280), 84, y + 16);
+      y += rowH;
+    });
+    if (extra > 0){
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#5b6472";
+      ctx.font = "600 34px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("+ " + extra + " منتج إضافي بالكتالوج — اسألنا عنهم", W / 2, y + 24);
+      y += 70;
+    }
+    ctx.fillStyle = "#c99a2c"; ctx.fillRect(0, H - 14, W, 14);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#101827";
+    ctx.font = "800 38px Tajawal, sans-serif";
+    ctx.fillText("للطلب راسلنا واتساب 📲", W / 2, y + 66);
+    ctx.fillStyle = "#5b6472";
+    ctx.font = "600 30px 'IBM Plex Sans Arabic', sans-serif";
+    ctx.fillText("صُنع برواج", W / 2, y + 116);
+    var a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "rawaj-price-list.png";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast("نزّلنا قائمة أسعارك صورة PNG — شاركها أو اطبعها ✓");
+  });
+
+  /* ---------- calculator ---------- */
+  function calc(){
+    var subs = +$("cSubs").value, price = +$("cPrice").value;
+    var fee = +$("cFee").value / 100, cost = +$("cCost").value;
+    $("cSubsVal").textContent = subs.toLocaleString("en-US");
+    $("cPriceVal").textContent = price.toFixed(2);
+    $("cFeeVal").textContent = $("cFee").value;
+    $("cCostVal").textContent = cost.toFixed(2);
+    var perSub = price * (1 - fee) - cost;
+    var net = perSub * subs;
+    $("netMonthly").textContent = money(Math.round(net));
+    $("grossMonthly").textContent = money(Math.round(price * subs));
+    $("netYearly").textContent = money(Math.round(net * 12));
+    $("perSub").textContent = money(Math.round(perSub * 100) / 100);
+    $("needSubs").textContent = perSub > 0 ? Math.ceil(1000 / perSub).toLocaleString("en-US") + " مشترك" : "—";
+    $("scenarioBody").innerHTML = [100, 500, 1000, 5000].map(function(n){
+      var m = perSub * n;
+      return "<tr><td>" + n.toLocaleString("en-US") + "</td><td><b>" + money(Math.round(m)) +
+             "</b></td><td>" + money(Math.round(m * 12)) + "</td></tr>";
+    }).join("");
+  }
+  ["cSubs","cPrice","cFee","cCost"].forEach(function(id){
+    $(id).addEventListener("input", calc);
+  });
+  calc();
+})();
+</script>
+</body>
+</html>
