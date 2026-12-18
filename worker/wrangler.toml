@@ -12,5 +12,6 @@ APP_URL = "https://mnea3344-ux.github.io/rawaj/"
 
 # Secrets are set in the Cloudflare dashboard / wrangler secret put — never here:
 #   FIREBASE_SERVICE_ACCOUNT_JSON
-#   BREVO_API_KEY
-#   BREVO_SENDER_EMAIL
+#   MAILJET_API_KEY
+#   MAILJET_SECRET_KEY
+#   SENDER_EMAIL
