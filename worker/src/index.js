@@ -161,17 +161,40 @@ async function sendVerification(env, request) {
   });
   const linkData = await linkRes.json();
   if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
-  const mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sender: { name: "رواج", email: env.BREVO_SENDER_EMAIL },
-      to: [{ email: user.email }],
-      subject: "وثّق حسابك في رواج",
-      htmlContent: verificationEmailHtml(linkData.oobLink),
-      textContent: `أهلاً بك في رواج. لتفعيل حسابك وتأكيد بريدك الإلكتروني افتح الرابط التالي:\n${linkData.oobLink}\nإذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.`,
-    }),
-  });
+  const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
+  const html = verificationEmailHtml(linkData.oobLink);
+  const text = `أهلاً بك في رواج. لتفعيل حسابك وتأكيد بريدك الإلكتروني افتح الرابط التالي:\n${linkData.oobLink}\nإذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.`;
+  let mailRes;
+  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
+    mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
+      method: "POST",
+      headers: {
+        Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        Messages: [{
+          From: { Email: senderEmail, Name: "رواج" },
+          To: [{ Email: user.email }],
+          Subject: "وثّق حسابك في رواج",
+          HTMLPart: html,
+          TextPart: text,
+        }],
+      }),
+    });
+  } else {
+    mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sender: { name: "رواج", email: senderEmail },
+        to: [{ email: user.email }],
+        subject: "وثّق حسابك في رواج",
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+  }
   if (!mailRes.ok) return json(env, request, 502, { error: "mail_failed" });
   return json(env, request, 200, { ok: true });
 }
