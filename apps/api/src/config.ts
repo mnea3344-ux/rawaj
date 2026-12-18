@@ -15,4 +15,14 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration: ${parsed.error.message}`);
 }
 
+if (parsed.data.NODE_ENV === "production") {
+  if (!parsed.data.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required in production.");
+  }
+  const origins = parsed.data.CORS_ORIGIN.split(",").map((value) => value.trim());
+  if (origins.length === 0 || origins.some((origin) => !origin.startsWith("https://"))) {
+    throw new Error("Production CORS_ORIGIN must contain only explicit HTTPS origins.");
+  }
+}
+
 export const config = parsed.data;
