@@ -997,6 +997,28 @@ footer{background:linear-gradient(180deg,rgba(14,32,68,.96),rgba(7,18,40,.98));
 img,video,canvas,table{max-width:100%}
 *{min-width:0}
 
+
+/* rawaj-payment-success-2026 */
+.pay-success{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 600px at 50% -10%,rgba(227,186,85,.28),transparent 60%),rgba(6,14,32,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.pay-success.show{display:flex}
+.pay-card{position:relative;width:min(480px,100%);text-align:center;color:#eef2fb;border-radius:34px;padding:42px 30px 32px;background:linear-gradient(165deg,rgba(30,56,108,.82),rgba(10,23,48,.86));border:1px solid rgba(255,255,255,.24);outline:1px solid rgba(227,186,85,.35);outline-offset:-1px;box-shadow:0 34px 80px rgba(3,9,24,.55),inset 0 1px 0 rgba(255,255,255,.32);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);animation:payIn .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes payIn{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+.pay-check{width:96px;height:96px;margin:0 auto 20px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#f2d27c,#e3ba55 55%,#c99b34);box-shadow:0 18px 40px rgba(185,138,36,.5),inset 0 2px 0 rgba(255,255,255,.8);animation:payPop .6s .15s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes payPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.pay-check svg{width:52px;height:52px}
+.pay-check path{stroke:#12244d;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:payDraw .55s .45s ease forwards}
+@keyframes payDraw{to{stroke-dashoffset:0}}
+.pay-card h2{font-size:2rem;margin:0 0 8px;color:#fff}
+.pay-card .pay-sub{color:#f2d27c;font-weight:700;font-size:1.12rem;margin:0 0 14px}
+.pay-card p{color:#c9d5ea;line-height:1.9;margin:0 0 22px}
+.pay-details{display:grid;gap:10px;text-align:start;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px 18px;margin-bottom:24px;font-size:.95rem;color:#dbe5f5}
+.pay-details b{color:#f2d27c}
+.pay-start{width:100%;min-height:58px;border:0;border-radius:18px;cursor:pointer;font:inherit;font-weight:800;font-size:1.08rem;color:#12244d;background:linear-gradient(150deg,#f2d27c,#e3ba55 55%,#c99b34);box-shadow:0 14px 30px rgba(185,138,36,.45),inset 0 1px 0 rgba(255,255,255,.8)}
+.pay-start:active{transform:scale(.98)}
+.pay-manage{display:inline-block;margin-top:16px;color:#c9d5ea;text-decoration:underline;text-underline-offset:4px;font-size:.95rem}
+.pay-spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#f2d27c;opacity:0;animation:paySpark 1.6s ease-out forwards}
+@keyframes paySpark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+@media(max-width:480px){.pay-card{padding:34px 20px 26px;border-radius:28px}.pay-card h2{font-size:1.65rem}}
 </style>
 </head>
 <body>
@@ -1849,6 +1871,23 @@ img,video,canvas,table{max-width:100%}
   <a href="#studio" data-spy="studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg>الاستوديو</a>
   <a href="#sell" data-spy="sell"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg>البيع</a>
   <a href="#plans" data-spy="plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
+</div>
+
+
+<div class="pay-success" id="paySuccess" role="dialog" aria-modal="true" aria-labelledby="paySuccessTitle">
+  <div class="pay-card">
+    <div class="pay-check" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M12 27l9 9 19-20"/></svg></div>
+    <h2 id="paySuccessTitle">أهلاً فيك في رواج</h2>
+    <p class="pay-sub">تم الدفع بنجاح ✓</p>
+    <p id="paySuccessText">اشتراكك صار جاهز، وكل أدوات رواج بانتظارك. خلينا نروّج شغلك ونبيع عنك.</p>
+    <div class="pay-details">
+      <div>الخطة: <b id="payPlanName">رواج</b></div>
+      <div>التجديد: <b>شهري تلقائي</b>، وبتقدر تلغي بأي وقت وبيضل اشتراكك شغّال لنهاية الشهر المدفوع.</div>
+      <div>الفاتورة والإيصال بيوصلوك على إيميلك من شركة الدفع.</div>
+    </div>
+    <button class="pay-start" id="payStartBtn">ابدأ الآن</button>
+    <a class="pay-manage" href="#plans" id="payManageLink">إدارة الاشتراك</a>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -4152,6 +4191,38 @@ img,video,canvas,table{max-width:100%}
     for(var i=order.length-1;i>=0;i--){if(visible[order[i]]){setActive(order[i]);break;}}
   },{rootMargin:"-30% 0px -55% 0px"});
   order.forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+})();
+</script>
+
+<script>
+(function(){
+  var params=new URLSearchParams(location.search);
+  if(params.get("payment")!=="success")return;
+  var plan=(params.get("plan")||"").toLowerCase();
+  var names={pro:"Pro",business:"Business"};
+  var el=document.getElementById("paySuccess");
+  if(names[plan])document.getElementById("payPlanName").textContent=names[plan];
+  el.classList.add("show");
+  var card=el.querySelector(".pay-card");
+  for(var i=0;i<18;i++){
+    var sp=document.createElement("span");sp.className="pay-spark";
+    var ang=(i/18)*Math.PI*2,dist=110+Math.random()*90;
+    sp.style.left="50%";sp.style.top="88px";
+    sp.style.setProperty("--dx",Math.cos(ang)*dist+"px");
+    sp.style.setProperty("--dy",Math.sin(ang)*dist+"px");
+    sp.style.animationDelay=(0.25+Math.random()*0.3)+"s";
+    card.appendChild(sp);
+  }
+  params.delete("payment");params.delete("plan");
+  var clean=location.pathname+(params.toString()?"?"+params.toString():"")+location.hash;
+  history.replaceState(null,"",clean);
+  function close(target){
+    el.classList.remove("show");
+    var t=document.getElementById(target);
+    if(t)t.scrollIntoView({behavior:"smooth"});
+  }
+  document.getElementById("payStartBtn").addEventListener("click",function(){close("dashboard");});
+  document.getElementById("payManageLink").addEventListener("click",function(e){e.preventDefault();close("plans");});
 })();
 </script>
 </body>
