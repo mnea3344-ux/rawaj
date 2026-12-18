@@ -195,7 +195,10 @@ async function sendVerification(env, request) {
       }),
     });
   }
-  if (!mailRes.ok) return json(env, request, 502, { error: "mail_failed" });
+  if (!mailRes.ok) {
+    const detail = (await mailRes.text().catch(() => "")).slice(0, 400);
+    return json(env, request, 502, { error: "mail_failed", status: mailRes.status, detail });
+  }
   return json(env, request, 200, { ok: true });
 }
 
