@@ -1,6 +1,7 @@
 // Rawaj free backend (Cloudflare Worker)
 // - POST /send-verification : styled Arabic verification email (exact navy/gold design)
-// - POST /ai/chat           : personal-assistant models (Workers AI free tier)
+// - POST /ai/chat           : personal-assistant models (Workers AI free tier), plan credits enforced server-side
+// - POST /delete-account    : permanently delete Firestore data + Firebase Auth account
 // Secrets (Worker secrets only, never in code/GitHub):
 //   FIREBASE_SERVICE_ACCOUNT_JSON, BREVO_API_KEY, BREVO_SENDER_EMAIL
 
@@ -256,6 +257,65 @@ async function sendPasswordReset(env, request) {
   return json(env, request, 200, { ok: true });
 }
 
+
+// ---------- Plan limits enforced server-side ----------
+const PLAN_CREDITS = { free: 5, pro: 300, business: 1000 };
+function firestoreDocUrl(uid) {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+}
+async function readUserWork(env, uid) {
+  const access = await googleAccessToken(env);
+  const res = await fetch(firestoreDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+  if (res.status === 404) return { access, work: null };
+  if (!res.ok) throw new Error("firestore_read_failed");
+  const doc = await res.json();
+  const raw = doc?.fields?.data?.stringValue;
+  let work = null;
+  try { work = raw ? JSON.parse(raw) : null; } catch { work = null; }
+  return { access, work };
+}
+async function writeUserWork(access, uid, work) {
+  const res = await fetch(firestoreDocUrl(uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt", {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: {
+      data: { stringValue: JSON.stringify(work) },
+      updatedAt: { timestampValue: new Date().toISOString() },
+    } }),
+  });
+  if (!res.ok) throw new Error("firestore_write_failed");
+}
+function planState(work) {
+  const plan = work && PLAN_CREDITS[work.plan] ? work.plan : "free";
+  const limit = PLAN_CREDITS[plan];
+  const period = new Date().toISOString().slice(0, 7);
+  let credits = work && typeof work.credits === "number" ? work.credits : limit;
+  // Paid plans renew monthly; the free 5 are a one-time trial.
+  if (plan !== "free" && work && work.creditPeriod && work.creditPeriod !== period) credits = limit;
+  credits = Math.max(0, Math.min(limit, credits));
+  return { plan, limit, credits, period };
+}
+
+async function deleteAccount(env, request) {
+  const user = await verifyIdToken(request);
+  const body = await request.json().catch(() => ({}));
+  if (body.confirm !== "حذف") return json(env, request, 400, { error: "confirm_required" });
+  const access = await googleAccessToken(env);
+  // 1) Delete the user's Firestore document (all saved work + plan).
+  const delDoc = await fetch(firestoreDocUrl(user.sub), {
+    method: "DELETE", headers: { Authorization: `Bearer ${access}` },
+  });
+  if (!delDoc.ok && delDoc.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
+  // 2) Delete the Firebase Auth account itself.
+  const delAuth = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchDelete`,
+    { method: "POST",
+      headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ localIds: [user.sub], force: true }) });
+  if (!delAuth.ok) return json(env, request, 502, { error: "auth_delete_failed" });
+  return json(env, request, 200, { ok: true, deleted: true });
+}
+
 // ---------- Personal assistant ----------
 const rate = new Map(); // uid -> [timestamps] (best-effort per isolate)
 function rateLimited(uid, limit = 30, windowMs = 3600_000) {
@@ -277,6 +337,9 @@ async function aiChat(env, request) {
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (!clean.length) return json(env, request, 400, { error: "empty" });
+  const { access, work } = await readUserWork(env, user.sub);
+  const ps = planState(work);
+  if (ps.credits <= 0) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
   const context = typeof body.context === "string" ? body.context.slice(0, 3000) : "";
   const system = [
     "أنت مساعد رواج الشخصي للبائعين وصنّاع المحتوى العرب.",
@@ -297,7 +360,16 @@ async function aiChat(env, request) {
       const text = result?.response
         || result?.choices?.[0]?.message?.content
         || result?.result?.response || "";
-      if (text) return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m });
+      if (text) {
+        const remaining = ps.credits - 1;
+        if (work) {
+          work.plan = ps.plan; work.credits = remaining;
+          work.creditLimit = ps.limit; work.creditPeriod = ps.period;
+          await writeUserWork(access, user.sub, work).catch(() => {});
+        }
+        return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m,
+          plan: ps.plan, limit: ps.limit, credits: remaining });
+      }
     } catch (e) { lastErr = e; }
   }
   return json(env, request, 502, { error: "ai_unavailable", detail: String(lastErr || "") });
@@ -314,6 +386,7 @@ export default {
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
+      if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
       const msg = String(e && e.message || e);

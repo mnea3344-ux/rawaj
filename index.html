@@ -623,6 +623,7 @@ footer b{color:var(--gold-2)}
   transform:translateY(12px);transition:.3s}
 .toast.show{opacity:1;transform:none}
 @media(max-width:767px){.toast{bottom:calc(92px + var(--safe-b))}}
+.btn-danger{background:#b3261e;color:#fff;border:1px solid #b3261e}.btn-danger:hover{background:#8f1d17}.danger-note{color:#b3261e;font-weight:700;line-height:1.9}
 .limit-overlay{position:fixed;inset:0;z-index:110;background:rgba(5,13,29,.62);
   backdrop-filter:blur(6px);display:grid;place-items:center;
   padding:18px 18px calc(18px + var(--safe-b))}
@@ -896,7 +897,7 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
 @media print{.auth-overlay,.chat-composer,.chat-quick{display:none!important}}
 
 
-/* ===== rawaj-glass-2026 — منظر فخم لكل الأجهزة وشريط سفلي زجاجي ===== */
+/* ===== rawaj-glass-2026 rawaj-delete-limits-2026 — منظر فخم لكل الأجهزة وشريط سفلي زجاجي ===== */
 html{overflow-x:hidden}
 body{background:
   radial-gradient(820px 460px at 92% -140px,rgba(227,186,85,.22),transparent 62%),
@@ -1809,6 +1810,22 @@ img,video,canvas,table{max-width:100%}
       <div class="auth-actions">
         <button type="button" class="btn btn-primary" id="accCloseBtn">كمّل شغلك</button>
         <button type="button" class="small-btn" id="accLogoutBtn">تسجيل الخروج</button>
+        <button type="button" class="small-btn btn-danger" id="accDeleteBtn">حذف الحساب نهائياً</button>
+      </div>
+    </div>
+
+    <div id="authDeleteView" hidden>
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">ر</span>
+        <h3>حذف حسابك نهائياً</h3>
+        <p class="danger-note">تنبيه: هذا الحذف نهائي ولا رجعة فيه. بينحذف حسابك وكل شغلك المحفوظ (علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك وخطتك) من خوادمنا، وما بنقدر نرجّعه بعدها.</p>
+        <p>للتأكيد اكتب كلمة «حذف» في الحقل التالي:</p>
+      </div>
+      <div class="form-row"><input id="deleteConfirmInput" type="text" autocomplete="off" placeholder="اكتب: حذف" aria-label="اكتب كلمة حذف للتأكيد"></div>
+      <p class="auth-msg" id="deleteMsg" role="alert" hidden></p>
+      <div class="auth-actions">
+        <button type="button" class="btn btn-danger" id="deleteConfirmBtn" disabled>حذف الحساب نهائياً</button>
+        <button type="button" class="small-btn" id="deleteCancelBtn">تراجع — لا تحذف</button>
       </div>
     </div>
   </div>
@@ -2351,8 +2368,9 @@ img,video,canvas,table{max-width:100%}
 
   $("genBtn").addEventListener("click", function(){
     if (state.credits <= 0){
-      toast("خلص رصيد خطتك — رقّي خطتك أو انتظر تجديد الرصيد");
-      document.getElementById("plans").scrollIntoView({behavior:"smooth"});
+      showLimit("خلص رصيد توليدات خطتك",
+        "خطتك الحالية (" + state.planName + ") رصيدها " + state.creditLimit +
+        " توليدة وخلصته. شغلك المحفوظ باقٍ كما هو وما انحذف منه شي. رقّي خطتك لرصيد أكبر: Pro ‏300 وBusiness ‏1000 توليدة شهرياً.");
       return;
     }
     state.credits--;
@@ -3545,6 +3563,7 @@ img,video,canvas,table{max-width:100%}
     $("authMainView").hidden = view !== "main";
     $("authVerifyView").hidden = view !== "verify";
     $("authAccountView").hidden = view !== "account";
+    $("authDeleteView").hidden = view !== "delete";
     $("authOverlay").hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -3791,6 +3810,41 @@ img,video,canvas,table{max-width:100%}
   $("verifyLogoutBtn").addEventListener("click", logout);
   $("accLogoutBtn").addEventListener("click", logout);
   $("accCloseBtn").addEventListener("click", closeAuth);
+  $("accDeleteBtn").addEventListener("click", function(){
+    $("deleteConfirmInput").value = "";
+    $("deleteConfirmBtn").disabled = true;
+    setAuthMsg("deleteMsg", "");
+    showAuthView("delete");
+    setTimeout(function(){ $("deleteConfirmInput").focus(); }, 60);
+  });
+  $("deleteCancelBtn").addEventListener("click", function(){ showAuthView("account"); });
+  $("deleteConfirmInput").addEventListener("input", function(){
+    $("deleteConfirmBtn").disabled = this.value.trim() !== "حذف";
+  });
+  $("deleteConfirmBtn").addEventListener("click", function(){
+    if (!authUser || $("deleteConfirmInput").value.trim() !== "حذف") return;
+    var btn = this; btn.disabled = true; btn.textContent = "جارٍ حذف حسابك نهائياً…";
+    setAuthMsg("deleteMsg", "");
+    ensureToken().then(function(token){
+      return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/delete-account", {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+        body:JSON.stringify({confirm:"حذف"})
+      });
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if (!res.ok || !data.deleted) throw new Error(data.error || "delete_failed");
+      });
+    }).then(function(){
+      authUser = null; lastSavedJson = "";
+      closeAuth(); updateAccountUI();
+      toast("انحذف حسابك نهائياً — نتمنى نشوفك مرة ثانية");
+      setTimeout(function(){ location.reload(); }, 1600);
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "حذف الحساب نهائياً";
+      setAuthMsg("deleteMsg", "تعذّر حذف الحساب حالياً — حسابك وشغلك باقيين كما هما. جرّب مرة ثانية بعد قليل، أو راسلنا على info@rawaj.top");
+    });
+  });
 
   /* ---------- الحفظ السحابي في Firestore: users/{uid} ---------- */
   function cloudDocUrl(){
@@ -4027,6 +4081,9 @@ img,video,canvas,table{max-width:100%}
       });
     }).then(function(res){
       return res.json().catch(function(){ return {}; }).then(function(data){
+        if (res.status === 402 || data.error === "plan_limit"){
+          var e = new Error("plan_limit"); e.planData = data; throw e;
+        }
         if (!res.ok) throw new Error(data.error || ("http " + res.status));
         return data;
       });
@@ -4035,10 +4092,21 @@ img,video,canvas,table{max-width:100%}
         (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
       if (!reply) throw new Error("empty");
       typing.remove();
+      if (typeof data.credits === "number"){
+        state.credits = data.credits;
+        if (data.limit) state.creditLimit = data.limit;
+        refreshDash(); updateAccountUI();
+      }
       addChatMsg("ai", reply);
       chatHistory.push({role:"assistant", content:reply});
-    }).catch(function(){
+    }).catch(function(err){
       typing.remove();
+      if (err && err.message === "plan_limit"){
+        state.credits = 0; refreshDash();
+        addChatMsg("ai", "خلص رصيد خطتك الحالية (" + state.planName + ")، فالمساعد واقف لحد ما ترقّي أو يتجدد رصيدك الشهري. شغلك المحفوظ باقٍ كما هو.",
+          [{label:"شوف خطط الترقية", fn:function(){ document.getElementById("plans").scrollIntoView({behavior:"smooth"}); }}]);
+        return;
+      }
       addChatMsg("ai",
         "تعذّر الوصول لنموذج الذكاء الاصطناعي حالياً — رسالتك محفوظة هنا، جرّب مرة ثانية بعد قليل. " +
         "وإذا استمرت المشكلة، استوديو المحتوى بيجهّزلك بديلاً فوراً.",
