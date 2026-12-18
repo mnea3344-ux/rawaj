@@ -362,11 +362,10 @@ async function aiChat(env, request) {
         || result?.result?.response || "";
       if (text) {
         const remaining = ps.credits - 1;
-        if (work) {
-          work.plan = ps.plan; work.credits = remaining;
-          work.creditLimit = ps.limit; work.creditPeriod = ps.period;
-          await writeUserWork(access, user.sub, work).catch(() => {});
-        }
+        const nextWork = work || { app: "rawaj", version: 2 };
+        nextWork.plan = ps.plan; nextWork.credits = remaining;
+        nextWork.creditLimit = ps.limit; nextWork.creditPeriod = ps.period;
+        await writeUserWork(access, user.sub, nextWork).catch(() => {});
         return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m,
           plan: ps.plan, limit: ps.limit, credits: remaining });
       }
