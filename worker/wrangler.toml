@@ -7,8 +7,8 @@ workers_dev = true
 binding = "AI"
 
 [vars]
-ALLOWED_ORIGINS = "https://mnea3344-ux.github.io"
-APP_URL = "https://mnea3344-ux.github.io/rawaj/"
+ALLOWED_ORIGINS = "https://rawaj.top,https://www.rawaj.top,https://mnea3344-ux.github.io"
+APP_URL = "https://rawaj.top/"
 
 # Secrets are set in the Cloudflare dashboard / wrangler secret put — never here:
 #   FIREBASE_SERVICE_ACCOUNT_JSON
