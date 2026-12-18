@@ -1685,22 +1685,7 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
         <h3>وصلك إيميل التوثيق ✉️</h3>
         <p>أرسلنا رابط التوثيق إلى <b dir="ltr" id="verifyEmailTxt"></b><br>افتح إيميلك واضغط رابط التوثيق، وبعدها ارجع واضغط «وثّقت — ادخل حسابي». حسابك ما بيدخل قبل التوثيق.</p>
       </div>
-      <div class="verify-mail" aria-label="معاينة تصميم إيميل التوثيق المعتمد">
-        <div class="vm-head">
-          <div class="vm-logo">رواج</div>
-          <div class="vm-sub">استوديو المحتوى للبائعين وصنّاع المحتوى</div>
-        </div>
-        <div class="vm-body">
-          <b>أهلاً بك في رواج</b>
-          <p>شكراً لانضمامك إلينا. لتفعيل حسابك وتأكيد بريدك الإلكتروني، اضغط على الزر التالي:</p>
-        </div>
-        <span class="vm-btn">توثيق الحساب</span>
-        <div class="vm-foot">
-          إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة ولن يتم تفعيل أي حساب.<br>
-          <b>رواج: محتوى يبيع، بلهجتك</b> — هذه رسالة تلقائية، لا ترد عليها
-        </div>
-      </div>
-      <p class="auth-note" id="verifyNote">المعاينة فوق هي تصميم إيميل رواج المعتمد. افتح إيميلك واضغط رابط التوثيق في الرسالة اللي وصلتك، وبعدها ارجع لهون واضغط «وثّقت — ادخل حسابي».</p>
+      <div style="text-align:center;font-size:4.5rem;line-height:1.2;margin:18px 0" aria-hidden="true">✉️</div>
       <p class="auth-msg" id="verifyMsg" role="alert" hidden></p>
       <div class="auth-actions">
         <button type="button" class="btn btn-primary" id="verifyCheckBtn">وثّقت — ادخل حسابي</button>
@@ -3563,7 +3548,7 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
   }
   function showVerify(sentVia){
     $("verifyEmailTxt").textContent = authUser ? authUser.email : "";
-    $("verifyNote").textContent = sentVia === "designed"
+    var vn=$("verifyNote"); if(vn) vn.textContent = sentVia === "designed"
       ? "الإيميل اللي وصلك هو تصميم رواج المعتمد فوق، وزر «توثيق الحساب» فيه يفعّل حسابك مباشرة."
       : "وصلك إيميل التوثيق برسالة عربية — افتح إيميلك واضغط رابط التوثيق فيها، وبعدها ارجع لهون واضغط «وثّقت — ادخل حسابي».";
     setAuthMsg("verifyMsg", "");
