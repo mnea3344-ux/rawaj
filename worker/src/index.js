@@ -2,6 +2,10 @@
 // - POST /send-verification : styled Arabic verification email (exact navy/gold design)
 // - POST /ai/chat           : personal-assistant models (Workers AI free tier), plan credits enforced server-side
 // - POST /delete-account    : permanently delete Firestore data + Firebase Auth account
+// - POST /auth/facebook/start | /auth/instagram/start : begin official Meta OAuth (verified users)
+// - GET  /auth/facebook/callback | /auth/instagram/callback : Meta OAuth callbacks (tokens encrypted server-side)
+// - POST /social/status | /social/publish | /social/disconnect : linked-account status, publishing, unlinking
+// Meta secrets (Worker secrets only): META_APP_ID, META_APP_SECRET — until set, linking replies «الربط قيد التفعيل».
 // Secrets (Worker secrets only, never in code/GitHub):
 //   FIREBASE_SERVICE_ACCOUNT_JSON, BREVO_API_KEY, BREVO_SENDER_EMAIL
 
@@ -374,6 +378,229 @@ async function aiChat(env, request) {
   return json(env, request, 502, { error: "ai_unavailable", detail: String(lastErr || "") });
 }
 
+
+// ---------- Facebook / Instagram linking (official Meta OAuth only) ----------
+// Tokens are AES-GCM encrypted with a key derived from the service-account secret
+// and stored in Firestore collection socialAccounts/{uid}, which client rules do
+// not expose (only the server service account can read it). Rawaj never asks
+// for or stores social passwords; users approve on Meta itself.
+const GRAPH = "https://graph.facebook.com/v21.0";
+const META_SCOPES = "public_profile,pages_show_list,pages_manage_posts,business_management,instagram_basic,instagram_content_publish";
+const LINKING_PENDING = "الربط قيد التفعيل — نجهّز الربط الرسمي مع فيسبوك وإنستغرام، وسيعمل كاملاً بعد مراجعة Meta. لحد وقتها انسخ محتواك وانشره يدوياً.";
+function metaConfigured(env) { return Boolean(env.META_APP_ID && env.META_APP_SECRET); }
+function socialDocUrl(uid) {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/socialAccounts/${encodeURIComponent(uid)}`;
+}
+async function socialKey(env) {
+  const material = new TextEncoder().encode("rawaj-social:" + (env.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
+  const digest = await crypto.subtle.digest("SHA-256", material);
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+function bytesToB64(bytes) {
+  let bin = ""; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin);
+}
+async function encryptSocial(env, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await socialKey(env);
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key,
+    new TextEncoder().encode(JSON.stringify(obj)));
+  return bytesToB64(iv) + "." + bytesToB64(new Uint8Array(cipher));
+}
+async function decryptSocial(env, stored) {
+  if (!stored || !stored.includes(".")) return null;
+  const [ivB64, dataB64] = stored.split(".");
+  const iv = Uint8Array.from(atob(ivB64), (c) => c.charCodeAt(0));
+  const data = Uint8Array.from(atob(dataB64), (c) => c.charCodeAt(0));
+  const key = await socialKey(env);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function readSocial(env, uid) {
+  const access = await googleAccessToken(env);
+  const res = await fetch(socialDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+  if (res.status === 404) return { access, data: {} };
+  if (!res.ok) throw new Error("social_read_failed");
+  const doc = await res.json();
+  const stored = doc?.fields?.vault?.stringValue;
+  let data = {};
+  try { data = stored ? (await decryptSocial(env, stored)) || {} : {}; } catch { data = {}; }
+  return { access, data };
+}
+async function writeSocial(env, access, uid, data) {
+  const vault = await encryptSocial(env, data);
+  const res = await fetch(socialDocUrl(uid) + "?updateMask.fieldPaths=vault&updateMask.fieldPaths=updatedAt", {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: {
+      vault: { stringValue: vault },
+      updatedAt: { timestampValue: new Date().toISOString() },
+    } }),
+  });
+  if (!res.ok) throw new Error("social_write_failed");
+}
+// Signed, short-lived OAuth state binding the callback to the Rawaj user.
+async function signState(env, payload) {
+  const body = bytesToB64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey("raw",
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rawaj-state:" + (env.FIREBASE_SERVICE_ACCOUNT_JSON || ""))),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  return body + "." + bytesToB64url(new Uint8Array(sig));
+}
+async function verifyState(env, state) {
+  const [body, sig] = String(state || "").split(".");
+  if (!body || !sig) return null;
+  const key = await crypto.subtle.importKey("raw",
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rawaj-state:" + (env.FIREBASE_SERVICE_ACCOUNT_JSON || ""))),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  const ok = await crypto.subtle.verify("HMAC", key, b64urlToBytes(sig), new TextEncoder().encode(body));
+  if (!ok) return null;
+  const payload = b64urlJson(body);
+  if (!payload.uid || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  return payload;
+}
+function callbackUrl(request, provider) {
+  return new URL(request.url).origin + `/auth/${provider}/callback`;
+}
+async function socialStart(env, request, provider) {
+  const user = await verifyIdToken(request);
+  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified", message: "وثّق إيميلك أولاً عشان تربط حساباتك." });
+  if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
+  const state = await signState(env, { uid: user.sub, provider, exp: Math.floor(Date.now() / 1000) + 600 });
+  const params = new URLSearchParams({
+    client_id: env.META_APP_ID,
+    redirect_uri: callbackUrl(request, provider),
+    state, scope: META_SCOPES, response_type: "code",
+  });
+  return json(env, request, 200, { ok: true, url: `https://www.facebook.com/v21.0/dialog/oauth?${params}` });
+}
+function socialRedirect(env, provider, status) {
+  const base = env.APP_URL || "https://rawaj.top/";
+  const sep = base.includes("?") ? "&" : "?";
+  return Response.redirect(`${base}${sep}social=${status}&provider=${provider}#social`, 302);
+}
+async function socialCallback(env, request, provider) {
+  const url = new URL(request.url);
+  if (!metaConfigured(env)) {
+    return new Response(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رواج — ربط الحسابات</title></head><body style="margin:0;background:#0a192f;color:#fff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:520px;padding:36px;text-align:center"><div style="font-size:44px;font-weight:800;color:#e8c55a">رواج</div><p style="font-size:18px;line-height:1.9">${LINKING_PENDING}</p><a href="${env.APP_URL || "https://rawaj.top/"}" style="color:#e8c55a;font-weight:700">ارجع لرواج</a></div></body></html>`,
+      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+  const code = url.searchParams.get("code");
+  const state = await verifyState(env, url.searchParams.get("state"));
+  if (!code || !state || state.provider !== provider) return socialRedirect(env, provider, "failed");
+  try {
+    const tokenParams = new URLSearchParams({
+      client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET,
+      redirect_uri: callbackUrl(request, provider), code,
+    });
+    const tokenRes = await fetch(`${GRAPH}/oauth/access_token?${tokenParams}`);
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) return socialRedirect(env, provider, "failed");
+    // Exchange for a long-lived user token (best effort).
+    let userToken = tokenData.access_token;
+    const longParams = new URLSearchParams({
+      grant_type: "fb_exchange_token", client_id: env.META_APP_ID,
+      client_secret: env.META_APP_SECRET, fb_exchange_token: userToken,
+    });
+    const longRes = await fetch(`${GRAPH}/oauth/access_token?${longParams}`);
+    const longData = await longRes.json().catch(() => ({}));
+    if (longData.access_token) userToken = longData.access_token;
+    const meRes = await fetch(`${GRAPH}/me?fields=id,name&access_token=${encodeURIComponent(userToken)}`);
+    const me = await meRes.json().catch(() => ({}));
+    const pagesRes = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50&access_token=${encodeURIComponent(userToken)}`);
+    const pagesData = await pagesRes.json().catch(() => ({}));
+    const pages = (pagesData.data || []).map((pg) => ({
+      id: pg.id, name: pg.name, token: pg.access_token,
+      ig: pg.instagram_business_account
+        ? { id: pg.instagram_business_account.id, username: pg.instagram_business_account.username || "" }
+        : null,
+    }));
+    const { access, data } = await readSocial(env, state.uid);
+    data[provider] = {
+      userId: me.id || "", name: me.name || "", userToken, pages,
+      connectedAt: new Date().toISOString(),
+    };
+    await writeSocial(env, access, state.uid, data);
+    return socialRedirect(env, provider, "connected");
+  } catch {
+    return socialRedirect(env, provider, "failed");
+  }
+}
+function publicSocial(data) {
+  const view = (entry) => entry ? {
+    connected: true, name: entry.name || "", connectedAt: entry.connectedAt || null,
+    pages: (entry.pages || []).map((pg) => ({
+      id: pg.id, name: pg.name,
+      instagram: pg.ig ? { id: pg.ig.id, username: pg.ig.username } : null,
+    })),
+  } : { connected: false, pages: [] };
+  return { facebook: view(data.facebook), instagram: view(data.instagram) };
+}
+async function socialStatus(env, request) {
+  const user = await verifyIdToken(request);
+  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  const { data } = await readSocial(env, user.sub);
+  return json(env, request, 200, { ok: true, configured: metaConfigured(env),
+    message: metaConfigured(env) ? "" : LINKING_PENDING, ...publicSocial(data) });
+}
+async function socialDisconnect(env, request) {
+  const user = await verifyIdToken(request);
+  const body = await request.json().catch(() => ({}));
+  const provider = body.provider === "instagram" ? "instagram" : "facebook";
+  const { access, data } = await readSocial(env, user.sub);
+  delete data[provider];
+  if (!data.facebook && !data.instagram) {
+    await fetch(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+  } else {
+    await writeSocial(env, access, user.sub, data);
+  }
+  return json(env, request, 200, { ok: true, ...publicSocial(data) });
+}
+async function graphPost(path, token, params) {
+  const res = await fetch(`${GRAPH}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ...params, access_token: token }).toString(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error(data?.error?.message || "graph_failed");
+  return data;
+}
+async function socialPublish(env, request) {
+  const user = await verifyIdToken(request);
+  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
+  const body = await request.json().catch(() => ({}));
+  const provider = body.provider === "instagram" ? "instagram" : "facebook";
+  const message = typeof body.message === "string" ? body.message.slice(0, 5000).trim() : "";
+  const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
+  if (!message && !imageUrl) return json(env, request, 400, { error: "empty_post", message: "اكتب نص المنشور أولاً." });
+  const { data } = await readSocial(env, user.sub);
+  const entry = data[provider] || data.facebook || data.instagram;
+  const pages = entry?.pages || [];
+  const page = pages.find((pg) => pg.id === body.pageId) || pages[0];
+  if (!page) return json(env, request, 409, { error: "not_connected", message: "اربط حسابك أولاً من قسم ربط الحسابات." });
+  try {
+    if (provider === "instagram") {
+      if (!page.ig) return json(env, request, 409, { error: "no_instagram", message: "ما في حساب إنستغرام مهني مرتبط بصفحتك." });
+      if (!imageUrl) return json(env, request, 400, { error: "image_required", message: "إنستغرام بيحتاج صورة مع المنشور." });
+      const container = await graphPost(`${page.ig.id}/media`, page.token,
+        { image_url: imageUrl, caption: message });
+      const published = await graphPost(`${page.ig.id}/media_publish`, page.token,
+        { creation_id: container.id });
+      return json(env, request, 200, { ok: true, provider, id: published.id });
+    }
+    const posted = imageUrl
+      ? await graphPost(`${page.id}/photos`, page.token, { url: imageUrl, caption: message })
+      : await graphPost(`${page.id}/feed`, page.token, { message });
+    return json(env, request, 200, { ok: true, provider, id: posted.post_id || posted.id });
+  } catch (e) {
+    return json(env, request, 502, { error: "publish_failed",
+      message: "ما قدرنا ننشر هلق. تأكد إنو حسابك لسا مرتبط وصلاحياته شغالة، وجرّب تاني.",
+      detail: String(e && e.message || e).slice(0, 300) });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -386,6 +613,13 @@ export default {
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
+      if (url.pathname === "/auth/facebook/start" && request.method === "POST") return await socialStart(env, request, "facebook");
+      if (url.pathname === "/auth/instagram/start" && request.method === "POST") return await socialStart(env, request, "instagram");
+      if (url.pathname === "/auth/facebook/callback" && request.method === "GET") return await socialCallback(env, request, "facebook");
+      if (url.pathname === "/auth/instagram/callback" && request.method === "GET") return await socialCallback(env, request, "instagram");
+      if (url.pathname === "/social/status" && request.method === "POST") return await socialStatus(env, request);
+      if (url.pathname === "/social/publish" && request.method === "POST") return await socialPublish(env, request);
+      if (url.pathname === "/social/disconnect" && request.method === "POST") return await socialDisconnect(env, request);
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
       const msg = String(e && e.message || e);
