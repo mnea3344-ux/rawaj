@@ -1,0 +1,16 @@
+name = "rawaj-api"
+main = "src/index.js"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGINS = "https://mnea3344-ux.github.io"
+APP_URL = "https://mnea3344-ux.github.io/rawaj/"
+
+# Secrets are set in the Cloudflare dashboard / wrangler secret put — never here:
+#   FIREBASE_SERVICE_ACCOUNT_JSON
+#   BREVO_API_KEY
+#   BREVO_SENDER_EMAIL

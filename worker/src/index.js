@@ -1,0 +1,243 @@
+// Rawaj free backend (Cloudflare Worker)
+// - POST /send-verification : styled Arabic verification email (exact navy/gold design)
+// - POST /ai/chat           : personal-assistant models (Workers AI free tier)
+// Secrets (Worker secrets only, never in code/GitHub):
+//   FIREBASE_SERVICE_ACCOUNT_JSON, BREVO_API_KEY, BREVO_SENDER_EMAIL
+
+const PROJECT_ID = "rawaj-470cf";
+const MODELS = {
+  fast: "@cf/openai/gpt-oss-20b",
+  smart: "@cf/openai/gpt-oss-120b",
+  marketing: "@cf/qwen/qwen3-30b-a3b-fp8",
+};
+const FALLBACKS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-4-26b-a4b-it"];
+
+function corsHeaders(env, request) {
+  const allowed = (env.ALLOWED_ORIGINS || "https://mnea3344-ux.github.io")
+    .split(",").map((s) => s.trim());
+  const origin = request.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization",
+    "Vary": "Origin",
+  };
+}
+
+function json(env, request, status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(env, request) },
+  });
+}
+
+// ---------- Firebase ID token verification ----------
+let jwksCache = { keys: null, at: 0 };
+async function getJwks() {
+  if (jwksCache.keys && Date.now() - jwksCache.at < 3600_000) return jwksCache.keys;
+  const res = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  const data = await res.json();
+  jwksCache = { keys: data.keys, at: Date.now() };
+  return data.keys;
+}
+function b64urlToBytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+function b64urlJson(s) {
+  return JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
+}
+async function verifyIdToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) throw new Error("missing_token");
+  const [h, p, sig] = token.split(".");
+  if (!h || !p || !sig) throw new Error("bad_token");
+  const header = b64urlJson(h);
+  const payload = b64urlJson(p);
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.aud !== PROJECT_ID) throw new Error("bad_aud");
+  if (payload.iss !== `https://securetoken.google.com/${PROJECT_ID}`) throw new Error("bad_iss");
+  if (!payload.sub || payload.exp < now || payload.iat > now + 300) throw new Error("expired");
+  const keys = await getJwks();
+  const jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) throw new Error("bad_kid");
+  const key = await crypto.subtle.importKey(
+    "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+  );
+  const ok = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5", key, b64urlToBytes(sig),
+    new TextEncoder().encode(`${h}.${p}`)
+  );
+  if (!ok) throw new Error("bad_sig");
+  return payload; // { sub: uid, email, email_verified, ... }
+}
+
+// ---------- Google service-account OAuth ----------
+let oauthCache = { token: null, exp: 0 };
+function pemToBytes(pem) {
+  const b64 = pem.replace(/-----BEGIN PRIVATE KEY-----/, "")
+    .replace(/-----END PRIVATE KEY-----/, "").replace(/\s/g, "");
+  const bin = atob(b64);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+function bytesToB64url(bytes) {
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function googleAccessToken(env) {
+  if (oauthCache.token && Date.now() < oauthCache.exp - 60_000) return oauthCache.token;
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => bytesToB64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now, exp: now + 3600,
+  })}`;
+  const key = await crypto.subtle.importKey(
+    "pkcs8", pemToBytes(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
+  );
+  const sig = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)
+  );
+  const jwt = `${unsigned}.${bytesToB64url(new Uint8Array(sig))}`;
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
+  });
+  const data = await res.json();
+  if (!data.access_token) throw new Error("oauth_failed");
+  oauthCache = { token: data.access_token, exp: Date.now() + (data.expires_in || 3600) * 1000 };
+  return data.access_token;
+}
+
+// ---------- Styled verification email (exact approved design) ----------
+function verificationEmailHtml(link) {
+  const safe = link.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>وثّق حسابك في رواج</title></head>
+<body style="margin:0;padding:0;background:#eef1f6;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:24px 12px;"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:24px;overflow:hidden;">
+<tr><td style="background:#0a192f;border-top:8px solid #c9a227;padding:36px 32px 30px;text-align:center;">
+<div style="font-size:52px;font-weight:800;color:#e8c55a;line-height:1.2;">رواج</div>
+<div style="font-size:16px;color:#ffffff;margin-top:6px;">استوديو المحتوى للبائعين وصنّاع المحتوى</div></td></tr>
+<tr><td style="padding:34px 36px 8px;text-align:right;">
+<div style="font-size:26px;font-weight:800;color:#0a192f;">أهلاً بك في رواج</div>
+<p style="font-size:17px;line-height:1.9;color:#1b2230;margin:14px 0 0;">شكراً لانضمامك إلينا. لتفعيل حسابك وتأكيد بريدك الإلكتروني، اضغط على الزر التالي:</p></td></tr>
+<tr><td style="padding:26px 36px;text-align:center;">
+<a href="${safe}" style="display:inline-block;background:#c9a227;color:#0a192f;font-size:19px;font-weight:800;text-decoration:none;padding:16px 64px;border-radius:999px;">توثيق الحساب</a></td></tr>
+<tr><td style="padding:4px 36px 10px;text-align:center;">
+<p style="font-size:14px;line-height:1.9;color:#6b7280;margin:0;">إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة ولن يتم تفعيل أي حساب.</p>
+<p style="font-size:12px;line-height:1.8;color:#9aa3b2;margin:14px 0 0;direction:ltr;word-break:break-all;">${safe}</p></td></tr>
+<tr><td style="padding:18px 36px 30px;text-align:center;border-top:1px solid #e5e7eb;">
+<div style="font-size:15px;font-weight:700;color:#102a4c;">رواج: محتوى يبيع، بلهجتك</div>
+<div style="font-size:13px;color:#6b7280;margin-top:5px;">هذه رسالة تلقائية، لا ترد عليها</div></td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+async function sendVerification(env, request) {
+  const user = await verifyIdToken(request);
+  if (!user.email) return json(env, request, 400, { error: "no_email" });
+  if (user.email_verified) return json(env, request, 200, { ok: true, already: true });
+  const access = await googleAccessToken(env);
+  const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      requestType: "VERIFY_EMAIL",
+      email: user.email,
+      returnOobLink: true,
+      targetProjectId: PROJECT_ID,
+      continueUrl: env.APP_URL || "https://mnea3344-ux.github.io/rawaj/",
+    }),
+  });
+  const linkData = await linkRes.json();
+  if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
+  const mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sender: { name: "رواج", email: env.BREVO_SENDER_EMAIL },
+      to: [{ email: user.email }],
+      subject: "وثّق حسابك في رواج",
+      htmlContent: verificationEmailHtml(linkData.oobLink),
+      textContent: `أهلاً بك في رواج. لتفعيل حسابك وتأكيد بريدك الإلكتروني افتح الرابط التالي:\n${linkData.oobLink}\nإذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.`,
+    }),
+  });
+  if (!mailRes.ok) return json(env, request, 502, { error: "mail_failed" });
+  return json(env, request, 200, { ok: true });
+}
+
+// ---------- Personal assistant ----------
+const rate = new Map(); // uid -> [timestamps] (best-effort per isolate)
+function rateLimited(uid, limit = 30, windowMs = 3600_000) {
+  const now = Date.now();
+  const arr = (rate.get(uid) || []).filter((t) => now - t < windowMs);
+  if (arr.length >= limit) return true;
+  arr.push(now);
+  rate.set(uid, arr);
+  return false;
+}
+
+async function aiChat(env, request) {
+  const user = await verifyIdToken(request);
+  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (rateLimited(user.sub)) return json(env, request, 429, { error: "rate_limited" });
+  const body = await request.json().catch(() => ({}));
+  const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+  const clean = messages
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (!clean.length) return json(env, request, 400, { error: "empty" });
+  const context = typeof body.context === "string" ? body.context.slice(0, 3000) : "";
+  const system = [
+    "أنت مساعد رواج الشخصي للبائعين وصنّاع المحتوى العرب.",
+    "رد بالعربية وباللهجة التي يطلبها المستخدم، بأسلوب بشري طبيعي جاهز للنشر، بدون كلام عام وبدون ذكر أنك نموذج ذكاء اصطناعي إلا إذا سُئلت مباشرة.",
+    "اعتمد على بيانات علامة المستخدم التالية إذا وُجدت، ولا تخترع أسعاراً أو معلومات عن منتجاته:",
+    context || "(لا توجد بيانات علامة بعد)",
+  ].join("\n");
+  const model = MODELS[body.model] || MODELS.marketing;
+  const tries = [model, ...FALLBACKS.filter((m) => m !== model)];
+  let lastErr = null;
+  for (const m of tries) {
+    try {
+      const result = await env.AI.run(m, {
+        messages: [{ role: "system", content: system }, ...clean],
+        max_tokens: 1200,
+        temperature: 0.7,
+      });
+      const text = result?.response
+        || result?.choices?.[0]?.message?.content
+        || result?.result?.response || "";
+      if (text) return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m });
+    } catch (e) { lastErr = e; }
+  }
+  return json(env, request, 502, { error: "ai_unavailable", detail: String(lastErr || "") });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders(env, request) });
+    }
+    try {
+      if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
+      if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
+      if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
+      return json(env, request, 404, { error: "not_found" });
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      const status = /token|aud|iss|expired|kid|sig/.test(msg) ? 401 : 500;
+      return json(env, request, status, { error: msg });
+    }
+  },
+};
