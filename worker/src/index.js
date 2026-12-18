@@ -119,10 +119,15 @@ async function googleAccessToken(env) {
 }
 
 // ---------- Styled verification email (exact approved design) ----------
-function verificationEmailHtml(link) {
+function verificationEmailHtml(link, opts = {}) {
+  const title = opts.title || "وثّق حسابك في رواج";
+  const heading = opts.heading || "أهلاً بك في رواج";
+  const intro = opts.intro || "شكراً لانضمامك إلينا. لتفعيل حسابك وتأكيد بريدك الإلكتروني، اضغط على الزر التالي:";
+  const button = opts.button || "توثيق الحساب";
+  const ignore = opts.ignore || "إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة ولن يتم تفعيل أي حساب.";
   const safe = link.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>وثّق حسابك في رواج</title></head>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head>
 <body style="margin:0;padding:0;background:#eef1f6;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:24px 12px;"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:24px;overflow:hidden;">
@@ -130,12 +135,12 @@ function verificationEmailHtml(link) {
 <div style="font-size:52px;font-weight:800;color:#e8c55a;line-height:1.2;">رواج</div>
 <div style="font-size:16px;color:#ffffff;margin-top:6px;">استوديو المحتوى للبائعين وصنّاع المحتوى</div></td></tr>
 <tr><td style="padding:34px 36px 8px;text-align:right;">
-<div style="font-size:26px;font-weight:800;color:#0a192f;">أهلاً بك في رواج</div>
-<p style="font-size:17px;line-height:1.9;color:#1b2230;margin:14px 0 0;">شكراً لانضمامك إلينا. لتفعيل حسابك وتأكيد بريدك الإلكتروني، اضغط على الزر التالي:</p></td></tr>
+<div style="font-size:26px;font-weight:800;color:#0a192f;">${heading}</div>
+<p style="font-size:17px;line-height:1.9;color:#1b2230;margin:14px 0 0;">${intro}</p></td></tr>
 <tr><td style="padding:26px 36px;text-align:center;">
-<a href="${safe}" style="display:inline-block;background:#c9a227;color:#0a192f;font-size:19px;font-weight:800;text-decoration:none;padding:16px 64px;border-radius:999px;">توثيق الحساب</a></td></tr>
+<a href="${safe}" style="display:inline-block;background:#c9a227;color:#0a192f;font-size:19px;font-weight:800;text-decoration:none;padding:16px 64px;border-radius:999px;">${button}</a></td></tr>
 <tr><td style="padding:4px 36px 10px;text-align:center;">
-<p style="font-size:14px;line-height:1.9;color:#6b7280;margin:0;">إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة ولن يتم تفعيل أي حساب.</p>
+<p style="font-size:14px;line-height:1.9;color:#6b7280;margin:0;">${ignore}</p>
 <p style="font-size:12px;line-height:1.8;color:#9aa3b2;margin:14px 0 0;direction:ltr;word-break:break-all;">${safe}</p></td></tr>
 <tr><td style="padding:18px 36px 30px;text-align:center;border-top:1px solid #e5e7eb;">
 <div style="font-size:15px;font-weight:700;color:#102a4c;">رواج: محتوى يبيع، بلهجتك</div>
@@ -202,6 +207,55 @@ async function sendVerification(env, request) {
   return json(env, request, 200, { ok: true });
 }
 
+
+async function sendPasswordReset(env, request) {
+  const body = await request.json().catch(() => ({}));
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(env, request, 400, { error: "bad_email" });
+  if (rateLimited("reset:" + email, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  const access = await googleAccessToken(env);
+  const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      requestType: "PASSWORD_RESET",
+      email,
+      returnOobLink: true,
+      targetProjectId: PROJECT_ID,
+      continueUrl: env.APP_URL || "https://rawaj.top/",
+    }),
+  });
+  const linkData = await linkRes.json();
+  if (!linkData.oobLink) return json(env, request, 200, { ok: true });
+  const html = verificationEmailHtml(linkData.oobLink, {
+    title: "إعادة تعيين كلمة سر رواج",
+    heading: "إعادة تعيين كلمة السر",
+    intro: "طلبت إعادة تعيين كلمة سر حسابك في رواج. اضغط على الزر التالي واختر كلمة سر جديدة:",
+    button: "إعادة تعيين كلمة السر",
+    ignore: "إذا لم تكن أنت من طلب إعادة التعيين، تجاهل هذه الرسالة ولن تتغير كلمة سرك.",
+  });
+  const text = `إعادة تعيين كلمة سر رواج. افتح الرابط التالي واختر كلمة سر جديدة:\n${linkData.oobLink}\nإذا لم تكن أنت من طلب ذلك، تجاهل هذه الرسالة.`;
+  const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
+  const mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
+    method: "POST",
+    headers: {
+      Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      Messages: [{
+        From: { Email: senderEmail, Name: "رواج" },
+        To: [{ Email: email }],
+        Subject: "إعادة تعيين كلمة سر رواج",
+        HTMLPart: html,
+        TextPart: text,
+      }],
+    }),
+  });
+  if (!mailRes.ok) return json(env, request, 502, { error: "mail_failed" });
+  return json(env, request, 200, { ok: true });
+}
+
 // ---------- Personal assistant ----------
 const rate = new Map(); // uid -> [timestamps] (best-effort per isolate)
 function rateLimited(uid, limit = 30, windowMs = 3600_000) {
@@ -258,6 +312,7 @@ export default {
     try {
       if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
+      if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
