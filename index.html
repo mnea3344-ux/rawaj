@@ -3648,11 +3648,16 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
       setAuthMsg("authMsg", "اكتب إيميلك فوق أولاً، وبعدها اضغط «نسيت كلمة المرور».");
       $("authEmail").focus(); return;
     }
-    identityCall("sendOobCode", {requestType:"PASSWORD_RESET", email:email})
+    fetch(RAWAJ_API_BASE + "/send-password-reset", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email:email})})
+      .then(function(r){ if (!r.ok) throw new Error("reset_failed"); return r.json(); })
       .then(function(){
         setAuthMsg("authMsg", "أرسلنا رابط إعادة تعيين كلمة المرور إلى " + email + " — افتح إيميلك وكمّل من هناك.", true);
       })
-      .catch(function(err){ setAuthMsg("authMsg", err.message); });
+      .catch(function(){
+        identityCall("sendOobCode", {requestType:"PASSWORD_RESET", email:email})
+          .then(function(){ setAuthMsg("authMsg", "أرسلنا رابط إعادة تعيين كلمة المرور إلى " + email + " — افتح إيميلك وكمّل من هناك.", true); })
+          .catch(function(err){ setAuthMsg("authMsg", err.message); });
+      });
   });
   $("verifyResendBtn").addEventListener("click", function(){
     if (!authUser || resendCooldown > 0) return;
