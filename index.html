@@ -177,23 +177,18 @@ textarea{resize:vertical;min-height:72px}
 .billing-toggle{margin-bottom:24px}
 .note{color:var(--muted);font-size:.88rem;margin-top:14px}
 
-/* calculator */
-.calc{display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden}
-@media(max-width:880px){.calc{grid-template-columns:1fr}}
-.calc-in{padding:26px;border-inline-end:1px solid var(--line)}
-@media(max-width:880px){.calc-in{border-inline-end:0;border-bottom:1px solid var(--line)}}
-input[type=range]{width:100%;accent-color:var(--brand);min-height:40px}
-.range-val{font-weight:900;color:var(--brand-dark)}
-.calc-out{padding:26px;background:var(--surface2)}
-.big-num{font-family:"Tajawal";font-size:2.6rem;font-weight:900;line-height:1.1;color:var(--brand-dark)}
-.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
-.calc-grid .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.calc-grid .stat b{font-size:1.25rem}
-.scenarios{width:100%;border-collapse:collapse;margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.scenarios th,.scenarios td{padding:11px 14px;text-align:start;border-bottom:1px solid var(--line)}
-.scenarios tr:last-child td{border-bottom:0}
-.scenarios th{color:var(--muted);font-size:.88rem;background:var(--surface2)}
-@media(max-width:560px){.scenarios th,.scenarios td{padding:9px 8px;font-size:.9rem}}
+/* plan limit notice */
+.limit-overlay{position:fixed;inset:0;z-index:90;background:rgba(7,11,20,.55);display:grid;place-items:center;
+  padding:18px;padding-bottom:max(18px,calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))))}
+.limit-overlay[hidden]{display:none}
+.limit-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--accent);
+  border-radius:22px;box-shadow:var(--shadow);max-width:440px;width:100%;padding:26px;text-align:center}
+.limit-mark{width:52px;height:52px;border-radius:16px;background:var(--brand);color:var(--bg);
+  display:grid;place-items:center;font-family:"Tajawal";font-weight:900;font-size:1.5rem;margin:0 auto}
+.limit-card h3{font-size:1.3rem;font-weight:900;margin:14px 0 8px}
+.limit-card p{color:var(--muted);margin:0}
+.limit-card .form-row{justify-content:center;margin-top:20px}
+.limit-card .btn{flex:1 1 150px}
 
 /* examples / steps / about */
 .examples{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -316,7 +311,7 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
 .idea-card p{margin:0;color:#d7dce8}
 .tool-search{margin-bottom:10px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media print{nav,.toast,.btn,.small-btn,.seg{display:none!important}section{padding:16px 0}.card{box-shadow:none}body{background:#fff}}
+@media print{nav,.toast,.limit-overlay,.btn,.small-btn,.seg{display:none!important}section{padding:16px 0}.card{box-shadow:none}body{background:#fff}}
 .toast{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   inset-inline:0;margin:0 auto;width:fit-content;max-width:92vw;z-index:80;
   background:var(--ink);color:var(--bg);font-weight:700;border-radius:14px;padding:13px 22px;
@@ -382,7 +377,7 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
   <div class="dash">
     <div class="card stat"><small>محتوى جهّزته</small><b id="dMade">0</b><div class="sub">توليدة في الجلسة</div></div>
     <div class="card stat"><small>رصيدك المتبقي</small><b id="dCredits">5</b><div class="sub" id="dCreditsSub">من 5 مجانية</div></div>
-    <div class="card stat"><small>منشورات محفوظة</small><b id="dSaved">0</b><div class="sub">في مكتبتك بالأسفل</div></div>
+    <div class="card stat"><small>منشورات محفوظة</small><b id="dSaved">0</b><div class="sub" id="dSavedSub">في مكتبتك بالأسفل</div></div>
     <div class="card stat"><small>منتجاتك وتصاميمك</small><b id="dProjects">0</b><div class="sub" id="dPlanSub">خطتك: المجانية</div></div>
   </div>
   <div class="card" style="margin-top:16px;padding:22px">
@@ -893,39 +888,6 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
   <p class="note">اختيار خطة هنا يفعّلها تجريبياً داخل جلستك لتجربة الفرق. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p>
 </section>
 
-<section class="wrap" id="calc">
-  <div class="sec-head">
-    <h2>حاسبة أرباح الاشتراكات</h2>
-    <p>لصاحب رواج: حرّك الأرقام وشوف كم مشتركاً تحتاج للدخل الذي تريده. الأرقام تقديرية قبل الضرائب.</p>
-  </div>
-  <div class="card calc">
-    <div class="calc-in">
-      <label for="cSubs">عدد المشتركين المدفوعين: <span class="range-val" id="cSubsVal">200</span></label>
-      <input type="range" id="cSubs" min="10" max="5000" step="10" value="200">
-      <label for="cPrice">سعر الاشتراك الشهري ($): <span class="range-val" id="cPriceVal">9.99</span></label>
-      <input type="range" id="cPrice" min="2" max="30" step="0.01" value="9.99">
-      <label for="cFee">عمولة المتجر / بوابة الدفع (%): <span class="range-val" id="cFeeVal">15</span></label>
-      <input type="range" id="cFee" min="0" max="30" step="1" value="15">
-      <label for="cCost">تكلفة تشغيل لكل مشترك شهرياً ($): <span class="range-val" id="cCostVal">1.5</span></label>
-      <input type="range" id="cCost" min="0" max="5" step="0.25" value="1.5">
-    </div>
-    <div class="calc-out">
-      <small style="color:var(--muted);font-weight:700">صافي الربح الشهري التقديري</small>
-      <div class="big-num" id="netMonthly">$0</div>
-      <div class="calc-grid">
-        <div class="stat"><small>الدخل الشهري قبل المصاريف</small><b id="grossMonthly">$0</b></div>
-        <div class="stat"><small>صافي الربح السنوي</small><b id="netYearly">$0</b></div>
-        <div class="stat"><small>ربحك من كل مشترك</small><b id="perSub">$0</b></div>
-        <div class="stat"><small>مشتركون لربح $1,000 شهرياً</small><b id="needSubs">—</b></div>
-      </div>
-      <table class="scenarios">
-        <tr><th>عدد المشتركين</th><th>صافي الربح الشهري</th><th>صافي الربح السنوي</th></tr>
-        <tbody id="scenarioBody"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
 <section class="wrap">
   <div class="sec-head">
     <h2>كيف يشتغل رواج؟</h2>
@@ -969,7 +931,7 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
   <details><summary>هل الدفع شغال الآن؟</summary><p>لا بعد. هذه نسخة أولى لتجربة الأدوات والخطط، وتفعيل الخطة هنا تجريبي داخل جلستك. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p></details>
   <details><summary>هل مشاريعي ومنشوراتي محفوظة؟</summary><p>في هذه النسخة تُحفظ مشاريعك ومنشوراتك داخل جلستك الحالية فقط. عند الإطلاق مع حسابات المستخدمين ستبقى محفوظة على حسابك وتفتحها من أي جهاز.</p></details>
   <details><summary>لأي مجالات ينفع رواج؟</summary><p>متاجر إلكترونية، مطاعم وكافيهات، عيادات ومراكز طبية، صالونات تجميل، ملابس وأزياء، عقارات، خدمات وتدريب، وصناعة محتوى — ولكل مجال قوالب وتقويم خاص فيه.</p></details>
-  <details><summary>شو الفرق بين الخطط؟</summary><p>المجانية 5 توليدات للتجربة. الاحترافية Pro بـ9.99 دولار شهرياً تعطيك 300 توليدة وكل الأدوات وذاكرة علامة وتقويماً شهرياً. والأعمال Business بـ24.99 دولار تعطيك 1000 توليدة وحملات موسمية ومتابعات زبائن وكتالوجاً مع استيراد وتصدير CSV؛ أما العلامات المتعددة وأعضاء الفريق والتقارير فتأتي في مرحلة لاحقة وتُعلن عند تنفيذها. جرّب تفعيل أي خطة تجريبياً من قسم الاشتراكات لتشوف الفرق بنفسك.</p></details>
+  <details><summary>شو الفرق بين الخطط؟</summary><p>المجانية 5 توليدات للتجربة. الاحترافية Pro بـ9.99 دولار شهرياً تعطيك 300 توليدة وكل الأدوات وذاكرة علامة وتقويماً شهرياً. والأعمال Business بـ24.99 دولار تعطيك 1000 توليدة وحملات موسمية ومتابعات زبائن وكتالوجاً مع استيراد وتصدير CSV؛ أما العلامات المتعددة وأعضاء الفريق والتقارير فتأتي في مرحلة لاحقة وتُعلن عند تنفيذها. وحدود الحفظ: المجانية مشروع واحد و5 منشورات محفوظة و5 منتجات، وPro حتى 10 مشاريع و50 منشوراً محفوظاً و50 منتجاً، وBusiness حتى 50 مشروعاً و300 منشور محفوظ و500 منتج — وعند بلوغ الحد تبقى بياناتك كما هي وتتوقف الإضافة الجديدة حتى تحذف عنصراً أو ترقّي. جرّب تفعيل أي خطة تجريبياً من قسم الاشتراكات لتشوف الفرق بنفسك.</p></details>
   <details><summary>هل ينشر رواج على حساباتي تلقائياً؟</summary><p>ليس بعد. النشر والجدولة التلقائية تحتاج ربطاً رسمياً وموافقات من منصات التواصل، وسنفعّلها فقط عبر القنوات الرسمية مع معاينتك وموافقتك قبل كل نشر. اليوم تجهّز المحتوى والتصميم هنا وتنشر بنفسك.</p></details>
   <details><summary>الخصوصية والشروط</summary><p>بيانات جلستك الحالية (علامتك ومنتجاتك ومنشوراتك) تبقى داخل متصفحك في هذه النسخة ولا تُرسل لأي خادم. عند إطلاق الحسابات سننشر سياسة خصوصية وشروط استخدام كاملة قبل أي اشتراك مدفوع، مع إمكانية تصدير بياناتك وحذف حسابك.</p></details>
 </section>
@@ -983,6 +945,18 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
     </div>
   </div>
 </footer>
+
+<div class="limit-overlay" id="limitOverlay" hidden>
+  <div class="limit-card" role="alertdialog" aria-modal="true" aria-labelledby="limitTitle" aria-describedby="limitText">
+    <span class="limit-mark" aria-hidden="true">ر</span>
+    <h3 id="limitTitle">وصلت لحدّ خطتك</h3>
+    <p id="limitText"></p>
+    <div class="form-row">
+      <button class="btn btn-primary" id="limitUpgradeBtn">شوف خطط الترقية</button>
+      <button class="btn btn-ghost" id="limitCloseBtn">تمام، فهمت</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -1025,10 +999,54 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
                 projects:[], saved:[], products:[], designs:0, calDays:7, calText:"",
                 calItems:[], brandApplied:false, brand:{name:"", audience:"", edge:"", dialect:"شامية", avoid:""} };
 
+  /* ---------- plan limits (enforced in-session) ---------- */
+  var PLAN_LIMITS = {
+    free:     { projects:1,  saved:5,   products:5 },
+    pro:      { projects:10, saved:50,  products:50 },
+    business: { projects:50, saved:300, products:500 }
+  };
+  function planLimits(){ return PLAN_LIMITS[state.plan] || PLAN_LIMITS.free; }
+  var limitReturnFocus = null;
+  function showLimit(title, text){
+    limitReturnFocus = document.activeElement;
+    $("limitTitle").textContent = title;
+    $("limitText").textContent = text;
+    $("limitUpgradeBtn").textContent = state.plan === "business" ? "شوف خطط الاشتراك" : "شوف خطط الترقية";
+    $("limitOverlay").hidden = false;
+    $("limitCloseBtn").focus();
+  }
+  function hideLimit(){
+    $("limitOverlay").hidden = true;
+    if (limitReturnFocus && limitReturnFocus.focus) limitReturnFocus.focus();
+  }
+  $("limitCloseBtn").addEventListener("click", hideLimit);
+  $("limitUpgradeBtn").addEventListener("click", function(){
+    hideLimit();
+    document.getElementById("plans").scrollIntoView({behavior:"smooth"});
+  });
+  $("limitOverlay").addEventListener("click", function(ev){
+    if (ev.target === $("limitOverlay")) hideLimit();
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape" && !$("limitOverlay").hidden) hideLimit();
+  });
+  function quotaReached(kind){
+    var labels = { projects:"المشاريع المحفوظة", saved:"المنشورات المحفوظة", products:"منتجات الكتالوج" };
+    var limit = planLimits()[kind];
+    var current = state[kind].length;
+    if (current < limit) return false;
+    showLimit("وصلت لحدّ خطتك الحالية",
+      "خطتك الحالية (" + state.planName + ") تسمح بـ" + limit + " من " + labels[kind] +
+      "، وعندك الآن " + current + ". بياناتك الحالية باقية كما هي وما انحذف منها شي. " +
+      "للمتابعة احذف عنصراً ما عاد تحتاجه، أو رقّي خطتك لحدّ أكبر.");
+    return true;
+  }
+
   /* ---------- dashboard + credits ---------- */
   function refreshDash(){
     $("dMade").textContent = state.made;
     $("dSaved").textContent = state.saved.length;
+    $("dSavedSub").textContent = "حدّ خطتك: " + planLimits().saved + " منشورات محفوظة";
     $("dProjects").textContent = state.products.length + state.designs;
     $("dPlanSub").textContent = "خطتك: " + state.planName;
     $("dCredits").textContent = state.credits;
@@ -1328,6 +1346,7 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
       copy.addEventListener("click", function(){ copyText(text); });
       var save = document.createElement("button"); save.className = "small-btn"; save.textContent = "حفظ بمكتبتي";
       save.addEventListener("click", function(){
+        if (quotaReached("saved")) return;
         state.saved.unshift({tool:toolTitle, text:text});
         renderSaved(); refreshDash();
         toast("انحفظت بمكتبة منشوراتك ✓");
@@ -1442,7 +1461,10 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
     if (!d.name.trim()){ toast("اكتب اسم المشروع أولاً"); $("fName").focus(); return; }
     var existing = state.projects.filter(function(p){ return p.name === d.name; })[0];
     if (existing){ Object.assign(existing, d); toast("تحدّث مشروع «" + d.name + "» ✓"); }
-    else { state.projects.unshift(d); toast("انحفظ مشروع «" + d.name + "» ✓"); }
+    else {
+      if (quotaReached("projects")) return;
+      state.projects.unshift(d); toast("انحفظ مشروع «" + d.name + "» ✓");
+    }
     renderProjects(); refreshDash();
   });
   $("clearFormBtn").addEventListener("click", function(){
@@ -1593,6 +1615,12 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
     el.innerHTML = "تقدّم خطتك: <b>" + published + " تم نشره</b> • <b>" + ready + " جاهز أو مجدول</b> من أصل " + total + " منشوراً";
   }
   function setCalDays(d){
+    if (d === 30 && state.plan === "free"){
+      showLimit("التقويم الشهري من مزايا الخطط المدفوعة",
+        "خطتك الحالية (المجانية) فيها تقويم محتوى أسبوعي، أما التقويم الشهري الكامل فهو من مزايا " +
+        "الاحترافية Pro والأعمال Business. تقويمك الحالي باقٍ كما هو؛ رقّي خطتك لتفعيل الشهر الكامل.");
+      return;
+    }
     state.calDays = d;
     $("calWeek").setAttribute("aria-pressed", d === 7 ? "true" : "false");
     $("calMonth").setAttribute("aria-pressed", d === 30 ? "true" : "false");
@@ -1613,13 +1641,13 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
   /* ---------- plans ---------- */
   var PLANS = [
     {id:"free", name:"المجانية", desc:"للتجربة والبداية", monthly:0, yearly:0,
-     features:["5 توليدات للتجربة","الأدوات والقوالب الأساسية","استوديو تصميم بمقاسات النشر","تقويم محتوى أسبوعي"],
+     features:["5 توليدات للتجربة","مشروع محفوظ واحد و5 منشورات محفوظة و5 منتجات","الأدوات والقوالب الأساسية","استوديو تصميم بمقاسات النشر","تقويم محتوى أسبوعي"],
      off:["رصيد شهري كبير","حفظ سحابي على حسابك"]},
     {id:"pro", name:"الاحترافية Pro", desc:"للبائعين وصنّاع المحتوى", monthly:9.99, yearly:99.9, pop:true,
-     features:["300 توليدة شهرياً","كل أدوات المحتوى واللهجات","ذاكرة علامة واحدة","تصاميم وكتالوج منتجات","تقويم شهري وحالات نشر","تصدير المحتوى والمنتجات"],
+     features:["300 توليدة شهرياً","حتى 10 مشاريع و50 منشوراً محفوظاً و50 منتجاً","كل أدوات المحتوى واللهجات","ذاكرة علامة واحدة","تصاميم وكتالوج منتجات","تقويم شهري وحالات نشر","تصدير المحتوى والمنتجات"],
      off:[]},
     {id:"business", name:"الأعمال Business", desc:"للمتاجر والفرق والوكالات الصغيرة", monthly:24.99, yearly:249.9,
-     features:["1000 توليدة شهرياً","كل مزايا Pro","حملات موسمية ومتابعات زبائن","كتالوج منتجات مع استيراد وتصدير CSV","تقويم شهري وحالات نشر"],
+     features:["1000 توليدة شهرياً","حتى 50 مشروعاً و300 منشور محفوظ و500 منتج","كل مزايا Pro","حملات موسمية ومتابعات زبائن","كتالوج منتجات مع استيراد وتصدير CSV","تقويم شهري وحالات نشر"],
      off:["قادم لاحقاً: حتى 3 علامات و3 أعضاء فريق وتقارير استخدام"]}
   ];
   function renderPlans(){
@@ -1648,8 +1676,15 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
         state.credits = state.creditLimit;
         $("planBadge").textContent = "الخطة: " + p.name;
         refreshDash(); renderPlans();
-        toast(p.id === "free" ? "رجعت للخطة المجانية"
-          : "تم تفعيل " + p.name + " تجريبياً بالجلسة — رصيدك " + state.creditLimit + " توليدة");
+        var overLimit = ["projects","saved","products"].some(function(kind){
+          return state[kind].length > planLimits()[kind];
+        });
+        if (overLimit){
+          toast("بياناتك الحالية باقية كما هي، بس الإضافة الجديدة واقفة لحد ما تنزل تحت حدّ خطتك أو ترقّيها");
+        } else {
+          toast(p.id === "free" ? "رجعت للخطة المجانية"
+            : "تم تفعيل " + p.name + " تجريبياً بالجلسة — رصيدك " + state.creditLimit + " توليدة");
+        }
         if (p.id !== "free") document.getElementById("studio").scrollIntoView({behavior:"smooth"});
       });
       card.appendChild(btn);
@@ -1858,6 +1893,7 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
       });
       var dup = document.createElement("button"); dup.className = "small-btn"; dup.textContent = "نسخ المنتج";
       dup.addEventListener("click", function(){
+        if (quotaReached("products")) return;
         state.products.splice(idx + 1, 0, {name:prod.name + " (نسخة)", price:prod.price, stock:prod.stock, desc:prod.desc});
         renderProducts(); refreshDash();
         toast("انعملت نسخة من «" + prod.name + "» — عدّلها من الحذف والإضافة عند الحاجة");
@@ -1885,6 +1921,7 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
   $("addProductBtn").addEventListener("click", function(){
     var name = $("pName").value.trim();
     if (!name){ toast("اكتب اسم المنتج أولاً"); $("pName").focus(); return; }
+    if (quotaReached("products")) return;
     state.products.unshift({ name:name, price:$("pPrice").value.trim(),
       stock:$("pStock").value, desc:$("pDesc").value.trim() });
     $("pName").value = ""; $("pPrice").value = ""; $("pDesc").value = "";
@@ -1899,22 +1936,46 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
     }));
     download("rawaj-products.csv", "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\n"));
   });
+  document.querySelector('label[for="importCsvInput"]').addEventListener("click", function(ev){
+    if (state.plan !== "business"){
+      ev.preventDefault();
+      showLimit("استيراد CSV من مزايا Business",
+        "إضافة المنتجات يدوياً متاحة بخطتك الحالية (" + state.planName + ")، أما استيراد الكتالوج " +
+        "دفعة واحدة من ملف CSV فهو من مزايا خطة الأعمال Business. منتجاتك الحالية باقية كما هي؛ " +
+        "رقّي خطتك لتفعيل الاستيراد.");
+    }
+  });
   $("importCsvInput").addEventListener("change", function(ev){
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
+    if (state.plan !== "business"){
+      showLimit("استيراد CSV من مزايا Business",
+        "استيراد الكتالوج من ملف CSV من مزايا خطة الأعمال Business، وخطتك الحالية " + state.planName +
+        ". منتجاتك الحالية باقية كما هي؛ رقّي خطتك لتفعيل الاستيراد.");
+      ev.target.value = "";
+      return;
+    }
     file.text().then(function(text){
       var lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(function(l){ return l.trim(); });
-      var added = 0;
+      var added = 0, skipped = 0;
       lines.slice(1).forEach(function(line){
         var cells = line.split(",").map(function(c){ return c.replace(/^"|"$/g, "").replace(/""/g, '"').trim(); });
         if (cells[0]){
+          if (state.products.length >= planLimits().products){ skipped++; return; }
           state.products.unshift({ name:cells[0], price:cells[1] || "",
             stock:cells[2] || "متوفر", desc:cells[3] || "" });
           added++;
         }
       });
       renderProducts(); refreshDash();
-      toast(added ? "استوردنا " + added + " منتج لكتالوجك ✓" : "ما لقينا منتجات بالملف");
+      if (skipped){
+        showLimit("وصلت لحدّ منتجات خطتك",
+          "استوردنا " + added + " منتجاً وتوقفنا عند حدّ خطتك الحالية (" + planLimits().products +
+          " منتج). باقي " + skipped + " منتج بالملف ما انضاف، وبياناتك الحالية باقية كما هي. " +
+          "رقّي خطتك ثم أعد الاستيراد لإضافة الباقي.");
+      } else {
+        toast(added ? "استوردنا " + added + " منتج لكتالوجك ✓" : "ما لقينا منتجات بالملف");
+      }
     }).catch(function(){ toast("تعذّرت قراءة الملف — جرّب CSV بنفس أعمدة التصدير"); });
     ev.target.value = "";
   });
@@ -2111,6 +2172,22 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
     file.text().then(function(text){
       var data = JSON.parse(text);
       if (!data || data.app !== "rawaj") throw new Error("not rawaj");
+      var limits = planLimits(), over = [];
+      if (Array.isArray(data.projects) && data.projects.length > limits.projects)
+        over.push("المشاريع (" + data.projects.length + "، وحدّك " + limits.projects + ")");
+      if (Array.isArray(data.saved) && data.saved.length > limits.saved)
+        over.push("المنشورات المحفوظة (" + data.saved.length + "، وحدّك " + limits.saved + ")");
+      if (Array.isArray(data.products) && data.products.length > limits.products)
+        over.push("المنتجات (" + data.products.length + "، وحدّك " + limits.products + ")");
+      if (data.calendar && data.calendar.days === 30 && state.plan === "free")
+        over.push("التقويم الشهري");
+      if (over.length){
+        showLimit("النسخة أكبر من حدّ خطتك الحالية",
+          "هذه النسخة تتجاوز خطتك الحالية (" + state.planName + ") في: " + over.join("، ") +
+          ". ما استوردنا شي وبياناتك الحالية باقية كما هي. فعّل خطة أكبر تجريبياً من قسم " +
+          "الاشتراكات ثم أعد الاستيراد.");
+        return;
+      }
       if (data.brand){
         $("bName").value = data.brand.name || "";
         $("bAudience").value = data.brand.audience || "";
@@ -2397,31 +2474,6 @@ canvas.poster{width:100%;max-width:520px;height:auto;display:block;margin:0 auto
     toast("نزّلنا قائمة أسعارك صورة PNG — شاركها أو اطبعها ✓");
   });
 
-  /* ---------- calculator ---------- */
-  function calc(){
-    var subs = +$("cSubs").value, price = +$("cPrice").value;
-    var fee = +$("cFee").value / 100, cost = +$("cCost").value;
-    $("cSubsVal").textContent = subs.toLocaleString("en-US");
-    $("cPriceVal").textContent = price.toFixed(2);
-    $("cFeeVal").textContent = $("cFee").value;
-    $("cCostVal").textContent = cost.toFixed(2);
-    var perSub = price * (1 - fee) - cost;
-    var net = perSub * subs;
-    $("netMonthly").textContent = money(Math.round(net));
-    $("grossMonthly").textContent = money(Math.round(price * subs));
-    $("netYearly").textContent = money(Math.round(net * 12));
-    $("perSub").textContent = money(Math.round(perSub * 100) / 100);
-    $("needSubs").textContent = perSub > 0 ? Math.ceil(1000 / perSub).toLocaleString("en-US") + " مشترك" : "—";
-    $("scenarioBody").innerHTML = [100, 500, 1000, 5000].map(function(n){
-      var m = perSub * n;
-      return "<tr><td>" + n.toLocaleString("en-US") + "</td><td><b>" + money(Math.round(m)) +
-             "</b></td><td>" + money(Math.round(m * 12)) + "</td></tr>";
-    }).join("");
-  }
-  ["cSubs","cPrice","cFee","cCost"].forEach(function(id){
-    $(id).addEventListener("input", calc);
-  });
-  calc();
 })();
 </script>
 </body>
