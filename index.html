@@ -895,6 +895,107 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
 .acc-row .acc-val{direction:ltr;text-align:end;word-break:break-all}
 @media print{.auth-overlay,.chat-composer,.chat-quick{display:none!important}}
 
+
+/* ===== rawaj-glass-2026 — منظر فخم لكل الأجهزة وشريط سفلي زجاجي ===== */
+html{overflow-x:hidden}
+body{background:
+  radial-gradient(820px 460px at 92% -140px,rgba(227,186,85,.22),transparent 62%),
+  radial-gradient(760px 520px at -10% 22%,rgba(29,58,107,.14),transparent 60%),
+  radial-gradient(680px 480px at 108% 78%,rgba(227,186,85,.12),transparent 60%),
+  var(--bg);
+  background-attachment:fixed}
+.card,.shortcut,.tpl,.plan,.sell-card,.studio-form,.studio-out,.split-form,.split-out,details{
+  border-radius:28px;border:1px solid color-mix(in srgb,var(--line) 72%,rgba(227,186,85,.35));
+  box-shadow:0 20px 48px rgba(10,23,48,.09),inset 0 1px 0 rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){
+  .card,.shortcut,.tpl,.plan,.sell-card,.studio-form,.studio-out,.split-form,.split-out,details{
+    box-shadow:0 22px 52px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07)}
+}
+.hero{position:relative;border-radius:38px;
+  background:
+    radial-gradient(640px 360px at 88% -18%,rgba(227,186,85,.38),transparent 62%),
+    radial-gradient(520px 440px at -6% 112%,rgba(62,102,178,.55),transparent 64%),
+    linear-gradient(150deg,#1a3263 0%,#0a1730 56%,#050d1d 100%);
+  box-shadow:0 40px 90px rgba(5,13,29,.38),inset 0 1px 0 rgba(255,255,255,.14)}
+.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.09) 46%,transparent 60%)}
+.btn{min-height:54px;border-radius:18px;font-weight:800;transition:transform .16s,box-shadow .16s,filter .16s}
+.btn:active{transform:scale(.98)}
+@media(hover:hover){.btn:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(10,23,48,.18)}}
+.btn-gold,.account-btn{background:linear-gradient(145deg,#f0cd72,var(--gold-2) 45%,var(--gold));
+  box-shadow:0 14px 32px rgba(185,138,36,.38),inset 0 1px 0 rgba(255,255,255,.65)}
+input[type=text],input[type=search],input[type=number],input[type=tel],input[type=email],input[type=password],select,textarea{
+  border-radius:18px;min-height:58px;font-size:16px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(227,186,85,.45);border-color:var(--gold)}
+.sec-head h2{font-size:clamp(1.9rem,3.4vw,2.7rem)}
+.tool,.seg button,.model-btn{min-height:54px}
+.dd-panel,.auth-card,.limit-card{border-radius:30px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  border:1px solid color-mix(in srgb,var(--line) 65%,rgba(227,186,85,.45));
+  box-shadow:0 34px 80px rgba(5,13,29,.28)}
+footer{background:linear-gradient(180deg,rgba(14,32,68,.96),rgba(7,18,40,.98));
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+
+/* شريط علوي زجاجي على الجوال والتابلت */
+@media(max-width:1023px){
+  body>nav{background:linear-gradient(180deg,rgba(18,40,82,.82),rgba(10,23,48,.78));
+    backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+    border-bottom:1px solid rgba(227,186,85,.38);
+    box-shadow:0 16px 40px rgba(5,13,29,.26),inset 0 1px 0 rgba(255,255,255,.12)}
+}
+/* شريط جانبي زجاجي على ويندوز وماك */
+@media(min-width:1024px){
+  body>nav{background:linear-gradient(190deg,rgba(22,48,96,.92),rgba(10,23,48,.94) 58%,rgba(6,15,34,.97));
+    backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+    box-shadow:24px 0 60px rgba(5,13,29,.22),inset -1px 0 0 rgba(227,186,85,.28)}
+  .nav-links a{border:1px solid transparent;transition:background .16s,border-color .16s,transform .16s}
+  .nav-links a:hover{background:rgba(255,255,255,.09);border-color:rgba(227,186,85,.32);transform:translateX(-3px)}
+  section.wrap{padding-inline:clamp(28px,4vw,60px)}
+}
+/* ===== الشريط السفلي الزجاجي العائم — آيفون وأندرويد ===== */
+@media(max-width:767px){
+  body{padding-bottom:calc(112px + var(--safe-b))}
+  footer{padding-bottom:calc(34px + var(--safe-b))}
+  .bottom-nav{
+    inset-inline:14px;bottom:calc(12px + var(--safe-b));
+    border-radius:30px;padding:9px 8px;gap:4px;
+    background:linear-gradient(160deg,rgba(28,54,105,.66),rgba(10,23,48,.58));
+    backdrop-filter:blur(26px) saturate(1.9);-webkit-backdrop-filter:blur(26px) saturate(1.9);
+    border:1px solid rgba(255,255,255,.24);
+    outline:1px solid rgba(227,186,85,.28);outline-offset:-1px;
+    box-shadow:0 26px 56px rgba(5,13,29,.42),0 6px 18px rgba(5,13,29,.28),
+      inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.08)}
+  .bottom-nav::before{content:"";position:absolute;inset:1px 14px auto;height:42%;
+    border-radius:28px 28px 60px 60px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0))}
+  .bottom-nav a{position:relative;min-height:60px;border-radius:22px;color:#d7e0f0;
+    font-size:.74rem;gap:4px;transition:background .18s,color .18s,transform .18s}
+  .bottom-nav a .ic-svg{width:24px;height:24px}
+  .bottom-nav a:active{transform:scale(.94)}
+  .bottom-nav a.active{color:var(--navy);
+    background:linear-gradient(150deg,#f2d27c,var(--gold-2) 52%,#c99b34);
+    box-shadow:0 12px 26px rgba(185,138,36,.45),inset 0 1px 0 rgba(255,255,255,.75)}
+  .toast{bottom:calc(118px + var(--safe-b))}
+  .hero{border-radius:32px}
+  .card,.shortcut,.tpl,.plan,.sell-card{border-radius:26px}
+  section.wrap{padding:38px 16px}
+  .sec-head h2{font-size:1.95rem}
+}
+@media(max-width:380px){
+  .bottom-nav{inset-inline:9px;border-radius:26px;padding:8px 5px}
+  .bottom-nav a{font-size:.68rem;min-height:57px;border-radius:19px}
+  .bottom-nav a .ic-svg{width:22px;height:22px}
+}
+@media(min-width:768px) and (max-width:1023px){
+  section.wrap{padding:46px 30px}
+  .shortcuts{grid-template-columns:repeat(4,1fr)}
+}
+img,video,canvas,table{max-width:100%}
+*{min-width:0}
+
 </style>
 </head>
 <body>
@@ -1641,6 +1742,7 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
     <div class="foot-links">
       <a href="#studio">المحتوى</a><a href="#design">التصميم</a><a href="#products">المنتجات</a><a href="#sell">أدوات البيع</a>
       <a href="#plans">الاشتراكات</a><a href="#about">من نحن</a><a href="#faq">الدعم</a>
+      <a href="privacy.html">الخصوصية</a><a href="terms.html">الشروط</a><a href="refund.html">الاسترداد</a><a href="data-deletion.html">حذف البيانات</a><a href="mailto:info@rawaj.top">info@rawaj.top</a>
     </div>
   </div>
 </footer>
