@@ -1019,6 +1019,36 @@ img,video,canvas,table{max-width:100%}
 .pay-spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#f2d27c;opacity:0;animation:paySpark 1.6s ease-out forwards}
 @keyframes paySpark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 @media(max-width:480px){.pay-card{padding:34px 20px 26px;border-radius:28px}.pay-card h2{font-size:1.65rem}}
+
+/* rawaj-redesign-2026-12 */
+body.view-mode section.wrap{display:none}
+body.view-mode section.wrap.view-active{display:block;animation:viewIn .45s cubic-bezier(.22,1,.36,1)}
+body.view-mode header.hero{display:none}
+body.view-mode.view-home header.hero{display:grid;animation:viewIn .45s cubic-bezier(.22,1,.36,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(16px) scale(.995)}to{opacity:1;transform:none}}
+.bottom-nav{isolation:isolate}
+.bottom-nav .bn-pill{position:absolute;top:6px;bottom:6px;border-radius:22px;z-index:-1;
+  background:linear-gradient(135deg,rgba(227,186,85,.95),rgba(201,162,39,.9));
+  box-shadow:0 8px 22px rgba(227,186,85,.35),inset 0 1px 0 rgba(255,255,255,.65);
+  transition:transform .5s cubic-bezier(.34,1.4,.4,1),width .5s cubic-bezier(.34,1.4,.4,1)}
+.bottom-nav a{transition:color .3s,transform .25s}
+.bottom-nav a.active{background:transparent!important;color:var(--navy)!important;font-weight:800}
+.acc-hero{background:linear-gradient(135deg,#0b1e3f,#13294f 55%,#1d3a68);color:#fff;border-radius:28px;
+  padding:clamp(24px,4vw,40px);border:1px solid rgba(227,186,85,.45);box-shadow:0 24px 50px rgba(11,30,63,.28);margin-bottom:22px}
+.acc-hero .greet{color:var(--gold-2);font-weight:800;font-size:1.05rem}
+.acc-hero h2{font-size:clamp(1.7rem,4vw,2.5rem);margin:6px 0 8px;color:#fff}
+.acc-hero p{color:#dbe3f2;margin:0}
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:18px}
+.acc-card{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border:1px solid rgba(227,186,85,.35);
+  border-radius:24px;padding:22px;box-shadow:0 16px 36px rgba(11,30,63,.10)}
+.acc-card h3{margin:0 0 14px;font-size:1.08rem}
+.acc-line{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(11,30,63,.08);font-size:.96rem}
+.acc-line:last-child{border-bottom:0}
+.acc-line b{color:var(--navy);text-align:end;word-break:break-all}
+.acc-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.acc-links{display:flex;flex-wrap:wrap;gap:14px;font-size:.94rem}
+body.logged-in #heroAccountBtn{display:none!important}
+
 </style>
 </head>
 <body>
@@ -1089,6 +1119,7 @@ img,video,canvas,table{max-width:100%}
       <a href="#calendar"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg>تقويم النشر</a>
       <a href="#brand"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg>ذاكرة العلامة</a>
       <a href="#plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
+      <a href="#account"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg>حسابي</a>
     </div>
     <div class="dd">
       <button type="button" class="dd-btn" id="sectionsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sectionsPanel">
@@ -1785,6 +1816,55 @@ img,video,canvas,table{max-width:100%}
   <details><summary>الخصوصية والشروط</summary><p>كزائر تبقى بياناتك داخل جلستك. وبحسابك الموثّق تُحفظ بيانات شغلك (علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك ورصيدك) على حسابك في Firebase لتفتحها من أي جهاز، ولا يصلها إلا حسابك. قبل أي اشتراك مدفوع سننشر سياسة خصوصية وشروط استخدام كاملة، مع إمكانية تصدير بياناتك وحذف حسابك.</p></details>
 </section>
 
+
+<section class="wrap" id="account">
+  <div class="acc-hero">
+    <div class="greet" id="accGreet">أهلاً وسهلاً</div>
+    <h2 id="accWelcome">حسابك في رواج</h2>
+    <p id="accWelcomeSub">كل بيانات حسابك وخطتك وشغلك في مكان واحد.</p>
+  </div>
+  <div class="acc-grid">
+    <div class="acc-card"><h3>بيانات الحساب</h3>
+      <div class="acc-line"><span>الاسم</span><b id="accName2">—</b></div>
+      <div class="acc-line"><span>البريد الإلكتروني</span><b id="accEmail2" dir="ltr">—</b></div>
+      <div class="acc-line"><span>حالة التوثيق</span><b id="accVerified2">—</b></div>
+      <div class="acc-line"><span>الحفظ السحابي</span><b>مفعّل على حسابك</b></div>
+    </div>
+    <div class="acc-card"><h3>الخطة والحدود</h3>
+      <div class="acc-line"><span>خطتك الحالية</span><b id="accPlan2">—</b></div>
+      <div class="acc-line"><span>رصيد التوليد المتبقي</span><b id="accCredits2">—</b></div>
+      <div class="acc-line"><span>حدود خطتك</span><b id="accLimits2">—</b></div>
+      <div class="acc-line"><span>التجديد</span><b id="accRenew2">—</b></div>
+      <div class="acc-actions"><a class="small-btn" href="#plans">إدارة الاشتراك والترقية</a></div>
+    </div>
+    <div class="acc-card"><h3>شغلك في رواج</h3>
+      <div class="acc-line"><span>مشاريعي</span><b id="accProjects2">0</b></div>
+      <div class="acc-line"><span>منشوراتي المحفوظة</span><b id="accSaved2">0</b></div>
+      <div class="acc-line"><span>منتجاتي</span><b id="accProducts2">0</b></div>
+      <div class="acc-actions"><a class="small-btn" href="#studio">الاستوديو</a><a class="small-btn" href="#products">منتجاتي</a><a class="small-btn" href="#calendar">تقويم النشر</a></div>
+    </div>
+    <div class="acc-card"><h3>ربط الحسابات</h3>
+      <p style="margin:0 0 12px;color:var(--muted)">اربط فيسبوك وإنستغرام للنشر من رواج مباشرة، بالربط الرسمي وبدون ما نطلب كلمة سرك.</p>
+      <div class="acc-actions"><a class="small-btn" href="#social">ربط فيسبوك وإنستغرام</a></div>
+    </div>
+    <div class="acc-card"><h3>الأمان</h3>
+      <div class="acc-actions">
+        <button type="button" class="small-btn" id="accPassBtn">تغيير كلمة السر</button>
+        <button type="button" class="small-btn" id="accLogoutBtn2">تسجيل الخروج</button>
+        <button type="button" class="small-btn btn-danger" id="accDeleteBtn2">حذف الحساب نهائياً</button>
+      </div>
+      <p id="accPassMsg" style="margin:12px 0 0;color:var(--muted)" hidden></p>
+    </div>
+    <div class="acc-card"><h3>الدعم والروابط</h3>
+      <div class="acc-line"><span>الدعم</span><b><a href="mailto:info@rawaj.top">info@rawaj.top</a></b></div>
+      <div class="acc-links" style="margin-top:12px">
+        <a href="/privacy.html">سياسة الخصوصية</a><a href="/terms.html">الشروط والأحكام</a>
+        <a href="/refund.html">سياسة الاسترداد</a><a href="/data-deletion.html">حذف البيانات</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap foot-in">
     <div><b>رواج</b> — محتوى يروّج شغلك ويبيع عنك.</div>
@@ -1891,11 +1971,11 @@ img,video,canvas,table{max-width:100%}
   </div>
 </div>
 
-<div class="bottom-nav" role="navigation" aria-label="التنقل السريع">
+<div class="bottom-nav" role="navigation" aria-label="التنقل السريع"><span class="bn-pill" aria-hidden="true"></span>
   <a href="#dashboard" data-spy="top"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg>لوحتي</a>
   <a href="#assistant" data-spy="assistant"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg>المساعد</a>
   <a href="#studio" data-spy="studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg>الاستوديو</a>
-  <a href="#sell" data-spy="sell"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg>البيع</a>
+  <a href="#account" data-spy="account"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg>حسابي</a>
   <a href="#plans" data-spy="plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
 </div>
 
@@ -3657,6 +3737,7 @@ img,video,canvas,table{max-width:100%}
     }
     updateSyncStatus();
     updateChatContext();
+    if (window.__rawajAccountUpdate) window.__rawajAccountUpdate(authUser, state, planLimits());
   }
   function updateSyncStatus(kind, text){
     var box = $("syncStatus"), txt = $("syncStatusTxt");
@@ -3677,7 +3758,7 @@ img,video,canvas,table{max-width:100%}
     showAuthView("main");
     setTimeout(function(){ $("authEmail").focus(); }, 60);
   }
-  $("accountBtn").addEventListener("click", function(){ openAccount("login"); });
+  $("accountBtn").addEventListener("click", function(){ if (authUser && authUser.verified){ location.hash = "#account"; } else openAccount("login"); });
   var heroBtn = $("heroAccountBtn");
   if (heroBtn) heroBtn.addEventListener("click", function(){ openAccount("register"); });
   $("authTabLogin").addEventListener("click", function(){ setAuthMode("login"); });
@@ -4312,6 +4393,97 @@ img,video,canvas,table{max-width:100%}
   }
   document.getElementById("payStartBtn").addEventListener("click",function(){close("dashboard");});
   document.getElementById("payManageLink").addEventListener("click",function(e){e.preventDefault();close("plans");});
+})();
+</script>
+
+<script>
+/* rawaj-redesign-2026-12: كل قسم بقائمة لحال + شريط زجاجي متحرك + صفحة حسابي */
+(function(){
+  "use strict";
+  var sections = Array.prototype.slice.call(document.querySelectorAll("section.wrap[id]"));
+  var ids = sections.map(function(x){ return x.id; });
+  function current(){
+    var h = (location.hash || "").replace("#","");
+    if (h === "top" || h === "") return "dashboard";
+    return ids.indexOf(h) >= 0 ? h : "dashboard";
+  }
+  function movePill(){
+    var nav = document.querySelector(".bottom-nav"); if(!nav) return;
+    var pill = nav.querySelector(".bn-pill"), act = nav.querySelector("a.active");
+    if(!pill || !act){ if(pill) pill.style.opacity = "0"; return; }
+    pill.style.opacity = "1";
+    pill.style.width = act.offsetWidth + "px";
+    pill.style.transform = "translateX(" + (act.offsetLeft) + "px)";
+    pill.style.left = "0"; pill.style.right = "auto";
+  }
+  function show(){
+    var id = current();
+    document.body.classList.add("view-mode");
+    document.body.classList.toggle("view-home", id === "dashboard");
+    sections.forEach(function(x){ x.classList.toggle("view-active", x.id === id); });
+    document.querySelectorAll(".bottom-nav a").forEach(function(a){
+      a.classList.toggle("active", a.getAttribute("href") === "#" + id);
+    });
+    document.querySelectorAll(".nav-links a").forEach(function(a){
+      a.classList.toggle("active", a.getAttribute("href") === "#" + id);
+    });
+    window.scrollTo({top:0, behavior:"instant"});
+    requestAnimationFrame(movePill);
+    if (id === "account") fillAccount();
+  }
+  window.addEventListener("hashchange", show);
+  window.addEventListener("resize", movePill);
+
+  var acc = null;
+  window.__rawajAccountUpdate = function(user, state, limits){
+    acc = {user:user, state:state, limits:limits};
+    document.body.classList.toggle("logged-in", !!(user && user.verified));
+    fillAccount();
+  };
+  function txt(id, v){ var e = document.getElementById(id); if(e) e.textContent = v; }
+  function fillAccount(){
+    var h = new Date().getHours();
+    var greet = (h >= 5 && h < 12) ? "صباح الخير" : (h >= 12 && h < 18) ? "نهارك سعيد" : "مسا الخير";
+    txt("accGreet", greet);
+    if (acc && acc.user && acc.user.verified){
+      var brand = (document.getElementById("bName") || {}).value || "";
+      var name = brand.trim() || (acc.user.email || "").split("@")[0];
+      txt("accWelcome", "أهلاً وسهلاً، " + name);
+      txt("accWelcomeSub", greet + " — شغلك محفوظ على حسابك ويرجع من أي جهاز.");
+      txt("accName2", name);
+      txt("accEmail2", acc.user.email || "—");
+      txt("accVerified2", "موثّق ✓");
+      txt("accPlan2", acc.state.planName || "—");
+      txt("accCredits2", acc.state.credits + " من " + acc.state.creditLimit + " توليدة");
+      txt("accLimits2", acc.limits.projects + " مشاريع · " + acc.limits.saved + " منشورات · " + acc.limits.products + " منتجات");
+      txt("accRenew2", acc.state.plan === "free" ? "خطة مجانية — بدون تجديد" : "تجديد شهري تلقائي");
+      txt("accProjects2", acc.state.projects.length);
+      txt("accSaved2", acc.state.saved.length);
+      txt("accProducts2", acc.state.products.length);
+    } else {
+      txt("accWelcome", "أهلاً وسهلاً في رواج");
+      txt("accWelcomeSub", "سجّل دخولك بحساب موثّق بالإيميل عشان تشوف بيانات حسابك وشغلك هون.");
+      txt("accName2","—"); txt("accEmail2","—"); txt("accVerified2","مش مسجل دخول");
+      txt("accPlan2","المجانية"); txt("accRenew2","—");
+    }
+  }
+  document.getElementById("accLogoutBtn2").addEventListener("click", function(){
+    var b = document.getElementById("accLogoutBtn"); if(b) b.click();
+  });
+  document.getElementById("accDeleteBtn2").addEventListener("click", function(){
+    var b = document.getElementById("accDeleteBtn"); if(b) b.click();
+  });
+  document.getElementById("accPassBtn").addEventListener("click", function(){
+    var msg = document.getElementById("accPassMsg"); msg.hidden = false;
+    if (!acc || !acc.user || !acc.user.email){ msg.textContent = "سجّل دخولك أولاً."; return; }
+    msg.textContent = "عم نرسل رابط تغيير كلمة السر لإيميلك…";
+    fetch("https://rawaj-api.mnea2026.workers.dev/send-password-reset", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({email: acc.user.email})
+    }).then(function(){ msg.textContent = "وصلك إيميل مصمّم فيه رابط تغيير كلمة السر، افتحه وغيّرها من هناك."; })
+      .catch(function(){ msg.textContent = "ما قدرنا نرسل هلق، جرّب كمان شوي أو راسلنا على info@rawaj.top"; });
+  });
+  show();
 })();
 </script>
 </body>
