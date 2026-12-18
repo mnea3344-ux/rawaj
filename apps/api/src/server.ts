@@ -40,11 +40,20 @@ app.get("/health/ready", async (_request, reply) => {
 });
 
 app.setErrorHandler((error, _request, reply) => {
-  app.log.error({ err: error }, "Request failed");
-  const statusCode = error.statusCode && error.statusCode >= 400 ? error.statusCode : 500;
+  const statusCandidate =
+    typeof error === "object" && error !== null && "statusCode" in error
+      ? (error as { statusCode?: unknown }).statusCode
+      : undefined;
+  const statusCode =
+    typeof statusCandidate === "number" && statusCandidate >= 400 && statusCandidate <= 599
+      ? statusCandidate
+      : 500;
+  const message = error instanceof Error ? error.message : "Request failed";
+
+  app.log.error({ err: error instanceof Error ? error : String(error) }, "Request failed");
   return reply.code(statusCode).send({
     error: statusCode >= 500 ? "internal_server_error" : "request_error",
-    message: statusCode >= 500 ? "حدث خطأ غير متوقع." : error.message
+    message: statusCode >= 500 ? "حدث خطأ غير متوقع." : message
   });
 });
 
@@ -55,6 +64,6 @@ app.addHook("onClose", async () => {
 try {
   await app.listen({ host: config.HOST, port: config.PORT });
 } catch (error) {
-  app.log.error(error);
+  app.log.error(error instanceof Error ? error : String(error));
   process.exit(1);
 }
