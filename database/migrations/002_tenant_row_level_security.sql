@@ -33,7 +33,14 @@ CREATE POLICY usage_ledger_tenant_policy ON usage_ledger
 ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspaces FORCE ROW LEVEL SECURITY;
 CREATE POLICY workspaces_selected_tenant_policy ON workspaces
-  USING (id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid)
+  USING (
+    id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid
+    OR EXISTS (
+      SELECT 1 FROM workspace_memberships wm
+      WHERE wm.workspace_id = workspaces.id
+        AND wm.user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
+    )
+  )
   WITH CHECK (id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid);
 
 -- Memberships are scoped to the selected workspace. User membership
@@ -41,8 +48,13 @@ CREATE POLICY workspaces_selected_tenant_policy ON workspaces
 ALTER TABLE workspace_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_memberships FORCE ROW LEVEL SECURITY;
 CREATE POLICY memberships_selected_tenant_policy ON workspace_memberships
-  USING (workspace_id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid)
-  WITH CHECK (workspace_id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid);
+  USING (
+    workspace_id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid
+    OR user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
+  )
+  WITH CHECK (
+    workspace_id = NULLIF(current_setting('app.current_workspace_id', true), '')::uuid
+  );
 
 -- User identity records are intentionally not exposed through tenant queries.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
