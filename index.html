@@ -1049,6 +1049,67 @@ body.view-mode.view-home header.hero{display:grid;animation:viewIn .45s cubic-be
 .acc-links{display:flex;flex-wrap:wrap;gap:14px;font-size:.94rem}
 body.logged-in #heroAccountBtn{display:none!important}
 
+
+/* rawaj-luxury-bar-2026-12b: شريط سفلي أفخم + تحية اللوحة + وضوح الثيم الداكن */
+.dash-greet{position:relative;overflow:hidden;border-radius:30px;padding:clamp(22px,4vw,36px);margin:0 0 22px;color:#fff;
+  background:radial-gradient(560px 300px at 88% -30%,rgba(227,186,85,.45),transparent 62%),radial-gradient(420px 320px at -8% 115%,rgba(62,102,178,.55),transparent 64%),linear-gradient(145deg,#1c3768,#0a1730 58%,#050d1d);
+  border:1px solid rgba(227,186,85,.55);box-shadow:0 30px 70px rgba(5,13,29,.34),inset 0 1px 0 rgba(255,255,255,.18)}
+.dash-greet::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.10) 47%,transparent 60%)}
+.dash-greet .dg-time{color:#f2d27c;font-weight:800;font-size:1.08rem}
+.dash-greet h3{font-size:clamp(1.65rem,4.5vw,2.6rem);margin:6px 0 6px;color:#fff;line-height:1.35}
+.dash-greet p{color:#e2eaf7;margin:0;font-size:1rem}
+/* الشريط السفلي: زجاج فخم بحدود ذهبية ولمعة وظل عميق */
+@media(max-width:767px){
+  .bottom-nav{inset-inline:12px;bottom:calc(12px + var(--safe-b));border-radius:34px;padding:10px 8px;gap:3px;
+    background:linear-gradient(165deg,rgba(52,84,145,.72),rgba(16,34,68,.66) 46%,rgba(6,15,34,.72));
+    backdrop-filter:blur(30px) saturate(2);-webkit-backdrop-filter:blur(30px) saturate(2);
+    border:1px solid rgba(242,210,124,.55);
+    box-shadow:0 34px 70px rgba(3,9,24,.55),0 10px 26px rgba(3,9,24,.38),0 0 0 1px rgba(255,255,255,.10) inset,0 1px 0 rgba(255,255,255,.45) inset,0 -12px 28px rgba(227,186,85,.10) inset}
+  .bottom-nav::before{inset:1px 16px auto;height:46%;border-radius:32px 32px 70px 70px;
+    background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.04) 70%,transparent)}
+  .bottom-nav::after{content:"";position:absolute;inset-inline:38px;top:0;height:1px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(242,210,124,.95),transparent)}
+  .bottom-nav a{min-height:64px;border-radius:25px;color:#eef3fc;font-size:.78rem;font-weight:700;gap:4px;
+    text-shadow:0 1px 8px rgba(3,9,24,.45)}
+  .bottom-nav a .ic-svg{width:26px;height:26px;stroke-width:2;filter:drop-shadow(0 2px 6px rgba(3,9,24,.4));transition:transform .3s cubic-bezier(.34,1.5,.4,1)}
+  .bottom-nav a.active{color:#0a1730!important;font-weight:900;text-shadow:none}
+  .bottom-nav a.active .ic-svg{transform:translateY(-2px) scale(1.12)}
+  .bottom-nav .bn-pill{top:7px;bottom:7px;border-radius:25px;
+    background:linear-gradient(150deg,#f7dd96,#e3ba55 48%,#bd8f2c);
+    border:1px solid rgba(255,248,220,.85);
+    box-shadow:0 16px 34px rgba(185,138,36,.55),0 4px 12px rgba(185,138,36,.4),inset 0 2px 0 rgba(255,255,255,.9),inset 0 -8px 16px rgba(125,92,13,.28);
+    transition:transform .55s cubic-bezier(.3,1.35,.35,1),width .55s cubic-bezier(.3,1.35,.35,1)}
+}
+@media(max-width:380px){
+  .bottom-nav{inset-inline:8px;border-radius:29px;padding:8px 5px}
+  .bottom-nav a{font-size:.7rem;min-height:60px;border-radius:21px}
+  .bottom-nav a .ic-svg{width:23px;height:23px}
+  .bottom-nav .bn-pill{border-radius:21px}
+}
+/* الثيم الداكن: تباين عالٍ وكل الخانات واضحة على الجوال */
+@media (prefers-color-scheme:dark){
+  :root{--bg:#060f22;--bg-band:#08162e;--surface:#16294d;--surface2:#1c3560;--ink:#fff8e7;--muted:#c9d6ec;--line:#46639a;
+    --brand-soft:#1c3560;--gold-soft:#3a2f14;--gold-ink:#f2d27c}
+  body{color:var(--ink)}
+  .card,.shortcut,.tpl,.plan,.sell-card,.studio-form,.studio-out,.split-form,.split-out,details,.acc-card{
+    background:linear-gradient(165deg,#1a3057,#12244a);border:1px solid #46639a;color:var(--ink);
+    box-shadow:0 22px 52px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+  .acc-card h3,.acc-line b{color:#fff8e7}
+  .acc-line{border-bottom-color:rgba(201,214,236,.25)}
+  label{color:#fff3d6}
+  input[type=text],input[type=search],input[type=number],input[type=tel],input[type=email],input[type=password],select,textarea{
+    background:#0d1f42;border:1.5px solid #5b7cae;color:#ffffff;box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+  input:focus,select:focus,textarea:focus{background:#10264f;border-color:#f2d27c;outline:3px solid rgba(242,210,124,.4)}
+  ::placeholder{color:#b9c9e2;opacity:1}
+  select option{background:#12244a;color:#fff}
+  .dd-panel,.auth-card,.limit-card,.tool-panel{background:#14294f;border:1px solid #5b7cae;color:var(--ink)}
+  .dd-item,.tool,.seg button,.model-btn,.chip,.small-btn,.sync-status,.mini-stat,.credits,.list-box,.item,.empty{
+    background:#1c3560;border-color:#46639a;color:#fff8e7}
+  .dd-item small,.note,.sec-head p,.shortcut small,.stat small,.stat .sub,.dash-tools p,.tool-hint,.tpl p,.plan .desc,.plan li,details p,.about p{color:#c9d6ec}
+  .btn-ghost{background:#1c3560;border:1.5px solid #5b7cae;color:#fff8e7}
+  .phone{background:#16294d;color:var(--ink)}
+}
+
 </style>
 </head>
 <body>
@@ -1171,6 +1232,11 @@ body.logged-in #heroAccountBtn{display:none!important}
 </header>
 
 <section class="wrap" id="dashboard">
+  <div class="dash-greet">
+    <div class="dg-time" id="dashGreetTime">أهلاً وسهلاً</div>
+    <h3 id="dashGreetName">أهلاً وسهلاً في رواج</h3>
+    <p id="dashGreetSub">لوحة تحكمك جاهزة — تابع شغلك وحدود خطتك من هون.</p>
+  </div>
   <div class="sec-head">
     <h2>لوحتك</h2>
     <p>متابعة سريعة لاستخدامك وحدود خطتك، واختصارات لشغلك اليومي. بحسابك الموثّق يرجع شغلك من أي جهاز.</p>
@@ -4443,12 +4509,15 @@ body.logged-in #heroAccountBtn{display:none!important}
   function txt(id, v){ var e = document.getElementById(id); if(e) e.textContent = v; }
   function fillAccount(){
     var h = new Date().getHours();
-    var greet = (h >= 5 && h < 12) ? "صباح الخير" : (h >= 12 && h < 18) ? "نهارك سعيد" : "مسا الخير";
+    var greet = (h >= 5 && h < 12) ? "صباح الخير" : "مسا الخير";
     txt("accGreet", greet);
+    txt("dashGreetTime", greet);
     if (acc && acc.user && acc.user.verified){
       var brand = (document.getElementById("bName") || {}).value || "";
       var name = brand.trim() || (acc.user.email || "").split("@")[0];
       txt("accWelcome", "أهلاً وسهلاً، " + name);
+      txt("dashGreetName", "أهلاً وسهلاً، " + name);
+      txt("dashGreetSub", greet + " — شغلك محفوظ على حسابك ويرجع من أي جهاز.");
       txt("accWelcomeSub", greet + " — شغلك محفوظ على حسابك ويرجع من أي جهاز.");
       txt("accName2", name);
       txt("accEmail2", acc.user.email || "—");
@@ -4462,6 +4531,8 @@ body.logged-in #heroAccountBtn{display:none!important}
       txt("accProducts2", acc.state.products.length);
     } else {
       txt("accWelcome", "أهلاً وسهلاً في رواج");
+      txt("dashGreetName", "أهلاً وسهلاً في رواج");
+      txt("dashGreetSub", "سجّل دخولك بحسابك الموثّق وبيظهر اسمك هون وشغلك بيتحفظ على حسابك.");
       txt("accWelcomeSub", "سجّل دخولك بحساب موثّق بالإيميل عشان تشوف بيانات حسابك وشغلك هون.");
       txt("accName2","—"); txt("accEmail2","—"); txt("accVerified2","مش مسجل دخول");
       txt("accPlan2","المجانية"); txt("accRenew2","—");
@@ -4483,6 +4554,7 @@ body.logged-in #heroAccountBtn{display:none!important}
     }).then(function(){ msg.textContent = "وصلك إيميل مصمّم فيه رابط تغيير كلمة السر، افتحه وغيّرها من هناك."; })
       .catch(function(){ msg.textContent = "ما قدرنا نرسل هلق، جرّب كمان شوي أو راسلنا على info@rawaj.top"; });
   });
+  fillAccount();
   show();
 })();
 </script>
