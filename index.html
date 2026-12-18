@@ -662,6 +662,237 @@ footer b{color:var(--gold-2)}
   .hero{background:#fff;color:#000;border:0}
   .hero h1{color:#000}
 }
+
+/* ===== رواج 2026 — إعادة تصميم: تطبيق SaaS فاتح دافئ =====
+   شريط جانبي كحلي على الماك بوك/ويندوز · تنقّل سفلي على آيفون/أندرويد · ذهبي كلمسة فقط */
+@media (prefers-color-scheme:light){
+  :root{
+    --bg:#f5f0e6; --bg-band:#f5f0e6; --surface:#ffffff; --surface2:#faf6ec;
+    --ink:#152441; --muted:#5c6a84; --line:#e6decb;
+    --gold-soft:#f6ead0; --brand-soft:#eef1f8;
+    --shadow:0 12px 34px rgba(21,36,65,.07);
+    --shadow-lg:0 28px 64px rgba(21,36,65,.16);
+    --radius:26px;
+  }
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#0a1428; --bg-band:#0a1428; --surface:#101f3c; --surface2:#0c1930; --line:#24365c; --radius:26px; }
+}
+body{font-size:17px;background:
+  radial-gradient(900px 480px at 85% -120px,rgba(227,186,85,.16),transparent 60%),var(--bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+body>section{background:transparent!important;border-top:0}
+section.wrap{width:min(1280px,100%);margin-inline:auto;
+  padding:clamp(34px,4.5vw,60px) clamp(20px,4vw,52px)}
+.sec-head h2{font-size:clamp(1.8rem,3.2vw,2.5rem);letter-spacing:-.01em}
+.sec-head p{font-size:1.08rem}
+.sec-ic,.tpl .ic,.stat-ic,.sell-ic,.dd-ic,.tool-btn-ic,.step .num,.empty .big,.plan-step .n{
+  background:var(--gold-soft);color:var(--navy);border:1px solid rgba(185,138,36,.4);box-shadow:none}
+@media (prefers-color-scheme:dark){
+  .sec-ic,.tpl .ic,.stat-ic,.sell-ic,.dd-ic,.tool-btn-ic,.step .num,.empty .big,.plan-step .n{color:var(--gold-2)}
+}
+input[type=text],input[type=search],input[type=number],input[type=tel],input[type=email],input[type=password],select,textarea{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-height:56px;padding:13px 16px}
+input:focus,select:focus,textarea:focus{background:var(--surface)}
+.btn{border-radius:16px}
+.btn-primary{background:linear-gradient(150deg,var(--navy-2),var(--navy));color:var(--gold-2)}
+.studio-out,.split-out{background:var(--surface2)}
+.tool[aria-pressed="true"]{background:var(--navy);color:var(--gold-2)}
+.seg button[aria-pressed="true"]{background:var(--navy);color:var(--gold-2)}
+.check-item.done .box{background:var(--navy);color:var(--gold-2)}
+
+/* الواجهة: بطاقة كحلية كبيرة داخل التطبيق، لا صفحة هبوط */
+.hero{width:min(1280px,calc(100% - clamp(24px,6vw,104px)));margin:clamp(18px,3vw,34px) auto 6px;
+  border-radius:34px;border:1px solid rgba(227,186,85,.4);
+  padding:clamp(40px,5vw,68px) clamp(24px,4.5vw,60px);
+  box-shadow:0 34px 74px rgba(10,23,48,.28)}
+.hero h1{font-size:clamp(2.2rem,4.4vw,3.5rem)}
+.phone{background:#fffdf8;color:var(--ink);border:1px solid rgba(227,186,85,.5);
+  box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.phone::before{background:rgba(21,36,65,.18)}
+.phone-head{border-bottom:1px solid var(--line)}
+.phone-head small{color:var(--muted)}
+.post .tags{color:var(--gold-ink)}
+.chip{background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+.chip .ic-svg{color:var(--gold-ink)}
+.mini-stat{background:var(--gold-soft);border:1px solid rgba(185,138,36,.4);color:var(--ink)}
+.mini-stat small{color:var(--muted)}
+
+/* زر الحساب */
+.account-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:10px 20px;
+  border-radius:999px;border:1px solid rgba(227,186,85,.65);
+  background:linear-gradient(145deg,var(--gold-2),var(--gold));color:var(--navy);
+  font-weight:800;font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;white-space:nowrap}
+.account-btn .ic-svg{width:19px;height:19px}
+.account-btn:hover{filter:brightness(1.06)}
+.account-btn .acc-mail{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+
+/* اختصارات اللوحة */
+.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
+@media(max-width:960px){.shortcuts{grid-template-columns:1fr 1fr}}
+.shortcut{display:flex;gap:14px;align-items:center;padding:20px;text-decoration:none;
+  transition:transform .16s,border-color .16s}
+@media(hover:hover){.shortcut:hover{transform:translateY(-3px);border-color:var(--gold)}}
+.shortcut .s-ic{width:50px;height:50px;border-radius:16px;flex:none;display:grid;place-items:center;
+  background:var(--gold-soft);color:var(--navy);border:1px solid rgba(185,138,36,.4)}
+@media (prefers-color-scheme:dark){.shortcut .s-ic{color:var(--gold-2)}}
+.shortcut b{display:block;line-height:1.45}
+.shortcut small{color:var(--muted);display:block;line-height:1.55;font-size:.87rem}
+.sync-status{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.94rem;
+  background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0 4px}
+.sync-dot{width:10px;height:10px;border-radius:50%;background:#c8b98a;flex:none}
+.sync-status.on .sync-dot{background:#2e9e62}
+.sync-status.err .sync-dot{background:#d0563c}
+
+/* الشريط الجانبي — سطح المكتب */
+@media(min-width:1024px){
+  body{padding-inline-start:276px}
+  body>nav{position:fixed;inset-inline-start:0;top:0;bottom:0;width:276px;z-index:90;
+    border-bottom:0;border-inline-end:1px solid rgba(227,186,85,.4);
+    background:linear-gradient(190deg,#10244a,var(--navy) 55%,#071228)}
+  .nav-in{flex-direction:column;align-items:stretch;gap:6px;height:100dvh;overflow-y:auto;
+    padding:28px 20px calc(22px + var(--safe-b));width:auto}
+  .brand{padding:2px 8px 22px;font-size:1.75rem}
+  .brand-mark{width:52px;height:52px;border-radius:16px;font-size:1.6rem}
+  .nav-links{display:flex;flex-direction:column;gap:4px;margin:0}
+  .nav-links a{display:flex;align-items:center;gap:13px;padding:13px 16px;border-radius:15px;
+    font-size:1.02rem;min-height:52px;color:#cfd9ec}
+  .nav-links a .ic-svg{width:22px;height:22px;color:var(--gold-2);flex:none}
+  .nav-links a:hover{background:rgba(227,186,85,.13);color:#fff}
+  .dd,.nav-direct{display:none}
+  .plan-badge{margin-top:auto;text-align:center;padding:11px 14px}
+  .account-btn{justify-content:center;width:100%;margin-top:12px;min-height:54px;font-size:1rem}
+  .dd-panel{position:fixed;inset-inline-start:292px;top:96px}
+  .toast{inset-inline-start:276px}
+  footer{margin-top:20px}
+}
+@media(max-width:1023px){
+  .account-btn{margin-inline-start:auto;padding:9px 16px;min-height:46px}
+  .plan-badge{margin-inline-start:0}
+}
+@media(max-width:700px){
+  .account-btn{padding:8px 14px;font-size:.92rem}
+  .account-btn .acc-mail{display:none}
+  .hero{width:calc(100% - 24px);border-radius:28px;margin-top:14px}
+  section.wrap{padding:36px 16px}
+  .shortcuts{gap:12px}
+  .shortcut{padding:16px;gap:11px}
+  .shortcut .s-ic{width:44px;height:44px;border-radius:14px}
+}
+@media(max-width:460px){.plan-badge{display:none}}
+@media(max-width:700px){
+  .wrap{width:calc(100% - 28px)}
+  .nav-in{gap:8px}
+  .brand{font-size:1.2rem;gap:8px}
+  .brand-mark{width:38px;height:38px}
+  .dd-btn{padding:8px 11px;font-size:.9rem;gap:6px}
+  .account-btn{padding:8px 13px;font-size:.9rem;gap:6px}
+  .account-btn .ic-svg{display:none}
+}
+
+/* ===== المساعد الشخصي ===== */
+.chat-card{padding:0;overflow:hidden}
+.chat-head{background:linear-gradient(155deg,#16294d,var(--navy) 65%);color:var(--ivory);
+  padding:24px clamp(20px,3vw,34px);display:flex;flex-wrap:wrap;gap:16px;align-items:center;
+  border-bottom:1px solid rgba(227,186,85,.45)}
+.chat-head .ch-ava{width:56px;height:56px;border-radius:18px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--gold-2),var(--gold));color:var(--navy);
+  font-family:"Readex Pro",sans-serif;font-weight:700;font-size:1.5rem}
+.chat-head h3{font-size:1.35rem;font-weight:700;color:#fff}
+.chat-head p{margin:2px 0 0;color:#c9d3e6;font-size:.95rem;line-height:1.7}
+.model-seg{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.model-btn{border:1px solid rgba(227,186,85,.45);background:rgba(255,255,255,.05);color:#dbe3f2;
+  border-radius:16px;padding:10px 18px;min-height:54px;text-align:start;font-weight:800;line-height:1.35}
+.model-btn small{display:block;font-weight:600;font-size:.78rem;color:#aeb9cf}
+.model-btn[aria-pressed="true"]{background:linear-gradient(145deg,var(--gold-2),var(--gold));color:var(--navy);border-color:transparent}
+.model-btn[aria-pressed="true"] small{color:#4d3d08}
+.chat-context{display:flex;gap:9px;flex-wrap:wrap;padding:16px clamp(20px,3vw,34px) 4px}
+.ctx-chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface2);
+  border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.87rem;font-weight:700;color:var(--muted)}
+.ctx-chip b{color:var(--ink)}
+.ctx-chip .ic-svg{width:16px;height:16px;color:var(--gold-ink)}
+.chat-msgs{height:min(460px,58dvh);overflow-y:auto;padding:20px clamp(20px,3vw,34px);
+  display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.msg{max-width:min(78%,640px);padding:15px 19px;border-radius:22px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.msg .msg-who{display:block;font-size:.78rem;font-weight:800;margin-bottom:4px;opacity:.75}
+.msg.user{align-self:flex-start;background:linear-gradient(150deg,var(--navy-2),var(--navy));color:var(--ivory);
+  border-end-start-radius:8px}
+.msg.ai{align-self:flex-end;background:var(--surface);border:1px solid var(--line);color:var(--ink);
+  border-end-end-radius:8px;box-shadow:var(--shadow)}
+.msg.ai .msg-who{color:var(--gold-ink)}
+.msg .msg-act{display:inline-flex;margin-top:12px;margin-inline-end:8px}
+.chat-quick{display:flex;gap:9px;flex-wrap:wrap;padding:4px clamp(20px,3vw,34px) 16px}
+.quick-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;
+  padding:10px 18px;min-height:46px;font-weight:700;font-size:.93rem}
+.quick-btn:hover{border-color:var(--gold);background:var(--gold-soft)}
+.chat-composer{display:flex;gap:12px;align-items:flex-end;padding:16px clamp(20px,3vw,34px) 20px;
+  border-top:1px solid var(--line);background:var(--surface2)}
+.chat-composer textarea{flex:1;min-height:58px;max-height:150px;border-radius:18px}
+.chat-send{flex:none;min-height:58px;padding:14px 30px}
+.typing{display:inline-flex;gap:5px;padding:6px 2px}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@media(max-width:700px){
+  .msg{max-width:92%}
+  .model-seg{margin-inline-start:0;width:100%}
+  .model-btn{flex:1;padding:9px 10px;text-align:center}
+  .chat-send{padding:14px 20px}
+  .chat-msgs{height:52dvh}
+}
+
+/* ===== الحسابات والتوثيق ===== */
+.auth-overlay{position:fixed;inset:0;z-index:130;background:rgba(6,14,30,.66);
+  backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);display:grid;place-items:center;
+  padding:16px 16px calc(16px + var(--safe-b));overflow-y:auto}
+.auth-overlay[hidden]{display:none}
+.auth-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  border-radius:30px;box-shadow:var(--shadow-lg);width:min(540px,100%);
+  max-height:calc(100dvh - 40px - var(--safe-b));overflow-y:auto;padding:34px clamp(22px,5vw,40px);
+  animation:ddIn .2s ease;position:relative}
+.auth-close{position:absolute;top:16px;inset-inline-end:16px;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:var(--surface2);font-size:1.15rem;line-height:1}
+.auth-brand{text-align:center;margin-bottom:8px}
+.auth-brand .brand-mark{margin:0 auto 12px;width:60px;height:60px;border-radius:19px;font-size:1.8rem}
+.auth-brand h3{font-size:1.55rem;font-weight:700}
+.auth-brand p{color:var(--muted);margin:6px 0 0;line-height:1.8}
+.auth-tabs{display:flex;width:100%;margin:22px 0 6px}
+.auth-tabs button{flex:1;white-space:nowrap;padding:11px 8px;min-height:50px}
+.auth-msg{border-radius:15px;padding:13px 17px;font-weight:700;line-height:1.8;margin-top:18px;font-size:.95rem}
+.auth-msg.err{background:#fdeceb;border:1px solid #f0b8ae;color:#8c2b1a}
+.auth-msg.ok{background:#e8f6ee;border:1px solid #a9dcc0;color:#14532d}
+.auth-msg[hidden]{display:none}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-inline-end:86px}
+.pass-toggle{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);
+  border:0;background:var(--surface2);border-radius:10px;padding:8px 14px;min-height:40px;
+  font-weight:700;font-size:.87rem;color:var(--gold-ink)}
+.auth-forgot{display:block;margin:14px auto 0;border:0;background:none;color:var(--gold-ink);
+  font-weight:800;padding:10px;min-height:44px}
+.auth-note{color:var(--muted);font-size:.9rem;line-height:1.85;text-align:center;margin-top:16px}
+.verify-mail{border:1px solid var(--line);border-radius:22px;overflow:hidden;margin:22px 0 6px;
+  box-shadow:var(--shadow);text-align:center;background:#fff;color:#152441}
+.verify-mail .vm-head{background:#0a192f;border-top:7px solid #c9a227;padding:26px 20px 20px}
+.verify-mail .vm-logo{font-family:"Readex Pro",sans-serif;font-size:2.5rem;font-weight:700;color:#e8c55a;line-height:1.2}
+.verify-mail .vm-sub{color:#fff;font-size:.92rem;margin-top:4px}
+.verify-mail .vm-body{padding:24px 26px 8px;text-align:start}
+.verify-mail .vm-body b{font-size:1.25rem;color:#0a192f}
+.verify-mail .vm-body p{color:#33415e;line-height:1.9;margin:9px 0 0}
+.verify-mail .vm-btn{display:inline-block;background:#c9a227;color:#0a192f;font-weight:800;
+  border-radius:999px;padding:14px 52px;margin:20px 0 6px;font-size:1.05rem}
+.verify-mail .vm-foot{padding:14px 26px 22px;color:#6b7280;font-size:.86rem;line-height:1.85;
+  border-top:1px solid #e5e7eb;margin-top:16px}
+.verify-mail .vm-foot b{color:#102a4c}
+.auth-actions{display:grid;gap:11px;margin-top:20px}
+.auth-actions .btn{width:100%}
+.auth-actions .small-btn{width:100%}
+.acc-row{display:flex;justify-content:space-between;gap:14px;align-items:center;
+  background:var(--surface2);border:1px solid var(--line);border-radius:16px;
+  padding:15px 18px;margin-top:12px;font-weight:700}
+.acc-row small{color:var(--muted);display:block;font-weight:600}
+.acc-row .acc-val{direction:ltr;text-align:end;word-break:break-all}
+@media print{.auth-overlay,.chat-composer,.chat-quick{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -723,7 +954,15 @@ footer b{color:var(--gold-2)}
   <div class="wrap nav-in">
     <a class="brand" href="#top"><span class="brand-mark">ر</span><span>رواج<small>RAWAJ</small></span></a>
     <div class="nav-links">
-      <a href="#studio">الاستوديو</a><a href="#design">التصميم</a><a href="#products">المنتجات</a><a href="#sell">أدوات البيع</a><a href="#calendar">التقويم</a>
+      <a href="#dashboard"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg>لوحتي</a>
+      <a href="#assistant"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg>المساعد الشخصي</a>
+      <a href="#studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg>استوديو المحتوى</a>
+      <a href="#design"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg>استوديو التصميم</a>
+      <a href="#products"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg>منتجاتي</a>
+      <a href="#sell"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg>أدوات البيع</a>
+      <a href="#calendar"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg>تقويم النشر</a>
+      <a href="#brand"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg>ذاكرة العلامة</a>
+      <a href="#plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
     </div>
     <div class="dd">
       <button type="button" class="dd-btn" id="sectionsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sectionsPanel">
@@ -731,11 +970,12 @@ footer b{color:var(--gold-2)}
         <svg class="ic-svg dd-chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
       </button>
       <div class="dd-panel" id="sectionsPanel" hidden>
-        <div class="dd-groups"><div class="dd-group"><h4>الشغل اليومي</h4><a class="dd-item" href="#dashboard"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg></span><span><b>لوحتك</b><small>استخدامك وحدود خطتك وخطواتك الأولى</small></span></a><a class="dd-item" href="#brand"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg></span><span><b>ذاكرة علامتك</b><small>جمهورك وميزتك ولهجتك مرة واحدة</small></span></a><a class="dd-item" href="#templates"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-layout"></use></svg></span><span><b>قوالب حسب مجالك</b><small>بداية جاهزة لمطعمك أو متجرك أو عيادتك</small></span></a></div><div class="dd-group"><h4>صناعة المحتوى</h4><a class="dd-item" href="#studio"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span><b>استوديو رواج</b><small>21 أداة محتوى باللهجات</small></span></a><a class="dd-item" href="#check"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span><b>فحص قبل النشر</b><small>درجة ونصائح قبل ما تنشر</small></span></a><a class="dd-item" href="#design"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span><b>استوديو التصميم</b><small>منشورات بصرية PNG بمقاسات النشر</small></span></a></div><div class="dd-group"><h4>البيع والنمو</h4><a class="dd-item" href="#products"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><span><b>كتالوج منتجاتك</b><small>منتجات وأسعار وقوائم جاهزة</small></span></a><a class="dd-item" href="#sell"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span><b>أدوات البيع</b><small>واتساب وQR وحاسبة إعلانات وردود</small></span></a><a class="dd-item" href="#assistant"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></span><span><b>مساعد رواج</b><small>خطة خطوات على قدّ هدفك</small></span></a><a class="dd-item" href="#calendar"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span><b>تقويم المحتوى</b><small>خطة نشر أسبوعية أو شهرية</small></span></a><a class="dd-item" href="#occasions"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span><b>مناسبات تبيع</b><small>مواسم قريبة وفكرة حملة لكل واحدة</small></span></a></div><div class="dd-group"><h4>رواج والاشتراك</h4><a class="dd-item" href="#plans"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span><b>خطط الاشتراك</b><small>Pro بـ9.99 وBusiness بـ24.99</small></span></a><a class="dd-item" href="#roadmap"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-route"></use></svg></span><span><b>رواج يكبر مع شغلك</b><small>مراحل البناء القادمة بوضوح</small></span></a><a class="dd-item" href="#about"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span><b>من نحن والدعم</b><small>قصتنا وروابط المساعدة</small></span></a><a class="dd-item" href="#faq"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span><b>أسئلة شائعة</b><small>كل ما تريد معرفته قبل البدء</small></span></a></div></div>
+        <div class="dd-groups"><div class="dd-group"><h4>الشغل اليومي</h4><a class="dd-item" href="#dashboard"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg></span><span><b>لوحتك</b><small>استخدامك وحدود خطتك وخطواتك الأولى</small></span></a><a class="dd-item" href="#brand"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg></span><span><b>ذاكرة علامتك</b><small>جمهورك وميزتك ولهجتك مرة واحدة</small></span></a><a class="dd-item" href="#templates"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-layout"></use></svg></span><span><b>قوالب حسب مجالك</b><small>بداية جاهزة لمطعمك أو متجرك أو عيادتك</small></span></a></div><div class="dd-group"><h4>صناعة المحتوى</h4><a class="dd-item" href="#studio"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span><b>استوديو رواج</b><small>21 أداة محتوى باللهجات</small></span></a><a class="dd-item" href="#check"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span><b>فحص قبل النشر</b><small>درجة ونصائح قبل ما تنشر</small></span></a><a class="dd-item" href="#design"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span><b>استوديو التصميم</b><small>منشورات بصرية PNG بمقاسات النشر</small></span></a></div><div class="dd-group"><h4>البيع والنمو</h4><a class="dd-item" href="#products"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><span><b>كتالوج منتجاتك</b><small>منتجات وأسعار وقوائم جاهزة</small></span></a><a class="dd-item" href="#sell"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span><b>أدوات البيع</b><small>واتساب وQR وحاسبة إعلانات وردود</small></span></a><a class="dd-item" href="#assistant"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></span><span><b>المساعد الشخصي</b><small>محادثة بنماذج ذكاء اصطناعي تعرف علامتك</small></span></a><a class="dd-item" href="#calendar"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span><b>تقويم المحتوى</b><small>خطة نشر أسبوعية أو شهرية</small></span></a><a class="dd-item" href="#occasions"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span><b>مناسبات تبيع</b><small>مواسم قريبة وفكرة حملة لكل واحدة</small></span></a></div><div class="dd-group"><h4>رواج والاشتراك</h4><a class="dd-item" href="#plans"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span><b>خطط الاشتراك</b><small>Pro بـ9.99 وBusiness بـ24.99</small></span></a><a class="dd-item" href="#roadmap"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-route"></use></svg></span><span><b>رواج يكبر مع شغلك</b><small>مراحل البناء القادمة بوضوح</small></span></a><a class="dd-item" href="#about"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span><b>من نحن والدعم</b><small>قصتنا وروابط المساعدة</small></span></a><a class="dd-item" href="#faq"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span><b>أسئلة شائعة</b><small>كل ما تريد معرفته قبل البدء</small></span></a></div></div>
       </div>
     </div>
     <a class="nav-direct" href="#plans">الاشتراكات</a>
     <span class="plan-badge" id="planBadge">الخطة المجانية</span>
+    <button type="button" class="account-btn" id="accountBtn"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg><span id="accountBtnTxt">تسجيل الدخول</span></button>
   </div>
 </nav>
 
@@ -743,13 +983,14 @@ footer b{color:var(--gold-2)}
   <div>
     <span class="hero-badge"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>منصة المحتوى والبيع العربية</span>
     <h1>من أول فكرة…<br>لشغل <span class="hl">يروّج ويبيع</span></h1>
-    <p class="lead">منصة عربية للبائعين وصنّاع المحتوى والفرق في كل مكان: محتوى بلهجتك، تصاميم جاهزة للنشر، كتالوج منتجات، تقويم نشر، وذاكرة علامة تحفظ أسلوبك — كل شغلك التسويقي في مكان واحد.</p>
+    <p class="lead">منصة عربية للبائعين وصنّاع المحتوى والفرق في كل مكان: محتوى بلهجتك، تصاميم جاهزة للنشر، كتالوج منتجات، تقويم نشر، وذاكرة علامة تحفظ أسلوبك، ومساعد شخصي يعرف شغلك — كل تسويقك في مكان واحد، على الماك بوك والويندوز والآيفون والأندرويد.</p>
     <div class="cta-row">
-      <a class="btn btn-primary" href="#studio">ابدأ مجاناً</a>
-      <a class="btn btn-ghost" href="#brand">عرّف علامتك أولاً</a>
+      <button type="button" class="btn btn-primary" id="heroAccountBtn">أنشئ حسابك مجاناً</button>
+      <a class="btn btn-ghost" href="#assistant">المساعد الشخصي</a>
+      <a class="btn btn-ghost" href="#studio">جرّب الاستوديو</a>
     </div>
     <div class="hero-points">
-      <span>فصحى ولهجات عربية</span><span>بدون بطاقة للبداية</span><span>محتوى وتصميم ومنتجات</span><span>21 أداة محتوى + أدوات بيع</span>
+      <span>فصحى ولهجات عربية</span><span>بدون بطاقة للبداية</span><span>محتوى وتصميم ومنتجات</span><span>21 أداة محتوى + أدوات بيع</span><span>حساب موثّق بالإيميل وحفظ سحابي</span>
     </div>
   </div>
   <div class="phone" aria-hidden="true">
@@ -775,13 +1016,20 @@ footer b{color:var(--gold-2)}
 <section class="wrap" id="dashboard">
   <div class="sec-head">
     <h2>لوحتك</h2>
-    <p>متابعة سريعة لاستخدامك وحدود خطتك ومحتواك في هذه الجلسة.</p>
+    <p>متابعة سريعة لاستخدامك وحدود خطتك، واختصارات لشغلك اليومي. بحسابك الموثّق يرجع شغلك من أي جهاز.</p>
   </div>
   <div class="dash">
     <div class="card stat"><small>محتوى جهّزته</small><b id="dMade">0</b><div class="sub">توليدة في الجلسة</div></div>
     <div class="card stat"><small>رصيدك المتبقي</small><b id="dCredits">5</b><div class="sub" id="dCreditsSub">من 5 مجانية</div></div>
     <div class="card stat"><small>منشورات محفوظة</small><b id="dSaved">0</b><div class="sub" id="dSavedSub">في مكتبتك بالأسفل</div></div>
     <div class="card stat"><small>منتجاتك وتصاميمك</small><b id="dProjects">0</b><div class="sub" id="dPlanSub">خطتك: المجانية</div></div>
+  </div>
+
+  <div class="shortcuts">
+    <a class="card shortcut" href="#assistant"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span><b>المساعد الشخصي</b><small>اسأله عن محتواك ومنتجاتك</small></span></a>
+    <a class="card shortcut" href="#studio"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span><b>جهّز محتوى</b><small>21 أداة بلهجتك</small></span></a>
+    <a class="card shortcut" href="#design"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span><b>صمّم منشوراً</b><small>صورة PNG بمقاس النشر</small></span></a>
+    <a class="card shortcut" href="#sell"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span><b>أدوات البيع</b><small>واتساب وQR وحاسبة إعلانات</small></span></a>
   </div>
   <div class="card dash-card">
     <div class="dash-tools">
@@ -791,8 +1039,9 @@ footer b{color:var(--gold-2)}
         <div class="checklist" id="onboardList"></div>
       </div>
       <div>
-        <h3>نسخة احتياطية لشغلك</h3>
-        <p>شغلك في هذه النسخة يعيش داخل جلستك. نزّل ملف نسخة احتياطية فيه علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك، واستورده متى رجعت لتكمل من وين وقفت.</p>
+        <h3>حسابك وحفظ شغلك</h3>
+        <p>سجّل دخولك بحساب موثّق بالإيميل، ورواج بيحفظ علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك ورصيدك على حسابك تلقائياً — وترجع تلاقيها من أي جهاز. وتقدر تنزّل نسخة احتياطية ملفاً عندك أيضاً.</p>
+        <p class="sync-status" id="syncStatus"><span class="sync-dot" aria-hidden="true"></span><span id="syncStatusTxt">أنت تتصفح كزائر — سجّل دخولك ليُحفظ شغلك على حسابك</span></p>
         <div class="form-row">
           <button class="small-btn" id="exportBackupBtn">تنزيل النسخة الاحتياطية</button>
           <label class="small-btn" for="importBackupInput" style="margin:0;display:inline-flex;align-items:center;justify-content:center">استيراد نسخة</label>
@@ -831,7 +1080,7 @@ footer b{color:var(--gold-2)}
         </div>
       </div>
       <button class="btn btn-primary gen-btn" id="applyBrandBtn">اعتمد ذاكرة العلامة</button>
-      <p class="note">في هذه النسخة تبقى ذاكرة العلامة داخل جلستك. مع الحسابات عند الإطلاق تُحفظ على مساحة عملك وتُستخدم عبر أجهزتك.</p>
+      <p class="note">بحسابك الموثّق تُحفظ ذاكرة علامتك على حسابك وتُستخدم عبر أجهزتك، ويقرأها مساعدك الشخصي في كل محادثة.</p>
     </div>
     <div class="split-out">
       <div class="brand-preview">
@@ -950,7 +1199,7 @@ footer b{color:var(--gold-2)}
         <button class="small-btn" id="clearFormBtn">تفريغ الحقول</button>
       </div>
 
-      <div class="credits"><span>توليدات متبقية بالجلسة</span><b id="creditsTxt">5 من 5</b></div>
+      <div class="credits"><span>توليداتك المتبقية</span><b id="creditsTxt">5 من 5</b></div>
       <div class="bar"><i id="creditsBar" style="width:100%"></i></div>
     </div>
 
@@ -1100,7 +1349,7 @@ footer b{color:var(--gold-2)}
         <label class="small-btn" for="importCsvInput" style="margin:0;display:inline-flex;align-items:center;justify-content:center">استيراد CSV</label>
         <input type="file" id="importCsvInput" accept=".csv,text/csv" hidden>
       </div>
-      <p class="note">الكتالوج محفوظ داخل جلستك في هذه النسخة، وينتقل لحسابك عند إطلاق الحسابات.</p>
+      <p class="note">بحسابك الموثّق يُحفظ كتالوجك على حسابك تلقائياً ويرجع من أي جهاز؛ وكزائر يبقى داخل جلستك الحالية فقط.</p>
     </div>
   </div>
   <label for="pSearch" style="margin-top:0">ابحث في كتالوجك</label>
@@ -1134,7 +1383,7 @@ footer b{color:var(--gold-2)}
           <div class="form-row">
             <button class="small-btn" id="qrDownloadBtn">تنزيل QR صورة PNG</button>
           </div>
-          <p class="note">رقمك يبقى داخل جلستك ولا يُرسل لأي مكان؛ الرابط نفسه من واتساب الرسمي wa.me.</p>
+          <p class="note">كزائر يبقى رقمك داخل جلستك، وبحسابك الموثّق يُحفظ مع شغلك على حسابك فقط؛ والرابط نفسه من واتساب الرسمي wa.me.</p>
         </div>
       </div>
     </div>
@@ -1195,11 +1444,42 @@ footer b{color:var(--gold-2)}
 
 <section class="wrap" id="assistant">
   <div class="sec-head">
-    <h2>مساعد رواج</h2>
-    <p>قلّنا هدفك بجملة واحدة، ونرتّب لك خطة تنفيذ من أدوات رواج: محتوى، تصميم، منتجات وتقويم — وأنت توافق قبل أي خطوة.</p>
+    <h2>المساعد الشخصي</h2>
+    <p>مساعد ذكاء اصطناعي يعرف علامتك ومنتجاتك وتقويمك، ويجاوبك بلهجتك. اختر النموذج، واسأله، أو ابدأ بإجراء سريع.</p>
   </div>
-  <div class="card split">
+  <div class="card chat-card">
+    <div class="chat-head">
+      <span class="ch-ava" aria-hidden="true">ر</span>
+      <div>
+        <h3>مساعد رواج</h3>
+        <p>سياق علامتك ومنتجاتك وتقويمك يُرفق تلقائياً مع كل رسالة.</p>
+      </div>
+      <div class="model-seg" role="group" aria-label="اختيار نموذج الذكاء الاصطناعي">
+        <button type="button" class="model-btn" data-model="fast" aria-pressed="false">سريع<small>ردود يومية خفيفة</small></button>
+        <button type="button" class="model-btn" data-model="smart" aria-pressed="true">ذكي<small>تحليل وخطط أعمق</small></button>
+        <button type="button" class="model-btn" data-model="marketing" aria-pressed="false">كتابة تسويقية<small>منشورات وإعلانات تبيع</small></button>
+      </div>
+    </div>
+    <div class="chat-context" id="chatContext" aria-label="سياق المساعد الحالي"></div>
+    <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="محادثة المساعد الشخصي">
+      <div class="msg ai"><span class="msg-who">مساعد رواج</span>أهلاً بك. أنا مساعدك الشخصي في رواج: اسألني عن محتواك أو منتجاتك أو خطة أسبوعك، وسياق علامتك ومنتجاتك وتقويمك يوصلني تلقائياً مع كل رسالة.</div>
+    </div>
+    <div class="chat-quick" aria-label="إجراءات سريعة">
+      <button type="button" class="quick-btn" data-prompt="اكتب لي منشوراً تسويقياً لمنتجي الأقوى بلهجة علامتي، مع دعوة واضحة للطلب.">اكتب منشور</button>
+      <button type="button" class="quick-btn" data-prompt="رتّب لي خطة محتوى لأسبوع كامل على قناتي الأقوى، بأفكار منشورات وريلز وستوري.">خطة أسبوع</button>
+      <button type="button" class="quick-btn" data-prompt="ساعدني أرد على عميل يقول إن السعر غالي، بأسلوب ودود يقنعه بدون خصم كبير.">رد على عميل</button>
+      <button type="button" class="quick-btn" data-prompt="اعطني فكرة ريلز قصيرة لمنتجي، مع نص أول 3 ثوانٍ وخطوات التصوير.">فكرة ريلز</button>
+      <button type="button" class="quick-btn" data-prompt="حلّل منتجاتي في الكتالوج وقل لي أي منتج أركّز عليه هذا الأسبوع وليش.">تحليل منتج</button>
+    </div>
+    <form class="chat-composer" id="chatForm">
+      <label class="sr-only" for="chatInput">رسالتك للمساعد</label>
+      <textarea id="chatInput" rows="2" placeholder="اسأل مساعدك… مثال: شو أنشر اليوم لمنتجي الجديد؟"></textarea>
+      <button type="submit" class="btn btn-primary chat-send" id="chatSendBtn">إرسال</button>
+    </form>
+  </div>
+  <div class="card split" style="margin-top:22px">
     <div class="split-form">
+      <h3 style="font-size:1.2rem;font-weight:700">خطة خطوات لهدفك</h3>
       <label for="aGoal">شو هدفك هالأسبوع؟</label>
       <textarea id="aGoal" placeholder="مثال: بدي أطلق منتج جديد وأزيد طلبات واتساب قبل نهاية الأسبوع">بدي أطلق منتج جديد وأزيد طلبات واتساب قبل نهاية الأسبوع</textarea>
       <label for="aChannel">قناتك الأقوى</label>
@@ -1207,7 +1487,7 @@ footer b{color:var(--gold-2)}
         <option>إنستغرام</option><option>تيك توك</option><option>واتساب</option><option>فيسبوك</option>
       </select>
       <button class="btn btn-primary gen-btn" id="assistantBtn">رتّب لي الخطة</button>
-      <p class="note">المساعد يقترح ويرتّب فقط؛ لا ينشر ولا يرسل أي شيء عنك.</p>
+      <p class="note">المساعد يقترح ويرتّب فقط؛ لا ينشر ولا يرسل أي شيء عنك بدون موافقتك.</p>
     </div>
     <div class="split-out">
       <div class="assistant-plan" id="assistantPlan">
@@ -1283,8 +1563,8 @@ footer b{color:var(--gold-2)}
     <p>نبني على مراحل واضحة، وكل مرحلة تُعلن فقط بعد تنفيذها واختبارها. هذا ما بين يديك اليوم، وهذا طريقنا التالي.</p>
   </div>
   <div class="roadmap">
-    <div class="card phase"><small>متاح الآن في هذه النسخة</small><h3>المحتوى والتصميم</h3><p>21 أداة محتوى باللهجات، ذاكرة علامة، فحص قبل النشر، تصاميم وقوائم أسعار PNG، كتالوج منتجات، أدوات بيع (واتساب وQR وحاسبة إعلانات وردود اعتراضات)، تقويم نشر، مناسبات موسمية، نسخ احتياطية ومساعد خطوات.</p></div>
-    <div class="card phase"><small>المرحلة التالية</small><h3>الحسابات والحفظ السحابي</h3><p>حساب لكل مستخدم ومساحة عمل لعلامته، بحيث تبقى مشاريعه ومنتجاته محفوظة على كل أجهزته.</p></div>
+    <div class="card phase"><small>متاح الآن</small><h3>المحتوى والحسابات</h3><p>21 أداة محتوى باللهجات، ذاكرة علامة، فحص قبل النشر، تصاميم وقوائم أسعار PNG، كتالوج منتجات، أدوات بيع، تقويم نشر، مناسبات موسمية، وحسابات موثّقة بالإيميل مع حفظ سحابي لشغلك على كل أجهزتك.</p></div>
+    <div class="card phase"><small>قيد التجهيز</small><h3>نماذج المساعد الشخصي</h3><p>ربط محادثة المساعد بنماذج ذكاء اصطناعي حقيقية عبر خادم رواج الآمن، وإيميل توثيق مصمّم بالكامل بهوية رواج الكحلية والذهبية داخل الرسالة نفسها.</p></div>
     <div class="card phase"><small>بعدها</small><h3>النشر والجدولة الرسمية</h3><p>ربط حسابات التواصل عبر القنوات الرسمية فقط، بعد موافقات المنصات، مع معاينة وموافقة قبل كل نشر.</p></div>
     <div class="card phase"><small>ثم</small><h3>التطبيق والفرق</h3><p>تطبيق أندرويد بنفس حسابك وبياناتك، ومساحات للوكالات والفرق بأدوار وصلاحيات وتقارير.</p></div>
   </div>
@@ -1300,7 +1580,7 @@ footer b{color:var(--gold-2)}
     <button id="billYearly" aria-pressed="false">سنوي — شهران مجاناً</button>
   </div>
   <div class="plans" id="plansGrid"></div>
-  <p class="note">اختيار خطة هنا يفعّلها تجريبياً داخل جلستك لتجربة الفرق. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p>
+  <p class="note">اختيار خطة هنا يفعّلها تجريبياً لتجربة الفرق، ويُحفظ اختيارك ورصيدك على حسابك إن سجّلت دخولك. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p>
 </section>
 
 <section class="wrap" id="steps">
@@ -1321,7 +1601,7 @@ footer b{color:var(--gold-2)}
     <div>
       <p><b>رواج</b> أداة عربية وُلدت من مشكلة يعرفها كل صاحب شغل: المنتج جاهز، والزبائن موجودون، بس المحتوى اليومي بياكل الوقت. كتابة منشور واحد ممكن تاخد ساعة تفكير، وبالآخر بيننشر متأخر أو ما بيننشر أصلاً.</p>
       <p>عشان هيك عملنا رواج: قوالب عربية مكتوبة بعناية وبلهجة قريبة من الناس، تتخصّص حسب مجالك ومنصّتك ونبرتك، وتعطيك محتوى جاهزاً للنشر بثوانٍ. مطعم، عيادة، بوتيك، متجر إلكتروني أو صانع محتوى — كل واحد إله قالبه وأسلوبه.</p>
-      <p>هدفنا بسيط: شغلك يروّج، ووقتك يضل لشغلك. رواج يُبنى على مراحل: محتوى وتصميم ومنتجات اليوم، ثم حسابات وحفظ سحابي ونشر رسمي وتطبيق أندرويد — ولا نعلن أي مرحلة قبل تنفيذها واختبارها.</p>
+      <p>هدفنا بسيط: شغلك يروّج، ووقتك يضل لشغلك. رواج يُبنى على مراحل: محتوى وتصميم ومنتجات وحسابات موثّقة بالإيميل مع حفظ سحابي اليوم، ومساعد شخصي بنماذج ذكاء اصطناعي قيد الربط، ثم نشر رسمي وتطبيق أندرويد — ولا نعلن أي مرحلة قبل تنفيذها واختبارها.</p>
     </div>
     <div class="card support">
       <h3>الدعم والمساعدة</h3>
@@ -1334,7 +1614,7 @@ footer b{color:var(--gold-2)}
       <a href="#sell">أدوات البيع <span>←</span></a>
       <a href="#calendar">تقويم المحتوى <span>←</span></a>
       <a href="#plans">خطط الاشتراك <span>←</span></a>
-      <p class="note">عند الإطلاق الرسمي سيتوفر دعم مباشر داخل حسابك، مع حفظ مشاريعك ومنشوراتك على حسابك الخاص.</p>
+      <p class="note">مشاريعك ومنشوراتك محفوظة على حسابك الموثّق وترجع من أي جهاز، والدعم المباشر داخل الحساب يأتي مع الإطلاق الرسمي.</p>
     </div>
   </div>
 </section>
@@ -1342,13 +1622,15 @@ footer b{color:var(--gold-2)}
 <section class="wrap" id="faq">
   <div class="sec-head"><h2>أسئلة شائعة</h2></div>
   <details><summary>شو هو رواج بالضبط؟</summary><p>أداة عربية تجهّز محتوى البيع لأصحاب المشاريع وصنّاع المحتوى: منشورات تسويقية، وصف منتجات، سكربتات ريلز، ردود واتساب، هاشتاغات، عناوين إعلانات، بايو حساب، أسماء مشاريع، بريد تسويقي، وصف فيديو، رسائل شكر وطلب تقييم، إعلانات وظائف، دعوات فعاليات، أسئلة ستوري، فحص قبل النشر، أدوات بيع (رابط واتساب وQR وحاسبة إعلانات وردود اعتراضات)، وتقويم محتوى أسبوعي وشهري — كلها بلهجة قريبة من زبائنك.</p></details>
-  <details><summary>شو هي أدوات البيع؟</summary><p>أربع أدوات تشتغل فوراً بدون رصيد توليدات: رابط طلب واتساب مع رمز QR للبايو والتغليف، حاسبة ربحية إعلانات تعرف منها أقصى كلفة للطلب قبل ما تصرف، ردود جاهزة على اعتراضات مثل «السعر غالي»، وفكرة محتوى جديدة كل يوم حسب مجالك. رقم واتسابك يبقى داخل جلستك ولا يُرسل لأي خادم.</p></details>
+  <details><summary>شو هي أدوات البيع؟</summary><p>أربع أدوات تشتغل فوراً بدون رصيد توليدات: رابط طلب واتساب مع رمز QR للبايو والتغليف، حاسبة ربحية إعلانات تعرف منها أقصى كلفة للطلب قبل ما تصرف، ردود جاهزة على اعتراضات مثل «السعر غالي»، وفكرة محتوى جديدة كل يوم حسب مجالك. رقم واتسابك كزائر يبقى داخل جلستك، وبحسابك الموثّق يُحفظ على حسابك فقط مع باقي شغلك.</p></details>
   <details><summary>هل الدفع شغال الآن؟</summary><p>لا بعد. هذه نسخة أولى لتجربة الأدوات والخطط، وتفعيل الخطة هنا تجريبي داخل جلستك. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p></details>
-  <details><summary>هل مشاريعي ومنشوراتي محفوظة؟</summary><p>في هذه النسخة تُحفظ مشاريعك ومنشوراتك داخل جلستك الحالية فقط. عند الإطلاق مع حسابات المستخدمين ستبقى محفوظة على حسابك وتفتحها من أي جهاز.</p></details>
+  <details><summary>هل مشاريعي ومنشوراتي محفوظة؟</summary><p>نعم، بحسابك الموثّق بالإيميل: ذاكرة علامتك ومشاريعك ومنشوراتك المحفوظة ومنتجاتك وتقويمك ورصيدك تُحفظ على حسابك تلقائياً، وترجع تلاقيها من أي جهاز تسجّل دخولك منه. وكزائر بدون حساب يبقى شغلك داخل جلستك الحالية فقط، وتقدر تنزّل نسخة احتياطية ملفاً من لوحتك.</p></details>
+  <details><summary>ليش لازم أوثّق إيميلي قبل ما أدخل؟</summary><p>لحماية حسابك وشغلك: بعد إنشاء الحساب يصلك رابط توثيق على إيميلك، وما بيدخل الحساب أبداً قبل ما تضغطه. هيك نتأكد إن الإيميل إلك فعلاً، وما حدا بيقدر ينتحل حسابك أو يستخدم إيميل غيره.</p></details>
+  <details><summary>شو هو المساعد الشخصي؟</summary><p>محادثة عربية داخل رواج تختار فيها النموذج (سريع، ذكي، أو كتابة تسويقية)، ويصلها سياق علامتك ومنتجاتك وتقويمك تلقائياً لتجاوبك على قدّ شغلك. ربط النماذج عبر خادم رواج الآمن قيد التجهيز، ولن يعمل المساعد فعلياً إلا بعد ربطها واختبارها — بدون أي ردود وهمية.</p></details>
   <details><summary>لأي مجالات ينفع رواج؟</summary><p>متاجر إلكترونية، مطاعم وكافيهات، عيادات ومراكز طبية، صالونات تجميل، ملابس وأزياء، عقارات، خدمات وتدريب، وصناعة محتوى — ولكل مجال قوالب وتقويم خاص فيه.</p></details>
   <details><summary>شو الفرق بين الخطط؟</summary><p>المجانية 5 توليدات للتجربة. الاحترافية Pro بـ9.99 دولار شهرياً تعطيك 300 توليدة وكل الأدوات وذاكرة علامة وتقويماً شهرياً. والأعمال Business بـ24.99 دولار تعطيك 1000 توليدة وحملات موسمية ومتابعات زبائن وكتالوجاً مع استيراد وتصدير CSV؛ أما العلامات المتعددة وأعضاء الفريق والتقارير فتأتي في مرحلة لاحقة وتُعلن عند تنفيذها. وحدود الحفظ: المجانية مشروع واحد و5 منشورات محفوظة و5 منتجات، وPro حتى 10 مشاريع و50 منشوراً محفوظاً و50 منتجاً، وBusiness حتى 50 مشروعاً و300 منشور محفوظ و500 منتج — وعند بلوغ الحد تبقى بياناتك كما هي وتتوقف الإضافة الجديدة حتى تحذف عنصراً أو ترقّي. جرّب تفعيل أي خطة تجريبياً من قسم الاشتراكات لتشوف الفرق بنفسك.</p></details>
   <details><summary>هل ينشر رواج على حساباتي تلقائياً؟</summary><p>ليس بعد. النشر والجدولة التلقائية تحتاج ربطاً رسمياً وموافقات من منصات التواصل، وسنفعّلها فقط عبر القنوات الرسمية مع معاينتك وموافقتك قبل كل نشر. اليوم تجهّز المحتوى والتصميم هنا وتنشر بنفسك.</p></details>
-  <details><summary>الخصوصية والشروط</summary><p>بيانات جلستك الحالية (علامتك ومنتجاتك ومنشوراتك) تبقى داخل متصفحك في هذه النسخة ولا تُرسل لأي خادم. عند إطلاق الحسابات سننشر سياسة خصوصية وشروط استخدام كاملة قبل أي اشتراك مدفوع، مع إمكانية تصدير بياناتك وحذف حسابك.</p></details>
+  <details><summary>الخصوصية والشروط</summary><p>كزائر تبقى بياناتك داخل جلستك. وبحسابك الموثّق تُحفظ بيانات شغلك (علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك ورصيدك) على حسابك في Firebase لتفتحها من أي جهاز، ولا يصلها إلا حسابك. قبل أي اشتراك مدفوع سننشر سياسة خصوصية وشروط استخدام كاملة، مع إمكانية تصدير بياناتك وحذف حسابك.</p></details>
 </section>
 
 <footer>
@@ -1360,6 +1642,88 @@ footer b{color:var(--gold-2)}
     </div>
   </div>
 </footer>
+
+
+<div class="auth-overlay" id="authOverlay" hidden>
+  <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button type="button" class="auth-close" id="authCloseBtn" aria-label="إغلاق">✕</button>
+
+    <div id="authMainView">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">ر</span>
+        <h3 id="authTitle">أهلاً بك في رواج</h3>
+        <p>حسابك يحفظ شغلك على كل أجهزتك، ويدخل فقط بعد توثيق إيميلك.</p>
+      </div>
+      <div class="seg auth-tabs" role="group" aria-label="تسجيل الدخول أو إنشاء حساب">
+        <button type="button" id="authTabLogin" aria-pressed="true">تسجيل الدخول</button>
+        <button type="button" id="authTabRegister" aria-pressed="false">حساب جديد</button>
+      </div>
+      <form id="authForm" novalidate>
+        <div id="authNameRow" hidden>
+          <label for="authName">اسمك أو اسم مشروعك</label>
+          <input type="text" id="authName" autocomplete="name" placeholder="مثال: متجر النور">
+        </div>
+        <label for="authEmail">البريد الإلكتروني</label>
+        <input type="email" id="authEmail" autocomplete="email" inputmode="email" dir="ltr" style="text-align:right" placeholder="name@example.com" required>
+        <label for="authPassword">كلمة المرور</label>
+        <div class="pass-wrap">
+          <input type="password" id="authPassword" autocomplete="current-password" dir="ltr" style="text-align:right" placeholder="••••••••" required>
+          <button type="button" class="pass-toggle" id="passToggleBtn">إظهار</button>
+        </div>
+        <p class="auth-msg" id="authMsg" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary gen-btn" id="authSubmitBtn">تسجيل الدخول</button>
+      </form>
+      <button type="button" class="auth-forgot" id="authForgotBtn">نسيت كلمة المرور؟</button>
+      <p class="auth-note">بعد إنشاء الحساب يصلك رابط توثيق على إيميلك، وما بيدخل الحساب قبل توثيقه — أمان شغلك أولاً.</p>
+    </div>
+
+    <div id="authVerifyView" hidden>
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">ر</span>
+        <h3>وثّق إيميلك لتفعيل حسابك</h3>
+        <p>أرسلنا رابط التوثيق إلى <b dir="ltr" id="verifyEmailTxt"></b><br>افتح إيميلك واضغط رابط التوثيق، وبعدها ارجع واضغط «وثّقت — ادخل حسابي». حسابك ما بيدخل قبل التوثيق.</p>
+      </div>
+      <div class="verify-mail" aria-label="معاينة تصميم إيميل التوثيق المعتمد">
+        <div class="vm-head">
+          <div class="vm-logo">رواج</div>
+          <div class="vm-sub">استوديو المحتوى للبائعين وصنّاع المحتوى</div>
+        </div>
+        <div class="vm-body">
+          <b>أهلاً بك في رواج</b>
+          <p>شكراً لانضمامك إلينا. لتفعيل حسابك وتأكيد بريدك الإلكتروني، اضغط على الزر التالي:</p>
+        </div>
+        <span class="vm-btn">توثيق الحساب</span>
+        <div class="vm-foot">
+          إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة ولن يتم تفعيل أي حساب.<br>
+          <b>رواج: محتوى يبيع، بلهجتك</b> — هذه رسالة تلقائية، لا ترد عليها
+        </div>
+      </div>
+      <p class="auth-note" id="verifyNote">المعاينة فوق هي تصميم إيميل رواج المعتمد الذي نجهّزه داخل الرسالة نفسها. مؤقتاً، لحين ربط خادم رواج، يصلك رابط التوثيق برسالة عربية من Firebase بدون التصميم الكامل — اضغط الرابط فيها ويرجع حسابك موثّقاً.</p>
+      <p class="auth-msg" id="verifyMsg" role="alert" hidden></p>
+      <div class="auth-actions">
+        <button type="button" class="btn btn-primary" id="verifyCheckBtn">وثّقت — ادخل حسابي</button>
+        <button type="button" class="small-btn" id="verifyResendBtn">إعادة إرسال رابط التوثيق</button>
+        <button type="button" class="small-btn" id="verifyLogoutBtn">تسجيل الخروج</button>
+      </div>
+      <p class="auth-note">ما وصلك الإيميل؟ شوف مجلد الرسائل غير المرغوبة (Spam)، وتأكد إن الإيميل مكتوب صح.</p>
+    </div>
+
+    <div id="authAccountView" hidden>
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">ر</span>
+        <h3>حسابك في رواج</h3>
+        <p>شغلك محفوظ على حسابك ويرجع من أي جهاز.</p>
+      </div>
+      <div class="acc-row"><span>البريد الإلكتروني<small>موثّق ✓</small></span><span class="acc-val" id="accEmailTxt"></span></div>
+      <div class="acc-row"><span>خطتك<small id="accCreditsTxt"></small></span><span id="accPlanTxt"></span></div>
+      <div class="acc-row"><span>الحفظ السحابي<small id="accSyncTxt">—</small></span><span>مفعّل</span></div>
+      <div class="auth-actions">
+        <button type="button" class="btn btn-primary" id="accCloseBtn">كمّل شغلك</button>
+        <button type="button" class="small-btn" id="accLogoutBtn">تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="limit-overlay" id="limitOverlay" hidden>
   <div class="limit-card" role="alertdialog" aria-modal="true" aria-labelledby="limitTitle" aria-describedby="limitText">
@@ -1374,9 +1738,9 @@ footer b{color:var(--gold-2)}
 </div>
 
 <div class="bottom-nav" role="navigation" aria-label="التنقل السريع">
-  <a href="#top" data-spy="top"><svg class="ic-svg" aria-hidden="true"><use href="#i-home"></use></svg>الرئيسية</a>
+  <a href="#dashboard" data-spy="top"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg>لوحتي</a>
+  <a href="#assistant" data-spy="assistant"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg>المساعد</a>
   <a href="#studio" data-spy="studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg>الاستوديو</a>
-  <a href="#design" data-spy="design"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg>التصميم</a>
   <a href="#sell" data-spy="sell"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg>البيع</a>
   <a href="#plans" data-spy="plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
 </div>
@@ -1451,7 +1815,7 @@ footer b{color:var(--gold-2)}
     setTimeout(function(){ $("toolSearch").focus(); }, 30);
   });
   var SECTION_ICONS = { dashboard:"gauge", brand:"gem", templates:"layout", studio:"pen",
-    check:"shield", design:"palette", products:"package", sell:"trending", assistant:"compass",
+    check:"shield", design:"palette", products:"package", sell:"trending", assistant:"sparkles",
     calendar:"calendar", occasions:"sparkles", examples:"message", roadmap:"route",
     plans:"crown", steps:"list", about:"info", faq:"help" };
   Object.keys(SECTION_ICONS).forEach(function(id){
@@ -2161,8 +2525,8 @@ footer b{color:var(--gold-2)}
   /* ---------- plans ---------- */
   var PLANS = [
     {id:"free", name:"المجانية", desc:"للتجربة والبداية", monthly:0, yearly:0,
-     features:["5 توليدات للتجربة","مشروع محفوظ واحد و5 منشورات محفوظة و5 منتجات","الأدوات والقوالب الأساسية","استوديو تصميم بمقاسات النشر","تقويم محتوى أسبوعي"],
-     off:["رصيد شهري كبير","حفظ سحابي على حسابك"]},
+     features:["5 توليدات للتجربة","مشروع محفوظ واحد و5 منشورات محفوظة و5 منتجات","الأدوات والقوالب الأساسية","استوديو تصميم بمقاسات النشر","تقويم محتوى أسبوعي","حساب موثّق بالإيميل وحفظ سحابي لشغلك"],
+     off:["رصيد شهري كبير"]},
     {id:"pro", name:"الاحترافية Pro", desc:"للبائعين وصنّاع المحتوى", monthly:9.99, yearly:99.9, pop:true,
      features:["300 توليدة شهرياً","حتى 10 مشاريع و50 منشوراً محفوظاً و50 منتجاً","كل أدوات المحتوى واللهجات","ذاكرة علامة واحدة","تصاميم وكتالوج منتجات","تقويم شهري وحالات نشر","تصدير المحتوى والمنتجات"],
      off:[]},
@@ -2994,6 +3358,621 @@ footer b{color:var(--gold-2)}
     toast("نزّلنا قائمة أسعارك صورة PNG — شاركها أو اطبعها ✓");
   });
 
+
+  /* ============================================================
+     رواج — الحسابات (Firebase) + الحفظ السحابي + المساعد الشخصي
+     إعدادات Firebase التالية إعدادات عميل عامة وليست أسراراً.
+     مفاتيح الذكاء الاصطناعي والبريد لا توضع هنا أبداً؛ مكانها
+     خادم رواج فقط، ويُربط من الثابت التالي عند نشره.
+     ============================================================ */
+  var RAWAJ_API_BASE = ""; /* مثال عند نشر الخادم: "https://rawaj-api.example.workers.dev" */
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCaN3XED6NFUjGJcbn0jdJ4omQaTZMqTOg",
+    authDomain: "rawaj-470cf.firebaseapp.com",
+    projectId: "rawaj-470cf",
+    storageBucket: "rawaj-470cf.firebasestorage.app",
+    messagingSenderId: "820404991011",
+    appId: "1:820404991011:web:40abb6a90b3e48b5d32d96"
+  };
+  var authUser = null; /* {uid,email,idToken,refreshToken,expiresAt,verified} — بالذاكرة فقط */
+  var authMode = "login";
+  var lastSavedJson = "";
+  var cloudSaving = false;
+  var resendCooldown = 0, resendTimer = null;
+
+  function authErrText(code){
+    var map = {
+      "EMAIL_EXISTS":"هذا الإيميل مسجّل عندنا من قبل — سجّل دخولك بدل إنشاء حساب جديد.",
+      "INVALID_EMAIL":"الإيميل مكتوب بشكل غير صحيح — راجعه وجرّب مرة ثانية.",
+      "WEAK_PASSWORD":"كلمة المرور ضعيفة — اختر 6 أحرف على الأقل، ويفضّل أطول مع أرقام.",
+      "INVALID_LOGIN_CREDENTIALS":"الإيميل أو كلمة المرور غير صحيحة — راجعهما وجرّب مرة ثانية.",
+      "EMAIL_NOT_FOUND":"ما في حساب بهذا الإيميل — أنشئ حساباً جديداً أو راجع الإيميل.",
+      "INVALID_PASSWORD":"كلمة المرور غير صحيحة — جرّب مرة ثانية أو استخدم «نسيت كلمة المرور».",
+      "USER_DISABLED":"هذا الحساب موقوف حالياً — تواصل مع دعم رواج.",
+      "TOO_MANY_ATTEMPTS_TRY_LATER":"محاولات كثيرة بوقت قصير — انتظر قليلاً ثم جرّب مرة ثانية.",
+      "OPERATION_NOT_ALLOWED":"تسجيل الدخول بالإيميل غير مفعّل حالياً — جرّب بعد قليل.",
+      "MISSING_PASSWORD":"اكتب كلمة المرور أولاً.",
+      "MISSING_EMAIL":"اكتب بريدك الإلكتروني أولاً."
+    };
+    return map[code] || "صار خطأ غير متوقع — تأكد من اتصالك بالإنترنت وجرّب مرة ثانية.";
+  }
+  function identityCall(action, body){
+    return fetch("https://identitytoolkit.googleapis.com/v1/accounts:" + action +
+        "?key=" + FIREBASE_CONFIG.apiKey, {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "X-Firebase-Locale":"ar"},
+      body:JSON.stringify(body)
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if (!res.ok){
+          var code = (data && data.error && data.error.message) || "";
+          code = String(code).split(" ")[0];
+          var err = new Error(authErrText(code)); err.code = code; throw err;
+        }
+        return data;
+      });
+    }, function(){ throw new Error("ما قدرنا نوصل لخادم الحسابات — تأكد من اتصالك بالإنترنت وجرّب مرة ثانية."); });
+  }
+  function refreshIdToken(){
+    if (!authUser || !authUser.refreshToken) return Promise.reject(new Error("no session"));
+    return fetch("https://securetoken.googleapis.com/v1/token?key=" + FIREBASE_CONFIG.apiKey, {
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(authUser.refreshToken)
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if (!res.ok || !data.id_token) throw new Error("session expired");
+        authUser.idToken = data.id_token;
+        authUser.refreshToken = data.refresh_token || authUser.refreshToken;
+        authUser.expiresAt = Date.now() + (parseInt(data.expires_in, 10) || 3600) * 1000;
+        return authUser.idToken;
+      });
+    });
+  }
+  function ensureToken(){
+    if (!authUser) return Promise.reject(new Error("no session"));
+    if (authUser.expiresAt - Date.now() > 60000) return Promise.resolve(authUser.idToken);
+    return refreshIdToken();
+  }
+  function lookupUser(){
+    return ensureToken().then(function(token){
+      return identityCall("lookup", {idToken:token});
+    }).then(function(data){
+      var u = (data.users && data.users[0]) || {};
+      authUser.verified = !!u.emailVerified;
+      if (u.email) authUser.email = u.email;
+      return authUser;
+    });
+  }
+
+  /* ---------- واجهة الحساب ---------- */
+  function setAuthMsg(id, text, ok){
+    var el = $(id);
+    if (!text){ el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false; el.textContent = text;
+    el.className = "auth-msg " + (ok ? "ok" : "err");
+  }
+  function showAuthView(view){
+    $("authMainView").hidden = view !== "main";
+    $("authVerifyView").hidden = view !== "verify";
+    $("authAccountView").hidden = view !== "account";
+    $("authOverlay").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeAuth(){
+    $("authOverlay").hidden = true;
+    document.body.style.overflow = "";
+  }
+  function setAuthMode(mode){
+    authMode = mode;
+    $("authTabLogin").setAttribute("aria-pressed", mode === "login" ? "true" : "false");
+    $("authTabRegister").setAttribute("aria-pressed", mode === "register" ? "true" : "false");
+    $("authNameRow").hidden = mode !== "register";
+    $("authSubmitBtn").textContent = mode === "register" ? "إنشاء الحساب وإرسال التوثيق" : "تسجيل الدخول";
+    $("authPassword").setAttribute("autocomplete", mode === "register" ? "new-password" : "current-password");
+    setAuthMsg("authMsg", "");
+  }
+  function updateAccountUI(){
+    var btnTxt = $("accountBtnTxt");
+    if (authUser && authUser.verified){
+      btnTxt.textContent = "حسابي";
+      $("accEmailTxt").textContent = authUser.email;
+      $("accPlanTxt").textContent = state.planName;
+      $("accCreditsTxt").textContent = "رصيدك " + state.credits + " من " + state.creditLimit + " توليدة";
+    } else {
+      btnTxt.textContent = "تسجيل الدخول";
+    }
+    updateSyncStatus();
+    updateChatContext();
+  }
+  function updateSyncStatus(kind, text){
+    var box = $("syncStatus"), txt = $("syncStatusTxt");
+    if (!box) return;
+    box.className = "sync-status" + (kind ? " " + kind : "");
+    if (text){ txt.textContent = text; return; }
+    if (authUser && authUser.verified)
+      txt.textContent = "حسابك موثّق وشغلك يُحفظ عليه تلقائياً — " + authUser.email;
+    else
+      txt.textContent = "أنت تتصفح كزائر — سجّل دخولك ليُحفظ شغلك على حسابك";
+    var acc = $("accSyncTxt");
+    if (acc && authUser && authUser.verified) acc.textContent = txt.textContent;
+  }
+  function openAccount(mode){
+    if (authUser && authUser.verified){ updateAccountUI(); showAuthView("account"); return; }
+    if (authUser && !authUser.verified){ showVerify(); return; }
+    setAuthMode(mode || "login");
+    showAuthView("main");
+    setTimeout(function(){ $("authEmail").focus(); }, 60);
+  }
+  $("accountBtn").addEventListener("click", function(){ openAccount("login"); });
+  var heroBtn = $("heroAccountBtn");
+  if (heroBtn) heroBtn.addEventListener("click", function(){ openAccount("register"); });
+  $("authTabLogin").addEventListener("click", function(){ setAuthMode("login"); });
+  $("authTabRegister").addEventListener("click", function(){ setAuthMode("register"); });
+  $("authCloseBtn").addEventListener("click", function(){
+    if (authUser && !authUser.verified){
+      toast("حسابك لسا ما توثّق — وثّق إيميلك أولاً أو سجّل خروجك");
+      return;
+    }
+    closeAuth();
+  });
+  $("authOverlay").addEventListener("click", function(ev){
+    if (ev.target === $("authOverlay") && !(authUser && !authUser.verified)) closeAuth();
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape" && !$("authOverlay").hidden && !(authUser && !authUser.verified)) closeAuth();
+  });
+  $("passToggleBtn").addEventListener("click", function(){
+    var inp = $("authPassword");
+    var show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    this.textContent = show ? "إخفاء" : "إظهار";
+    inp.focus();
+  });
+
+  function setSession(data, email){
+    authUser = {
+      uid:data.localId, email:data.email || email,
+      idToken:data.idToken, refreshToken:data.refreshToken,
+      expiresAt:Date.now() + (parseInt(data.expiresIn, 10) || 3600) * 1000,
+      verified:false
+    };
+  }
+  function sendVerification(){
+    /* الإيميل المصمّم بهوية رواج يرسله خادم رواج عند ربطه؛
+       قبل ذلك نستخدم إرسال Firebase بالعربية كحل مؤقت. */
+    if (RAWAJ_API_BASE){
+      return ensureToken().then(function(token){
+        return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/send-verification", {
+          method:"POST",
+          headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+          body:JSON.stringify({email:authUser.email})
+        });
+      }).then(function(res){
+        if (!res.ok) throw new Error("api");
+        return "designed";
+      }).catch(function(){
+        return identityCall("sendOobCode", {requestType:"VERIFY_EMAIL", idToken:authUser.idToken})
+          .then(function(){ return "firebase"; });
+      });
+    }
+    return identityCall("sendOobCode", {requestType:"VERIFY_EMAIL", idToken:authUser.idToken})
+      .then(function(){ return "firebase"; });
+  }
+  function showVerify(sentVia){
+    $("verifyEmailTxt").textContent = authUser ? authUser.email : "";
+    $("verifyNote").textContent = sentVia === "designed"
+      ? "الإيميل اللي وصلك هو تصميم رواج المعتمد فوق، وزر «توثيق الحساب» فيه يفعّل حسابك مباشرة."
+      : "التصميم فوق هو تصميم إيميل رواج المعتمد. مؤقتاً، لحين ربط خادم رواج، يصلك رابط التوثيق برسالة عربية من Firebase — اضغط الرابط فيها ويرجع حسابك موثّقاً.";
+    setAuthMsg("verifyMsg", "");
+    showAuthView("verify");
+  }
+  function startResendCooldown(){
+    resendCooldown = 60;
+    var btn = $("verifyResendBtn");
+    clearInterval(resendTimer);
+    function tick(){
+      if (resendCooldown > 0){
+        btn.disabled = true;
+        btn.textContent = "إعادة الإرسال بعد " + resendCooldown + " ثانية";
+        resendCooldown--;
+      } else {
+        btn.disabled = false;
+        btn.textContent = "إعادة إرسال رابط التوثيق";
+        clearInterval(resendTimer);
+      }
+    }
+    tick();
+    resendTimer = setInterval(tick, 1000);
+  }
+  function enterAccount(welcome){
+    closeAuth();
+    updateAccountUI();
+    loadCloud().then(function(){
+      updateAccountUI();
+      if (welcome) toast(welcome);
+    });
+  }
+  function logout(){
+    authUser = null;
+    lastSavedJson = "";
+    clearInterval(resendTimer);
+    closeAuth();
+    updateAccountUI();
+    toast("سجّلت خروجك — شغلك المحفوظ باقٍ على حسابك لما ترجع");
+  }
+
+  $("authForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var email = $("authEmail").value.trim();
+    var password = $("authPassword").value;
+    var name = $("authName").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      setAuthMsg("authMsg", "اكتب بريداً إلكترونياً صحيحاً — مثال: name@example.com"); return;
+    }
+    if (password.length < 6){
+      setAuthMsg("authMsg", "كلمة المرور لازم تكون 6 أحرف على الأقل."); return;
+    }
+    var btn = $("authSubmitBtn");
+    btn.disabled = true;
+    var busyTxt = btn.textContent;
+    btn.textContent = authMode === "register" ? "جارٍ إنشاء حسابك…" : "جارٍ تسجيل الدخول…";
+    setAuthMsg("authMsg", "");
+    function done(){ btn.disabled = false; btn.textContent = busyTxt; }
+    if (authMode === "register"){
+      identityCall("signUp", {email:email, password:password, returnSecureToken:true})
+        .then(function(data){
+          setSession(data, email);
+          var chain = Promise.resolve();
+          if (name){
+            chain = identityCall("update", {idToken:authUser.idToken, displayName:name, returnSecureToken:false})
+              .catch(function(){});
+          }
+          return chain.then(function(){ return sendVerification(); });
+        })
+        .then(function(via){
+          done();
+          showVerify(via);
+          startResendCooldown();
+          toast("انعمل حسابك — وثّق إيميلك من الرسالة اللي وصلتك");
+        })
+        .catch(function(err){ done(); setAuthMsg("authMsg", err.message); });
+    } else {
+      identityCall("signInWithPassword", {email:email, password:password, returnSecureToken:true})
+        .then(function(data){
+          setSession(data, email);
+          return lookupUser();
+        })
+        .then(function(){
+          done();
+          if (!authUser.verified){
+            showVerify();
+            setAuthMsg("verifyMsg", "إيميلك لسا ما توثّق، وحسابك ما بيدخل قبل التوثيق. اضغط رابط التوثيق بإيميلك، أو أعد إرساله من هنا.");
+            return;
+          }
+          enterAccount("أهلاً بعودتك — رجع شغلك من حسابك ✓");
+        })
+        .catch(function(err){ done(); authUser = null; setAuthMsg("authMsg", err.message); });
+    }
+  });
+  $("authForgotBtn").addEventListener("click", function(){
+    var email = $("authEmail").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      setAuthMsg("authMsg", "اكتب إيميلك فوق أولاً، وبعدها اضغط «نسيت كلمة المرور».");
+      $("authEmail").focus(); return;
+    }
+    identityCall("sendOobCode", {requestType:"PASSWORD_RESET", email:email})
+      .then(function(){
+        setAuthMsg("authMsg", "أرسلنا رابط إعادة تعيين كلمة المرور إلى " + email + " — افتح إيميلك وكمّل من هناك.", true);
+      })
+      .catch(function(err){ setAuthMsg("authMsg", err.message); });
+  });
+  $("verifyResendBtn").addEventListener("click", function(){
+    if (!authUser || resendCooldown > 0) return;
+    var btn = this; btn.disabled = true;
+    ensureToken().then(sendVerification).then(function(via){
+      showVerify(via);
+      setAuthMsg("verifyMsg", "أعدنا إرسال رابط التوثيق إلى " + authUser.email + " — شوف إيميلك ومجلد الرسائل غير المرغوبة.", true);
+      startResendCooldown();
+    }).catch(function(err){
+      btn.disabled = false;
+      setAuthMsg("verifyMsg", err.message || "تعذّرت إعادة الإرسال — جرّب بعد قليل.");
+    });
+  });
+  $("verifyCheckBtn").addEventListener("click", function(){
+    if (!authUser) return;
+    var btn = this; btn.disabled = true; btn.textContent = "جارٍ فحص التوثيق…";
+    refreshIdToken().catch(function(){}).then(lookupUser).then(function(){
+      btn.disabled = false; btn.textContent = "وثّقت — ادخل حسابي";
+      if (authUser.verified){
+        enterAccount("توثّق حسابك — أهلاً بك في رواج ✓");
+      } else {
+        setAuthMsg("verifyMsg", "لسا ما ظهر التوثيق عندنا. تأكد إنك ضغطت رابط التوثيق بنفس الإيميل، وانتظر ثواني وجرّب مرة ثانية.");
+      }
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "وثّقت — ادخل حسابي";
+      setAuthMsg("verifyMsg", "تعذّر فحص التوثيق — تأكد من اتصالك وجرّب مرة ثانية.");
+    });
+  });
+  $("verifyLogoutBtn").addEventListener("click", logout);
+  $("accLogoutBtn").addEventListener("click", logout);
+  $("accCloseBtn").addEventListener("click", closeAuth);
+
+  /* ---------- الحفظ السحابي في Firestore: users/{uid} ---------- */
+  function cloudDocUrl(){
+    return "https://firestore.googleapis.com/v1/projects/" + FIREBASE_CONFIG.projectId +
+      "/databases/(default)/documents/users/" + encodeURIComponent(authUser.uid);
+  }
+  function serializeWork(){
+    return {
+      app:"rawaj", version:2,
+      brand:{ name:$("bName").value, audience:$("bAudience").value, edge:$("bEdge").value,
+              dialect:$("bDialect").value, avoid:$("bAvoid").value },
+      brandApplied:state.brandApplied,
+      studio:formData(),
+      sell:{ waPhone:$("waPhone").value, waMsg:$("waMsg").value },
+      projects:state.projects, saved:state.saved, products:state.products,
+      history:state.history,
+      calendar:{ field:$("calField").value, days:state.calDays, items:state.calItems },
+      plan:state.plan, planName:state.planName,
+      credits:state.credits, creditLimit:state.creditLimit,
+      made:state.made, designs:state.designs
+    };
+  }
+  function applyWork(data){
+    if (!data || data.app !== "rawaj") return false;
+    if (data.brand){
+      $("bName").value = data.brand.name || "";
+      $("bAudience").value = data.brand.audience || "";
+      $("bEdge").value = data.brand.edge || "";
+      if (data.brand.dialect) $("bDialect").value = data.brand.dialect;
+      $("bAvoid").value = data.brand.avoid || "";
+    }
+    state.brandApplied = !!data.brandApplied;
+    applyBrand(false);
+    if (data.studio) loadForm(data.studio);
+    if (data.sell){
+      $("waPhone").value = data.sell.waPhone || "";
+      if (data.sell.waMsg) $("waMsg").value = data.sell.waMsg;
+      updateWa();
+    }
+    state.projects = Array.isArray(data.projects) ? data.projects : [];
+    state.saved = Array.isArray(data.saved) ? data.saved : [];
+    state.products = Array.isArray(data.products) ? data.products : [];
+    state.history = Array.isArray(data.history) ? data.history : [];
+    if (data.calendar){
+      if (data.calendar.field) $("calField").value = data.calendar.field;
+      state.calDays = data.calendar.days === 30 ? 30 : 7;
+      $("calWeek").setAttribute("aria-pressed", state.calDays === 7 ? "true" : "false");
+      $("calMonth").setAttribute("aria-pressed", state.calDays === 30 ? "true" : "false");
+      state.calItems = Array.isArray(data.calendar.items) ? data.calendar.items : [];
+      renderCalendar();
+    }
+    if (data.plan && PLAN_CREDITS[data.plan]){
+      state.plan = data.plan;
+      state.planName = data.planName || state.planName;
+      state.creditLimit = data.creditLimit || PLAN_CREDITS[data.plan];
+      state.credits = typeof data.credits === "number" ? data.credits : state.creditLimit;
+      $("planBadge").textContent = "الخطة: " + state.planName;
+    }
+    state.made = data.made || 0;
+    state.designs = data.designs || 0;
+    renderProjects(); renderSaved(); renderProducts(); renderHistory(); renderPlans(); refreshDash();
+    return true;
+  }
+  function saveCloud(){
+    if (!authUser || !authUser.verified || cloudSaving) return Promise.resolve(false);
+    var json = JSON.stringify(serializeWork());
+    if (json === lastSavedJson) return Promise.resolve(true);
+    cloudSaving = true;
+    updateSyncStatus("", "جارٍ حفظ شغلك على حسابك…");
+    return ensureToken().then(function(token){
+      return fetch(cloudDocUrl() + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt", {
+        method:"PATCH",
+        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+        body:JSON.stringify({fields:{
+          data:{stringValue:json},
+          email:{stringValue:authUser.email},
+          updatedAt:{timestampValue:new Date().toISOString()}
+        }})
+      });
+    }).then(function(res){
+      cloudSaving = false;
+      if (!res.ok) throw new Error("firestore " + res.status);
+      lastSavedJson = json;
+      var now = new Date();
+      var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
+      updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + authUser.email);
+      return true;
+    }).catch(function(){
+      cloudSaving = false;
+      updateSyncStatus("err", "تعذّر الحفظ السحابي حالياً — شغلك باقٍ هنا وبنعيد المحاولة تلقائياً");
+      return false;
+    });
+  }
+  function loadCloud(){
+    if (!authUser || !authUser.verified) return Promise.resolve(false);
+    updateSyncStatus("", "جارٍ جلب شغلك من حسابك…");
+    return ensureToken().then(function(token){
+      return fetch(cloudDocUrl(), {headers:{"Authorization":"Bearer " + token}});
+    }).then(function(res){
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error("firestore " + res.status);
+      return res.json();
+    }).then(function(doc){
+      var raw = doc && doc.fields && doc.fields.data && doc.fields.data.stringValue;
+      if (raw){
+        var data = JSON.parse(raw);
+        if (applyWork(data)){
+          lastSavedJson = JSON.stringify(serializeWork());
+          updateSyncStatus("on", "رجع شغلك من حسابك ✓ — " + authUser.email);
+          updateChatContext();
+          return true;
+        }
+      }
+      /* أول دخول: نرفع شغل الجلسة الحالي لحسابك حتى ما يضيع */
+      lastSavedJson = "";
+      return saveCloud();
+    }).catch(function(){
+      updateSyncStatus("err", "تعذّر جلب شغلك من حسابك حالياً — شغلك الحالي باقٍ هنا، جرّب تحديث الصفحة");
+      return false;
+    });
+  }
+  setInterval(function(){
+    if (authUser && authUser.verified) saveCloud();
+    updateChatContext();
+  }, 3000);
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "hidden" && authUser && authUser.verified) saveCloud();
+  });
+
+  /* ============================================================
+     المساعد الشخصي — محادثة بنماذج عبر خادم رواج فقط
+     ============================================================ */
+  var chatModel = "smart";
+  var chatHistory = [];
+  var chatBusy = false;
+  var MODEL_NAMES = {fast:"النموذج السريع", smart:"النموذج الذكي", marketing:"نموذج الكتابة التسويقية"};
+
+  function chatContextData(){
+    return {
+      brand: state.brandApplied ? state.brand : {
+        name:$("bName").value.trim(), audience:$("bAudience").value.trim(),
+        edge:$("bEdge").value.trim(), dialect:$("bDialect").value, avoid:$("bAvoid").value.trim()
+      },
+      products: state.products,
+      calendar: state.calItems,
+      plan: state.plan
+    };
+  }
+  function updateChatContext(){
+    var box = $("chatContext");
+    if (!box) return;
+    var ctx = chatContextData();
+    var brandName = (ctx.brand && ctx.brand.name) || "علامتك";
+    var ready = state.calItems.filter(function(it){
+      return it.status === "جاهز" || it.status === "مجدول يدوياً" || it.status === "تم نشره";
+    }).length;
+    var html =
+      '<span class="ctx-chip">' + svgIcon("gem") + 'العلامة: <b></b></span>' +
+      '<span class="ctx-chip">' + svgIcon("package") + 'المنتجات: <b>' + state.products.length + '</b></span>' +
+      '<span class="ctx-chip">' + svgIcon("calendar") + 'التقويم: <b>' + ready + ' من ' + state.calItems.length + ' جاهز</b></span>' +
+      '<span class="ctx-chip">' + svgIcon("crown") + 'الخطة: <b></b></span>';
+    if (box.dataset.rendered !== html + brandName + state.planName){
+      box.innerHTML = html;
+      box.querySelectorAll("b")[0].textContent = brandName;
+      box.querySelectorAll("b")[3].textContent = state.planName;
+      box.dataset.rendered = html + brandName + state.planName;
+    }
+  }
+  function addChatMsg(role, text, actions){
+    var box = $("chatMsgs");
+    var div = document.createElement("div");
+    div.className = "msg " + (role === "user" ? "user" : "ai");
+    var who = document.createElement("span");
+    who.className = "msg-who";
+    who.textContent = role === "user" ? "أنت" : "مساعد رواج • " + MODEL_NAMES[chatModel];
+    div.appendChild(who);
+    div.appendChild(document.createTextNode(text));
+    if (actions && actions.length){
+      var row = document.createElement("span");
+      row.style.display = "block";
+      actions.forEach(function(a){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "small-btn msg-act"; b.textContent = a.label;
+        b.addEventListener("click", a.fn);
+        row.appendChild(b);
+      });
+      div.appendChild(row);
+    }
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".model-btn"), function(btn){
+    btn.addEventListener("click", function(){
+      chatModel = btn.dataset.model;
+      Array.prototype.forEach.call(document.querySelectorAll(".model-btn"), function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      toast("اخترت " + MODEL_NAMES[chatModel]);
+    });
+  });
+  function sendChat(text){
+    text = String(text || "").trim();
+    if (!text || chatBusy) return;
+    addChatMsg("user", text);
+    chatHistory.push({role:"user", content:text});
+    if (!RAWAJ_API_BASE){
+      addChatMsg("ai",
+        "ربط نماذج الذكاء الاصطناعي قيد التجهيز على خادم رواج الآمن، ولسا ما فعّلناها — ما رح أعطيك رداً وهمياً. " +
+        "رسالتك وسياق علامتك ومنتجاتك وتقويمك جاهزين، وأول ما يُربط " + MODEL_NAMES[chatModel] +
+        " بيجاوبك هنا مباشرة. لحد وقتها، استوديو المحتوى وخطة الخطوات تحت بيجهّزولك شغلك فوراً.",
+        [
+          {label:"افتح استوديو المحتوى", fn:function(){ document.getElementById("studio").scrollIntoView({behavior:"smooth"}); }},
+          {label:"رتّب خطة خطوات", fn:function(){ $("aGoal").focus(); $("aGoal").scrollIntoView({behavior:"smooth", block:"center"}); }}
+        ]);
+      return;
+    }
+    if (!authUser || !authUser.verified){
+      addChatMsg("ai",
+        "المساعد الشخصي يشتغل على حسابك الموثّق حتى يعرف علامتك ومنتجاتك ويحفظ محادثتك بأمان. سجّل دخولك أو أنشئ حسابك ووثّق إيميلك، وبعدها اسألني مباشرة.",
+        [{label:"تسجيل الدخول", fn:function(){ openAccount("login"); }}]);
+      return;
+    }
+    chatBusy = true;
+    $("chatSendBtn").disabled = true;
+    var typing = addChatMsg("ai", "");
+    typing.innerHTML = '<span class="msg-who">مساعد رواج • ' + MODEL_NAMES[chatModel] + '</span>' +
+      '<span class="typing" aria-label="المساعد يكتب"><i></i><i></i><i></i></span>';
+    ensureToken().then(function(token){
+      return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/ai/chat", {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+        body:JSON.stringify({model:chatModel, messages:chatHistory, context:chatContextData()})
+      });
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if (!res.ok) throw new Error(data.error || ("http " + res.status));
+        return data;
+      });
+    }).then(function(data){
+      var reply = data.reply || data.message || data.text ||
+        (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      if (!reply) throw new Error("empty");
+      typing.remove();
+      addChatMsg("ai", reply);
+      chatHistory.push({role:"assistant", content:reply});
+    }).catch(function(){
+      typing.remove();
+      addChatMsg("ai",
+        "تعذّر الوصول لنموذج الذكاء الاصطناعي حالياً — رسالتك محفوظة هنا، جرّب مرة ثانية بعد قليل. " +
+        "وإذا استمرت المشكلة، استوديو المحتوى بيجهّزلك بديلاً فوراً.",
+        [{label:"افتح استوديو المحتوى", fn:function(){ document.getElementById("studio").scrollIntoView({behavior:"smooth"}); }}]);
+    }).then(function(){
+      chatBusy = false;
+      $("chatSendBtn").disabled = false;
+    });
+  }
+  $("chatForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var inp = $("chatInput");
+    var text = inp.value;
+    inp.value = "";
+    sendChat(text);
+  });
+  $("chatInput").addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && !ev.shiftKey){
+      ev.preventDefault();
+      $("chatForm").dispatchEvent(new Event("submit", {cancelable:true}));
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".quick-btn"), function(btn){
+    btn.addEventListener("click", function(){ sendChat(btn.dataset.prompt); });
+  });
+  updateChatContext();
+  updateAccountUI();
+
 })();
 </script>
 <script>
@@ -3003,9 +3982,9 @@ footer b{color:var(--gold-2)}
   function setActive(id){
     Object.keys(links).forEach(function(k){links[k].classList.toggle("active",k===id);});
   }
-  setActive("top");
+  setActive("dashboard");
   if(!("IntersectionObserver" in window))return;
-  var order=["top","studio","design","sell","plans"],visible={};
+  var order=["dashboard","assistant","studio","sell","plans"],visible={};
   var io=new IntersectionObserver(function(entries){
     entries.forEach(function(e){visible[e.target.id]=e.isIntersecting;});
     for(var i=order.length-1;i>=0;i--){if(visible[order[i]]){setActive(order[i]);break;}}
