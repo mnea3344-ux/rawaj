@@ -4,7 +4,9 @@
 يقرأ المهمة من .ai-team/TASK.md، أو من Issue/PR إذا توفرت بيانات الحدث
 (متغيرات البيئة التي يمررها سير العمل). يدير بحد أقصى 3 جولات نقاش بين:
 Claude (مراجع معماري)، ChatGPT (مبرمج أساسي)،
-DeepSeek (مصلّح أخطاء ومختبِر)، Gemini (مراجع سياق المشروع الكامل).
+DeepSeek (مصلّح أخطاء ومختبِر)، Gemini (مراجع سياق المشروع الكامل)،
+Llama (مراجع تجربة المستخدم والمحتوى العربي)،
+Qwen (مهندس برمجة ثانٍ)، Grok (ناقد صريح وكاشف افتراضات).
 يكتب النقاش في .ai-team/DISCUSSION.md، وينشر ملخصاً كتعليق على
 الـ Issue/PR عبر GITHUB_TOKEN إن توفر.
 
@@ -15,6 +17,8 @@ DeepSeek (مصلّح أخطاء ومختبِر)، Gemini (مراجع سياق ا
   ISSUE_NUMBER        (رقم الـ Issue/PR، يوفره سير العمل)
   ISSUE_TITLE / ISSUE_BODY (اختياري، نص المهمة من الـ Issue)
   AI_TEAM_ROUNDS      (عدد الجولات، افتراضي 3، حد أقصى 3)
+  AI_TEAM_MODEL_<NAME> (اختياري، تجاوز نموذج أي عضو؛ مثال AI_TEAM_MODEL_LLAMA)
+  AI_TEAM_FALLBACK_MODEL (اختياري، افتراضي openrouter/free عند تعذر النموذج الأساسي)
 """
 
 import json
@@ -31,33 +35,61 @@ ROOT = Path(__file__).resolve().parent.parent
 TASK_FILE = ROOT / ".ai-team" / "TASK.md"
 DISCUSSION_FILE = ROOT / ".ai-team" / "DISCUSSION.md"
 
-# أسماء النماذج على OpenRouter؛ يمكن تجاوزها بمتغيرات بيئة عند الحاجة.
+# أسماء النماذج على OpenRouter؛ الافتراضي نسخ مجانية (:free) لأن الحساب
+# بلا رصيد، ويمكن تجاوز أي نموذج بمتغير بيئة AI_TEAM_MODEL_<NAME>
+# (مثال: AI_TEAM_MODEL_CLAUDE=anthropic/claude-sonnet-4.5 بعد شراء رصيد).
+# ملاحظة: توفر النسخ المجانية لكل علامة يتغير على OpenRouter؛ عند تعذر
+# النموذج الأساسي يجرّب السكربت نموذجاً احتياطياً مجانياً (انظر ask_model).
 TEAM = [
     {
         "name": "Claude",
         "role": "مراجع معماري",
-        "model": os.environ.get("AI_TEAM_MODEL_CLAUDE", "anthropic/claude-sonnet-4.5"),
+        "model": os.environ.get("AI_TEAM_MODEL_CLAUDE", "anthropic/claude-sonnet-4.5:free"),
         "focus": "البنية والتصميم والمخاطر المعمارية والبدائل الأفضل.",
     },
     {
         "name": "ChatGPT",
         "role": "مبرمج أساسي",
-        "model": os.environ.get("AI_TEAM_MODEL_CHATGPT", "openai/gpt-5"),
+        "model": os.environ.get("AI_TEAM_MODEL_CHATGPT", "openai/gpt-5:free"),
         "focus": "خطة تنفيذ عملية خطوة بخطوة والكود المقترح.",
     },
     {
         "name": "DeepSeek",
         "role": "مصلّح أخطاء ومختبِر",
-        "model": os.environ.get("AI_TEAM_MODEL_DEEPSEEK", "deepseek/deepseek-chat-v3.1"),
+        "model": os.environ.get("AI_TEAM_MODEL_DEEPSEEK", "deepseek/deepseek-chat-v3.1:free"),
         "focus": "الحالات الحدّية والأخطاء المحتملة وخطة الاختبار.",
     },
     {
         "name": "Gemini",
         "role": "مراجع سياق المشروع الكامل",
-        "model": os.environ.get("AI_TEAM_MODEL_GEMINI", "google/gemini-2.5-pro"),
+        "model": os.environ.get("AI_TEAM_MODEL_GEMINI", "google/gemini-2.5-pro:free"),
         "focus": "الاتساق مع بقية مشروع رواج وعدم كسر أي وظيفة قائمة.",
     },
+    {
+        "name": "Llama",
+        "role": "مراجع تجربة المستخدم والمحتوى العربي",
+        "model": os.environ.get(
+            "AI_TEAM_MODEL_LLAMA", "meta-llama/llama-3.3-70b-instruct:free"
+        ),
+        "focus": "وضوح الواجهة والنصوص العربية وتجربة البائعين وصنّاع المحتوى على الجوال.",
+    },
+    {
+        "name": "Qwen",
+        "role": "مهندس برمجة ثانٍ",
+        "model": os.environ.get("AI_TEAM_MODEL_QWEN", "qwen/qwen3-coder:free"),
+        "focus": "حلول برمجية بديلة ومراجعة الكود المقترح من زاوية تنفيذية ثانية.",
+    },
+    {
+        "name": "Grok",
+        "role": "ناقد صريح وكاشف افتراضات",
+        "model": os.environ.get("AI_TEAM_MODEL_GROK", "x-ai/grok-4-fast:free"),
+        "focus": "تحدي الافتراضات، كشف المخاطر والثغرات، واقتراح فرص نمو غير تقليدية.",
+    },
 ]
+
+# نموذج احتياطي مجاني يُجرَّب فقط إذا تعذر النموذج الأساسي للعضو،
+# حتى لا يتوقف النقاش إذا اختفت نسخة :free لعلامة معينة من OpenRouter.
+FALLBACK_MODEL = os.environ.get("AI_TEAM_FALLBACK_MODEL", "openrouter/free")
 
 
 def http_json(url, payload, headers):
@@ -85,23 +117,33 @@ def ask_model(api_key, member, task, transcript, round_no):
         f"## نقاش الجولات السابقة\n{transcript or '(لا نقاش بعد — هذه أول مشاركة)'}\n\n"
         f"هذه الجولة {round_no}. قدّم رأيك واقتراحاتك من زاوية دورك."
     )
-    data = http_json(
-        OPENROUTER_URL,
-        {
-            "model": member["model"],
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "max_tokens": 1200,
-        },
-        {
-            "Authorization": f"Bearer {api_key}",
-            "HTTP-Referer": "https://rawaj.top",
-            "X-Title": "Rawaj AI Team",
-        },
-    )
-    return data["choices"][0]["message"]["content"].strip()
+    def call(model):
+        data = http_json(
+            OPENROUTER_URL,
+            {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "max_tokens": 1200,
+            },
+            {
+                "Authorization": f"Bearer {api_key}",
+                "HTTP-Referer": "https://rawaj.top",
+                "X-Title": "Rawaj AI Team",
+            },
+        )
+        return data["choices"][0]["message"]["content"].strip()
+
+    try:
+        return call(member["model"])
+    except Exception:
+        # النسخ المجانية لبعض العلامات قد تختفي من OpenRouter؛
+        # جرّب الاحتياطي المجاني بدل إسقاط مشاركة العضو كاملة.
+        if FALLBACK_MODEL and FALLBACK_MODEL != member["model"]:
+            return call(FALLBACK_MODEL)
+        raise
 
 
 def load_task():
@@ -181,7 +223,7 @@ def main():
 
     summary = (
         "## 🤖 ملخص نقاش فريق الذكاء الاصطناعي\n\n"
-        f"اكتمل نقاش من {rounds} جولة بين Claude وChatGPT وDeepSeek وGemini "
+        f"اكتمل نقاش من {rounds} جولة بين {' و'.join(m['name'] for m in TEAM)} "
         "حول هذه المهمة. النقاش الكامل في `.ai-team/DISCUSSION.md` على الفرع، "
         "وقائد الفريق سيعتمد أفضل حل ويكتب القرار في `.ai-team/REVIEW.md`. "
         "لا دمج إلى `main` إلا بموافقة صاحب المستودع صراحة.\n"

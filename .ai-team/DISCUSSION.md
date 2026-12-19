@@ -9,6 +9,28 @@
 - **ChatGPT** — مبرمج أساسي: خطة التنفيذ والكود المقترح.
 - **DeepSeek** — مصلّح أخطاء ومختبِر: الحالات الحدّية، الأخطاء المحتملة، الاختبارات.
 - **Gemini** — مراجع سياق المشروع الكامل: الاتساق مع بقية رواج وعدم كسر شيء قائم.
+- **Llama** — مراجع تجربة المستخدم والمحتوى العربي: وضوح الواجهة والنصوص العربية وتجربة البائعين وصنّاع المحتوى على الجوال.
+- **Qwen** — مهندس برمجة ثانٍ: حلول برمجية بديلة ومراجعة الكود المقترح من زاوية تنفيذية ثانية.
+- **Grok** — ناقد صريح وكاشف افتراضات: تحدي الافتراضات، كشف المخاطر والثغرات، واقتراح فرص نمو غير تقليدية.
+
+## النماذج الافتراضية (مجانية)
+الحساب على OpenRouter بلا رصيد، فالافتراضي نسخ مجانية (`:free`)، ويمكن
+تبديل أي نموذج بمتغير بيئة دون تعديل الكود (مثال بعد شراء رصيد:
+`AI_TEAM_MODEL_CLAUDE=anthropic/claude-sonnet-4.5`):
+
+| العضو | النموذج الافتراضي | متغير التبديل |
+|---|---|---|
+| Claude | `anthropic/claude-sonnet-4.5:free` | `AI_TEAM_MODEL_CLAUDE` |
+| ChatGPT | `openai/gpt-5:free` | `AI_TEAM_MODEL_CHATGPT` |
+| DeepSeek | `deepseek/deepseek-chat-v3.1:free` | `AI_TEAM_MODEL_DEEPSEEK` |
+| Gemini | `google/gemini-2.5-pro:free` | `AI_TEAM_MODEL_GEMINI` |
+| Llama | `meta-llama/llama-3.3-70b-instruct:free` | `AI_TEAM_MODEL_LLAMA` |
+| Qwen | `qwen/qwen3-coder:free` | `AI_TEAM_MODEL_QWEN` |
+| Grok | `x-ai/grok-4-fast:free` | `AI_TEAM_MODEL_GROK` |
+
+توفر النسخ المجانية لكل علامة يتغير على OpenRouter؛ إذا تعذر نموذج عضو
+يجرّب السكربت تلقائياً نموذجاً احتياطياً مجانياً (`openrouter/free`، قابل
+للتبديل بـ `AI_TEAM_FALLBACK_MODEL`) حتى لا يتوقف النقاش.
 
 ## قواعد النقاش
 1. كل نموذج يقرأ المهمة ونقاش الجولات السابقة ويبني عليها، لا يكررها.
