@@ -326,6 +326,31 @@ async function writeEntitlement(access, uid, ent) {
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
+// حساب صاحب الموقع: بصمة SHA-256 لبريده فقط (لا بريد صريح في الكود)،
+// أو قائمة OWNER_BUSINESS_EMAILS السرية إن أُضيفت. لا توجد أي طريقة
+// تفعيل عامة، والتحقق يكون من بريد موثّق داخل توكن Firebase نفسه.
+const OWNER_BUSINESS_EMAIL_HASHES = [
+  "90dd69e14dae8a18334fe9a7fa148d9fd9348fa222e63d249233ae311acfc245",
+];
+async function isOwnerBusiness(env, user) {
+  const email = String(user?.email || "").trim().toLowerCase();
+  if (!email || !user?.email_verified) return false;
+  if (String(env.OWNER_BUSINESS_EMAILS || "")
+    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
+    .includes(email)) return true;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return OWNER_BUSINESS_EMAIL_HASHES.includes(hash);
+}
+async function ensureOwnerEntitlement(env, user) {
+  if (!(await isOwnerBusiness(env, user))) return null;
+  const { access, ent } = await readEntitlement(env, user.sub);
+  const period = new Date().toISOString().slice(0, 7);
+  if (ent && ent.plan === "business") return ent;
+  const upgraded = { plan: "business", credits: PLAN_CREDITS.business, creditPeriod: period };
+  await writeEntitlement(access, user.sub, upgraded);
+  return upgraded;
+}
 async function reserveCredit(env, uid) {
   const access = await googleAccessToken(env);
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -512,6 +537,7 @@ async function aiChat(env, request) {
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (!clean.length) return json(env, request, 400, { error: "empty" });
   await reconcilePendingRefunds(env, user.sub);
+  await ensureOwnerEntitlement(env, user);
   const reserved = await reserveCredit(env, user.sub);
   const ps = reserved.ps;
   if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
@@ -803,7 +829,8 @@ export default {
         const user = await verifyIdToken(request);
         if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
         await reconcilePendingRefunds(env, user.sub);
-        const { ent } = await readEntitlement(env, user.sub);
+        const ownerEnt = await ensureOwnerEntitlement(env, user);
+        const { ent } = ownerEnt ? { ent: ownerEnt } : await readEntitlement(env, user.sub);
         const ps = planState(ent);
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits });
       }
