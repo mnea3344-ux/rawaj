@@ -1498,6 +1498,89 @@ input::placeholder,textarea::placeholder{opacity:1}
 .social-box .btn{min-height:54px}
 .social-foot{line-height:1.9;margin:18px 0 0}
 @media(max-width:560px){.social-card{padding:16px}.set-val{text-align:start}}
+
+/* rawaj-human-natural-2026-12: شكل بشري بسيط — ألوان ثابتة هادئة، بدون تدرجات ولا زجاجية */
+:root{--bg:#faf8f4;--bg-band:#f4f1ea;--surface:#ffffff;--surface2:#f5f2ec;--ink:#232323;--muted:#5f5a52;
+ --line:#e3ded2;--violet:#1f4d3a;--violet2:#1f4d3a;--gold:#1f4d3a;--gold-2:#2e6b52;--gold-ink:#1f4d3a;
+ --gold-soft:#eef3ee;--brand-soft:#eef3ee;--glass:#ffffff;--glass-line:#e3ded2;
+ --shadow:0 1px 3px rgba(35,35,35,.06);--shadow-lg:0 8px 24px rgba(35,35,35,.12);--radius:12px}
+html[data-theme="dark"]{--bg:#171917;--bg-band:#1c1f1c;--surface:#202320;--surface2:#272b27;--ink:#ece9e0;
+ --muted:#b8b4a8;--line:#333833;--violet:#7fbfa3;--violet2:#7fbfa3;--gold:#7fbfa3;--gold-2:#7fbfa3;
+ --gold-ink:#a8d8c2;--gold-soft:#24352c;--brand-soft:#24352c;--glass:#202320;--glass-line:#333833;
+ --shadow:none;--shadow-lg:0 8px 24px rgba(0,0,0,.4)}
+body{background:var(--bg)!important;background-attachment:scroll}
+html[data-theme="dark"] body{background:var(--bg)!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,.acc-card,.stat,.tpl,.ex,.plan,details,.studio,.split,.chat,.cal-cell,.product,.idea-card,.support,
+.set-group,.set-list,.social-card,.trust-item,.dash-card,.acc-stats a,.sheet-grid a{
+ background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important}
+body>nav,.appbar,.sidebar{background:var(--surface)!important;border-bottom:1px solid var(--line);box-shadow:none!important}
+.sidebar{border-inline-end:1px solid var(--line)}
+.brand-mark{background:#1f4d3a!important;color:#fff!important;border:none!important;border-radius:9px!important;box-shadow:none!important}
+.side-brand small,.brand small{letter-spacing:0;color:var(--muted)}
+.avatar-dot,.avatar{background:#1f4d3a!important;color:#fff!important;box-shadow:none!important}
+.btn,.btn-primary,.account-btn,.btn-gold,.btn-hero{border-radius:10px!important;box-shadow:none!important;font-weight:700}
+.btn-primary,.account-btn,.btn-gold,.btn-hero{background:#1f4d3a!important;color:#fff!important;border:1px solid #1f4d3a!important}
+.btn-primary:hover,.account-btn:hover,.btn-gold:hover,.btn-hero:hover{background:#173b2c!important;transform:none!important;filter:none!important}
+.btn-ghost,.small-btn,.btn-hero-ghost{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+.btn:hover{transform:none!important}
+input,select,textarea{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:10px!important;box-shadow:none!important;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:#1f4d3a!important;box-shadow:0 0 0 3px rgba(31,77,58,.15)!important}
+.hero,.home-hero,.acc-hero,.dash-greet,.chat-head{background:var(--surface)!important;color:var(--ink)!important;
+ border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important}
+.hero::before,.hero::after,.home-hero::after,.dash-greet::after{display:none!important;content:none!important}
+.hero h1,.home-hero h3,.acc-hero h2,.dash-greet h3{color:var(--ink)!important}
+.hero h1 .hl{background:none!important;color:#1f4d3a!important;-webkit-text-fill-color:#1f4d3a}
+html[data-theme="dark"] .hero h1 .hl{color:#a8d8c2!important;-webkit-text-fill-color:#a8d8c2}
+.hero p.lead,.home-hero p,.acc-hero p,.dash-greet p{color:var(--muted)!important}
+.hero-badge,.home-hero-badge,.plan-badge,.pop-tag{background:var(--surface2)!important;color:var(--muted)!important;
+ border:1px solid var(--line)!important;border-radius:8px!important}
+.home-hero-stats>div{background:var(--surface2)!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--ink)}
+.home-hero-stats small{color:var(--muted)!important}
+.feature{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;
+ border-radius:12px!important;box-shadow:none!important}
+.feature:hover{transform:none!important;border-color:#c9c2b2!important}
+.feature small{color:var(--muted)!important}
+.feature-ic,.quick-ic,.side-ic,.set-ic,.dd-ic,.stat-ic,.tpl .ic,.step .num{
+ background:#eef3ee!important;color:#1f4d3a!important;border:1px solid #d8e2d8!important;box-shadow:none!important;border-radius:10px!important}
+html[data-theme="dark"] .feature-ic,html[data-theme="dark"] .quick-ic,html[data-theme="dark"] .side-ic,
+html[data-theme="dark"] .set-ic,html[data-theme="dark"] .dd-ic{background:#24352c!important;color:#a8d8c2!important;border-color:#33473a!important}
+.feature-go{background:none!important;color:#1f4d3a!important;padding:0!important}
+html[data-theme="dark"] .feature-go{color:#a8d8c2!important}
+.quick:hover .quick-ic{transform:none!important}
+.side-link{border-radius:9px}
+.side-link.active{background:#eef3ee!important;color:#1f4d3a!important}
+html[data-theme="dark"] .side-link.active{background:#24352c!important;color:#a8d8c2!important}
+.side-search,.home-search,.icon-btn{border-radius:10px!important;box-shadow:none!important;background:var(--surface)!important}
+.icon-btn{border-radius:50%!important}
+.bottom-nav{inset-inline:0!important;bottom:0!important;border-radius:0!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;
+ background:var(--surface)!important;border:none!important;border-top:1px solid var(--line)!important;box-shadow:none!important}
+.bottom-nav a{border-radius:9px!important;color:var(--muted)!important}
+.bottom-nav a.active{background:#eef3ee!important;color:#1f4d3a!important}
+html[data-theme="dark"] .bottom-nav a.active{background:#24352c!important;color:#a8d8c2!important}
+.bottom-nav a.active .ic-svg{transform:none!important;color:inherit!important}
+.bn-create-ic{width:46px;height:46px;margin-top:-18px;background:#1f4d3a!important;box-shadow:none!important;border:3px solid var(--surface)!important;font-size:1.6rem}
+@media(max-width:1023px){body{padding-bottom:86px}}
+.dd-panel,.tool-panel,.auth-card,.limit-card,.pay-card,.sheet{background:var(--surface)!important;color:var(--ink)!important;
+ border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:var(--shadow-lg)!important}
+.sheet{border-radius:16px 16px 0 0!important}
+@media(min-width:1024px){.sheet{border-radius:14px!important}}
+.sheet-backdrop,.auth-overlay,.pay-success{background:rgba(30,30,28,.45)!important}
+.pay-card{color:var(--ink)!important}
+.pay-card h2{color:var(--ink)!important}.pay-card .pay-sub{color:#1f4d3a!important}.pay-card p{color:var(--muted)!important}
+.pay-details{background:var(--surface2)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:10px!important}
+.pay-check{background:#1f4d3a!important;box-shadow:none!important;animation:none!important}
+.pay-check path{stroke:#fff!important}
+.pay-start{background:#1f4d3a!important;color:#fff!important;border-radius:10px!important;box-shadow:none!important}
+.pay-spark{display:none!important}
+.msg.user{background:#1f4d3a!important;color:#fff!important}
+.chat-head{color:var(--ink)!important;border-bottom:1px solid var(--line)}
+.tool[aria-pressed="true"],.seg button[aria-pressed="true"],.model-btn[aria-pressed="true"]{background:#1f4d3a!important;color:#fff!important}
+.social-box,.social-steps div,.pay-status,.social-note{background:var(--surface2)!important;border:1px solid var(--line)!important;border-radius:12px!important}
+footer{background:transparent!important;color:var(--muted)!important;border-top:1px solid var(--line)}
+.sec-head h2,.home-sec-title{font-weight:700}
+.home-greet{font-weight:700}
+h1,h2,h3,h4,.brand,.btn{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
 </style>
 </head>
 <body>
@@ -1614,9 +1697,9 @@ input::placeholder,textarea::placeholder{opacity:1}
   <button type="button" class="home-search" data-open-search><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg><span>ابحث عن أداة أو قسم…</span></button>
   <div class="home-hero">
     <div class="home-hero-txt">
-      <span class="home-hero-badge"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>منصة المحتوى والبيع العربية</span>
-      <h3>من أول فكرة… لشغل يروّج ويبيع</h3>
-      <p>محتوى بلهجتك، تصاميم جاهزة، كتالوج منتجات، تقويم نشر، ومساعد شخصي يعرف شغلك — كل تسويقك في مكان واحد.</p>
+      <span class="home-hero-badge"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>رواج للمحتوى والبيع</span>
+      <h3>جهّز محتوى شغلك وانشره بسهولة</h3>
+      <p>اكتب منشوراتك بلهجتك، جهّز تصاميمك، ورتّب منتجاتك وتقويم نشرك من مكان واحد.</p>
       <div class="home-hero-cta">
         <button type="button" class="btn btn-hero" id="heroAccountBtn">أنشئ حسابك مجاناً</button>
         <a class="btn btn-hero-ghost" href="#studio">جرّب الاستوديو</a>
@@ -4155,13 +4238,6 @@ input::placeholder,textarea::placeholder{opacity:1}
   var workOwnerUid = ""; /* صاحب الشغل المعروض حالياً؛ "" = زائر */
   var sessionEpoch = 0; /* يزيد عند الخروج/تبديل الحساب لتجاهل أي رد متأخر من جلسة قديمة */
   window.__rawajEpoch = function(){ return sessionEpoch; };
-  /* rawaj-session-race-2026-12: كل طلب غير متزامن مرتبط بالجلسة التي بدأته */
-  function sessionTag(){ return {epoch:sessionEpoch, user:authUser, uid:authUser ? authUser.uid : ""}; }
-  function sessionAlive(tag){
-    return !!tag && tag.epoch === sessionEpoch && !!authUser && authUser === tag.user &&
-      (!tag.uid || authUser.uid === tag.uid);
-  }
-  function staleSessionError(){ var e = new Error("stale session"); e.staleSession = true; return e; }
   function resetWorkState(){
     state.plan="free"; state.planName="المجانية"; state.credits=FREE_CREDITS; state.creditLimit=FREE_CREDITS;
     state.made=0; state.last=[]; state.history=[]; state.projects=[]; state.saved=[]; state.products=[];
@@ -4221,52 +4297,37 @@ input::placeholder,textarea::placeholder{opacity:1}
     }, function(){ throw new Error("ما قدرنا نوصل لخادم الحسابات — تأكد من اتصالك بالإنترنت وجرّب مرة ثانية."); });
   }
   function refreshIdToken(){
-    var tag = sessionTag(), user = authUser;
-    if (!user || !user.refreshToken) return Promise.reject(new Error("no session"));
-    if (user._refreshPromise) return user._refreshPromise;
-    var refreshTokenAtStart = user.refreshToken;
-    var promise = fetch("https://securetoken.googleapis.com/v1/token?key=" + FIREBASE_CONFIG.apiKey, {
+    if (!authUser || !authUser.refreshToken) return Promise.reject(new Error("no session"));
+    return fetch("https://securetoken.googleapis.com/v1/token?key=" + FIREBASE_CONFIG.apiKey, {
       method:"POST",
       headers:{"Content-Type":"application/x-www-form-urlencoded"},
-      body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(refreshTokenAtStart)
+      body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(authUser.refreshToken)
     }).then(function(res){
       return res.json().catch(function(){ return {}; }).then(function(data){
-        /* رد متأخر من جلسة سابقة: لا يلمس الجلسة الحالية أبداً */
-        if (!sessionAlive(tag)) throw staleSessionError();
         if (!res.ok || !data.id_token) throw new Error("session expired");
-        if (data.user_id && tag.uid && data.user_id !== tag.uid) throw staleSessionError();
-        user.idToken = data.id_token;
-        user.refreshToken = data.refresh_token || user.refreshToken;
-        user.expiresAt = Date.now() + (parseInt(data.expires_in, 10) || 3600) * 1000;
-        if (data.user_id) user.uid = data.user_id;
+        authUser.idToken = data.id_token;
+        authUser.refreshToken = data.refresh_token || authUser.refreshToken;
+        authUser.expiresAt = Date.now() + (parseInt(data.expires_in, 10) || 3600) * 1000;
+        if (data.user_id) authUser.uid = data.user_id;
         persistSession();
-        return user.idToken;
+        return authUser.idToken;
       });
     });
-    user._refreshPromise = promise;
-    function clearRefresh(){ if (user._refreshPromise === promise) user._refreshPromise = null; }
-    promise.then(clearRefresh, clearRefresh);
-    return promise;
   }
   function ensureToken(){
-    var user = authUser;
-    if (!user) return Promise.reject(new Error("no session"));
-    if (user.expiresAt - Date.now() > 60000) return Promise.resolve(user.idToken);
+    if (!authUser) return Promise.reject(new Error("no session"));
+    if (authUser.expiresAt - Date.now() > 60000) return Promise.resolve(authUser.idToken);
     return refreshIdToken();
   }
   function lookupUser(){
-    var tag = sessionTag(), user = authUser;
     return ensureToken().then(function(token){
-      if (!sessionAlive(tag)) throw staleSessionError();
       return identityCall("lookup", {idToken:token});
     }).then(function(data){
-      if (!sessionAlive(tag)) throw staleSessionError();
       var u = (data.users && data.users[0]) || {};
-      if (u.localId && tag.uid && u.localId !== tag.uid) throw staleSessionError();
-      user.verified = !!u.emailVerified;
-      if (u.email) user.email = u.email;
-      if (u.displayName) user.name = u.displayName;
-      return user;
+      authUser.verified = !!u.emailVerified;
+      if (u.email) authUser.email = u.email;
+      if (u.displayName) authUser.name = u.displayName;
+      return authUser;
     });
   }
 
@@ -4358,8 +4419,6 @@ input::placeholder,textarea::placeholder{opacity:1}
   });
 
   function setSession(data, email){
-    sessionEpoch++; /* جلسة جديدة: أي طلب من الجلسة السابقة صار قديماً */
-    cloudLoadedUid = ""; lastSavedJson = "";
     authUser = {
       uid:data.localId, email:data.email || email,
       idToken:data.idToken, refreshToken:data.refreshToken,
@@ -4372,26 +4431,22 @@ input::placeholder,textarea::placeholder{opacity:1}
   function sendVerification(){
     /* نحاول أولاً الإيميل المصمّم من خادم رواج؛
        وإذا فشل لأي سبب نرجع تلقائياً لإرسال Firebase العربي المؤقت. */
-    var tag = sessionTag(), user = authUser;
     if (RAWAJ_API_BASE){
       return ensureToken().then(function(token){
-        if (!sessionAlive(tag)) throw staleSessionError();
         return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/send-verification", {
           method:"POST",
           headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
-          body:JSON.stringify({email:user.email})
+          body:JSON.stringify({email:authUser.email})
         });
       }).then(function(res){
-        if (!sessionAlive(tag)) throw staleSessionError();
         if (!res.ok) throw new Error("api");
         return "designed";
-      }).catch(function(err){
-        if ((err && err.staleSession) || !sessionAlive(tag)) throw staleSessionError();
-        return identityCall("sendOobCode", {requestType:"VERIFY_EMAIL", idToken:user.idToken})
+      }).catch(function(){
+        return identityCall("sendOobCode", {requestType:"VERIFY_EMAIL", idToken:authUser.idToken})
           .then(function(){ return "firebase"; });
       });
     }
-    return identityCall("sendOobCode", {requestType:"VERIFY_EMAIL", idToken:user.idToken})
+    return identityCall("sendOobCode", {requestType:"VERIFY_EMAIL", idToken:authUser.idToken})
       .then(function(){ return "firebase"; });
   }
   function showVerify(sentVia){
@@ -4421,19 +4476,15 @@ input::placeholder,textarea::placeholder{opacity:1}
     resendTimer = setInterval(tick, 1000);
   }
   function enterAccount(welcome){
-    var tag = sessionTag();
     if (authUser && workOwnerUid && workOwnerUid !== authUser.uid) resetWorkState();
     cloudLoadedUid = "";
     closeAuth();
     updateAccountUI();
     loadCloud().then(function(){
-      if (!sessionAlive(tag)) return null;
       return ensureToken().then(function(token){
-        if (!sessionAlive(tag)) return null;
         return fetch(RAWAJ_API_BASE + "/account/entitlement", {method:"POST",
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body:"{}"});
-      }).then(function(r){ return r && r.ok ? r.json() : null; }).then(function(ent){
-        if (!sessionAlive(tag)) return;
+      }).then(function(r){ return r.ok ? r.json() : null; }).then(function(ent){
         if (ent && PLAN_CREDITS[ent.plan]){
           state.plan = ent.plan;
           state.planName = ent.plan === "pro" ? "Pro" : ent.plan === "business" ? "الأعمال Business" : "المجانية";
@@ -4443,7 +4494,6 @@ input::placeholder,textarea::placeholder{opacity:1}
         }
       }).catch(function(){});
     }).then(function(){
-      if (!sessionAlive(tag)) return;
       updateAccountUI();
       if (welcome) toast(welcome);
     });
@@ -4466,14 +4516,11 @@ input::placeholder,textarea::placeholder{opacity:1}
     try{ saved = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || "null"); }catch(e){}
     if (!saved || !saved.refreshToken) return;
     authUser = {uid:saved.uid || "", email:saved.email || "", idToken:"", refreshToken:saved.refreshToken, expiresAt:0, verified:false, remember:saved.remember !== false};
-    var tag = sessionTag(), user = authUser;
     refreshIdToken().then(lookupUser).then(function(){
-      if (!sessionAlive(tag)) return;
       persistSession();
-      if (user.verified) enterAccount();
+      if (authUser.verified) enterAccount();
       else showVerify();
     }).catch(function(){
-      if (!sessionAlive(tag)) return; /* جلسة أحدث دخلت أثناء الاسترجاع: لا نمسحها */
       authUser = null; clearSession(); updateAccountUI();
     });
   })();
@@ -4527,13 +4574,7 @@ input::placeholder,textarea::placeholder{opacity:1}
           }
           enterAccount("أهلاً بعودتك — رجع شغلك من حسابك ✓");
         })
-        .catch(function(err){
-          done();
-          if (err && err.staleSession) return;
-          /* نمسح فقط جلسة محاولة الدخول الفاشلة نفسها، لا جلسة أحدث */
-          if (authUser && authUser.email === email && !authUser.verified){ sessionEpoch++; authUser = null; clearSession(); }
-          setAuthMsg("authMsg", err.message);
-        });
+        .catch(function(err){ done(); authUser = null; setAuthMsg("authMsg", err.message); });
     }
   });
   $("authForgotBtn").addEventListener("click", function(){
@@ -4673,9 +4714,9 @@ input::placeholder,textarea::placeholder{opacity:1}
   });
 
   /* ---------- الحفظ السحابي في Firestore: users/{uid} ---------- */
-  function cloudDocUrl(uid){
+  function cloudDocUrl(){
     return "https://firestore.googleapis.com/v1/projects/" + FIREBASE_CONFIG.projectId +
-      "/databases/(default)/documents/users/" + encodeURIComponent(uid || (authUser && authUser.uid) || "");
+      "/databases/(default)/documents/users/" + encodeURIComponent(authUser.uid);
   }
   function serializeWork(){
     return {
@@ -4729,67 +4770,56 @@ input::placeholder,textarea::placeholder{opacity:1}
     renderProjects(); renderSaved(); renderProducts(); renderHistory(); renderPlans(); refreshDash();
     return true;
   }
-  var cloudSavingTag = null;
   function saveCloud(){
     if (!authUser || !authUser.verified || cloudSaving || cloudLoadedUid !== authUser.uid) return Promise.resolve(false);
-    var tag = sessionTag(), user = authUser;
     var json = JSON.stringify(serializeWork());
     if (json === lastSavedJson) return Promise.resolve(true);
-    cloudSaving = true; cloudSavingTag = tag;
+    cloudSaving = true;
     updateSyncStatus("", "جارٍ حفظ شغلك على حسابك…");
-    function finishSave(){
-      if (cloudSavingTag === tag){ cloudSaving = false; cloudSavingTag = null; }
-    }
     return ensureToken().then(function(token){
-      /* تبدّل الحساب أثناء التجديد: لا نكتب شغل الجلسة القديمة بأي حساب */
-      if (!sessionAlive(tag)) throw staleSessionError();
-      return fetch(cloudDocUrl(tag.uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt", {
+      return fetch(cloudDocUrl() + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt", {
         method:"PATCH",
         headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
         body:JSON.stringify({fields:{
           data:{stringValue:json},
-          email:{stringValue:user.email},
+          email:{stringValue:authUser.email},
           updatedAt:{timestampValue:new Date().toISOString()}
         }})
       });
     }).then(function(res){
-      finishSave();
-      if (!sessionAlive(tag)) return false; /* نتيجة قديمة: لا حالة ولا lastSavedJson للجلسة الجديدة */
+      cloudSaving = false;
       if (!res.ok) throw new Error("firestore " + res.status);
       lastSavedJson = json;
       var now = new Date();
       var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
-      updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + user.email);
+      updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + authUser.email);
       return true;
-    }).catch(function(err){
-      finishSave();
-      if ((err && err.staleSession) || !sessionAlive(tag)) return false;
+    }).catch(function(){
+      cloudSaving = false;
       updateSyncStatus("err", "تعذّر الحفظ السحابي حالياً — شغلك باقٍ هنا وبنعيد المحاولة تلقائياً");
       return false;
     });
   }
   function loadCloud(){
     if (!authUser || !authUser.verified) return Promise.resolve(false);
-    var tag = sessionTag(), user = authUser, uidAtStart = authUser.uid;
+    var uidAtStart = authUser.uid;
     updateSyncStatus("", "جارٍ جلب شغلك من حسابك…");
     return ensureToken().then(function(token){
-      if (!sessionAlive(tag)) throw staleSessionError();
-      return fetch(cloudDocUrl(uidAtStart), {headers:{"Authorization":"Bearer " + token}});
+      return fetch(cloudDocUrl(), {headers:{"Authorization":"Bearer " + token}});
     }).then(function(res){
-      if (!sessionAlive(tag)) return null;
       if (res.status === 404) return null;
       if (!res.ok) throw new Error("firestore " + res.status);
       return res.json();
     }).then(function(doc){
       var raw = doc && doc.fields && doc.fields.data && doc.fields.data.stringValue;
-      if (!sessionAlive(tag)) return false;
+      if (!authUser || authUser.uid !== uidAtStart) return false;
       if (raw){
         var data = JSON.parse(raw);
         resetWorkState();
         if (applyWork(data)){
           workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
           lastSavedJson = JSON.stringify(serializeWork());
-          updateSyncStatus("on", "رجع شغلك من حسابك ✓ — " + user.email);
+          updateSyncStatus("on", "رجع شغلك من حسابك ✓ — " + authUser.email);
           updateChatContext();
           return true;
         }
@@ -4801,8 +4831,7 @@ input::placeholder,textarea::placeholder{opacity:1}
       workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
       lastSavedJson = "";
       return saveCloud();
-    }).catch(function(err){
-      if ((err && err.staleSession) || !sessionAlive(tag)) return false;
+    }).catch(function(){
       updateSyncStatus("err", "تعذّر جلب شغلك من حسابك حالياً — شغلك الحالي باقٍ هنا، جرّب تحديث الصفحة");
       return false;
     });
