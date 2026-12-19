@@ -3299,23 +3299,11 @@ img,svg,video,canvas,table{max-width:100%}
       var btn = document.createElement("button");
       btn.className = "btn " + (p.pop ? "btn-primary" : "btn-ghost");
       btn.textContent = state.plan === p.id ? "خطتك الحالية ✓"
-        : (p.id === "free" ? "ابدأ مجاناً" : "جرّب " + p.name + " مجاناً الآن");
+        : (p.id === "free" ? "ابدأ مجاناً" : "اشترك في " + p.name);
       btn.addEventListener("click", function(){
-        state.plan = p.id; state.planName = p.name;
-        state.creditLimit = PLAN_CREDITS[p.id];
-        state.credits = state.creditLimit;
-        $("planBadge").textContent = "الخطة: " + p.name;
-        refreshDash(); renderPlans();
-        var overLimit = ["projects","saved","products"].some(function(kind){
-          return state[kind].length > planLimits()[kind];
-        });
-        if (overLimit){
-          toast("بياناتك الحالية باقية كما هي، بس الإضافة الجديدة واقفة لحد ما تنزل تحت حدّ خطتك أو ترقّيها");
-        } else {
-          toast(p.id === "free" ? "رجعت للخطة المجانية"
-            : "تم تفعيل " + p.name + " تجريبياً بالجلسة — رصيدك " + state.creditLimit + " توليدة");
-        }
-        if (p.id !== "free") document.getElementById("studio").scrollIntoView({behavior:"smooth"});
+        if (state.plan === p.id){ toast("هاي خطتك الحالية ✓"); return; }
+        toast(p.id === "free" ? "الخطة المجانية متاحة بعد تسجيل الدخول وتوثيق الإيميل"
+          : "الدفع قيد التفعيل — خطتك ما بتتغير إلا بعد دفع مؤكد من الخادم");
       });
       card.appendChild(btn);
       grid.appendChild(card);
@@ -4368,6 +4356,19 @@ img,svg,video,canvas,table{max-width:100%}
     closeAuth();
     updateAccountUI();
     loadCloud().then(function(){
+      return ensureToken().then(function(token){
+        return fetch(RAWAJ_API_BASE + "/account/entitlement", {method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body:"{}"});
+      }).then(function(r){ return r.ok ? r.json() : null; }).then(function(ent){
+        if (ent && PLAN_CREDITS[ent.plan]){
+          state.plan = ent.plan;
+          state.planName = ent.plan === "pro" ? "Pro" : ent.plan === "business" ? "الأعمال Business" : "المجانية";
+          state.creditLimit = ent.limit; state.credits = ent.credits;
+          $("planBadge").textContent = "الخطة: " + state.planName;
+          renderPlans(); refreshDash();
+        }
+      }).catch(function(){});
+    }).then(function(){
       updateAccountUI();
       if (welcome) toast(welcome);
     });
@@ -4549,8 +4550,7 @@ img,svg,video,canvas,table{max-width:100%}
       projects:state.projects, saved:state.saved, products:state.products,
       history:state.history,
       calendar:{ field:$("calField").value, days:state.calDays, items:state.calItems },
-      plan:state.plan, planName:state.planName,
-      credits:state.credits, creditLimit:state.creditLimit,
+
       made:state.made, designs:state.designs,
       prefs:(function(){try{return JSON.parse(localStorage.getItem("rawaj-prefs")||"{}")}catch(e){return{}}})()
     };
@@ -4584,13 +4584,7 @@ img,svg,video,canvas,table{max-width:100%}
       state.calItems = Array.isArray(data.calendar.items) ? data.calendar.items : [];
       renderCalendar();
     }
-    if (data.plan && PLAN_CREDITS[data.plan]){
-      state.plan = data.plan;
-      state.planName = data.planName || state.planName;
-      state.creditLimit = data.creditLimit || PLAN_CREDITS[data.plan];
-      state.credits = typeof data.credits === "number" ? data.credits : state.creditLimit;
-      $("planBadge").textContent = "الخطة: " + state.planName;
-    }
+    /* الخطة والرصيد من الخادم فقط (entitlements) — لا نثق بنسخة المتصفح */
     if (data.prefs && window.__rawajApplyPrefs) window.__rawajApplyPrefs(data.prefs);
     state.made = data.made || 0;
     state.designs = data.designs || 0;

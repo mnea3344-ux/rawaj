@@ -441,7 +441,19 @@ async function aiChat(env, request) {
   const reserved = await reserveCredit(env, user.sub);
   const ps = reserved.ps;
   if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
-  const context = typeof body.context === "string" ? body.context.slice(0, 3000) : "";
+  let context = "";
+  try {
+    const c = typeof body.context === "string" ? JSON.parse(body.context) : body.context;
+    if (c && typeof c === "object") {
+      const b = c.brand || {};
+      const cleanBrand = {};
+      for (const k of ["name","audience","edge","dialect","avoid"])
+        if (typeof b[k] === "string") cleanBrand[k] = b[k].slice(0, 200);
+      const products = Array.isArray(c.products) ? c.products.slice(0, 20).map((x) => ({
+        name: String(x?.name || "").slice(0, 120), price: String(x?.price || "").slice(0, 40) })) : [];
+      context = JSON.stringify({ brand: cleanBrand, products });
+    }
+  } catch { context = ""; }
   const system = [
     "أنت مساعد رواج الشخصي للبائعين وصنّاع المحتوى العرب.",
     "رد بالعربية وباللهجة التي يطلبها المستخدم، بأسلوب بشري طبيعي جاهز للنشر، بدون كلام عام وبدون ذكر أنك نموذج ذكاء اصطناعي إلا إذا سُئلت مباشرة.",
@@ -712,6 +724,13 @@ export default {
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
+      if (url.pathname === "/account/entitlement" && request.method === "POST") {
+        const user = await verifyIdToken(request);
+        if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+        const { ent } = await readEntitlement(env, user.sub);
+        const ps = planState(ent);
+        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits });
+      }
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
       if (url.pathname === "/auth/facebook/start" && request.method === "POST") return await socialStart(env, request, "facebook");
       if (url.pathname === "/auth/instagram/start" && request.method === "POST") return await socialStart(env, request, "instagram");
