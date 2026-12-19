@@ -10,6 +10,8 @@ binding = "AI"
 ALLOWED_ORIGINS = "https://rawaj.top,https://www.rawaj.top,https://mnea3344-ux.github.io"
 APP_URL = "https://rawaj.top/"
 META_APP_ID = "1157939270547680"
+TELEGRAM_NOTIFY_CHAT_ID = "9112374103"
+TELEGRAM_OWNER_USER_ID = "9112374103"
 
 # Secrets are set in the Cloudflare dashboard / wrangler secret put — never here:
 #   FIREBASE_SERVICE_ACCOUNT_JSON

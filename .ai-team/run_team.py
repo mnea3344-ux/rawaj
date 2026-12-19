@@ -8,7 +8,8 @@ DeepSeek (مصلّح أخطاء ومختبِر)، Gemini (مراجع سياق ا
 Llama (مراجع تجربة المستخدم والمحتوى العربي)،
 Qwen (مهندس برمجة ثانٍ)، Grok (ناقد صريح وكاشف افتراضات).
 يكتب النقاش في .ai-team/DISCUSSION.md، وينشر ملخصاً كتعليق على
-الـ Issue/PR عبر GITHUB_TOKEN إن توفر.
+الـ Issue/PR عبر GITHUB_TOKEN إن توفر، ويرسله أيضاً إلى تلغرام عبر
+خادم رواج (الوجهة محفوظة عند الخادم؛ فشل الإرسال لا يوقف النقاش).
 
 المفاتيح من البيئة فقط (GitHub Secrets) — لا مفاتيح في الكود أبداً:
   OPENROUTER_API_KEY  (مطلوب)
@@ -30,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+TELEGRAM_NOTIFY_URL = "https://rawaj-api.mnea2026.workers.dev/telegram/notify"
 MAX_ROUNDS = 3
 ROOT = Path(__file__).resolve().parent.parent
 TASK_FILE = ROOT / ".ai-team" / "TASK.md"
@@ -191,6 +193,38 @@ def post_github_comment(text):
         print(f"تعذر نشر التعليق على GitHub: HTTP {exc.code}", file=sys.stderr)
 
 
+def notify_telegram(api_key, summary):
+    """يرسل ملخص النقاش إلى تلغرام عبر خادم رواج.
+
+    الوجهة محفوظة عند الخادم نفسه (حفظها صاحب البوت تلقائياً بأمر /id)،
+    فلا نرسل أي معرف محادثة من هنا. التوثيق بنفس OPENROUTER_API_KEY
+    المحفوظ أصلاً في أسرار GitHub وأسرار الـWorker. أي فشل يُسجَّل فقط
+    ولا يوقف النقاش أو تعليق GitHub.
+    """
+    repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    issue = os.environ.get("ISSUE_NUMBER", "").strip()
+    title = os.environ.get("ISSUE_TITLE", "").strip()
+    lines = ["🤖 اكتمل نقاش فريق رواج"]
+    if title:
+        lines.append(f"المهمة: {title}")
+    if repo and issue:
+        lines.append(f"https://github.com/{repo}/issues/{issue}")
+    lines.append("لا تنفيذ ولا دمج إلا بعد موافقتك.")
+    text = "\n".join(lines) + "\n\n" + summary[:9000]
+    try:
+        result = http_json(
+            TELEGRAM_NOTIFY_URL,
+            {"text": text},
+            {"Authorization": f"Bearer {api_key}"},
+        )
+        if result.get("ok"):
+            print("أُرسل ملخص النقاش إلى تلغرام.")
+        else:
+            print(f"تعذر إرسال ملخص النقاش إلى تلغرام: {result}", file=sys.stderr)
+    except Exception as exc:  # الإشعار لا يوقف النقاش أبداً
+        print(f"تعذر إرسال ملخص النقاش إلى تلغرام: {exc}", file=sys.stderr)
+
+
 def main():
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
@@ -242,6 +276,7 @@ def main():
         + discussion[:6000]
     )
     post_github_comment(summary)
+    notify_telegram(api_key, summary)
     return 0
 
 
