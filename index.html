@@ -4099,7 +4099,16 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
     messagingSenderId: "820404991011",
     appId: "1:820404991011:web:40abb6a90b3e48b5d32d96"
   };
-  var authUser = null; /* {uid,email,idToken,refreshToken,expiresAt,verified} — بالذاكرة فقط */
+  var authUser = null;
+  var SESSION_KEY = "rawaj-session-v1"; /* rawaj-session-2026-12 */
+  function persistSession(){
+    try{
+      if (authUser && authUser.refreshToken)
+        localStorage.setItem(SESSION_KEY, JSON.stringify({uid:authUser.uid,email:authUser.email,refreshToken:authUser.refreshToken}));
+      else localStorage.removeItem(SESSION_KEY);
+    }catch(e){}
+  }
+  function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
   var authMode = "login";
   var lastSavedJson = "";
   var cloudSaving = false;
@@ -4150,6 +4159,8 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
         authUser.idToken = data.id_token;
         authUser.refreshToken = data.refresh_token || authUser.refreshToken;
         authUser.expiresAt = Date.now() + (parseInt(data.expires_in, 10) || 3600) * 1000;
+        if (data.user_id) authUser.uid = data.user_id;
+        persistSession();
         return authUser.idToken;
       });
     });
@@ -4264,6 +4275,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
       expiresAt:Date.now() + (parseInt(data.expiresIn, 10) || 3600) * 1000,
       verified:false
     };
+    persistSession();
   }
   function sendVerification(){
     /* نحاول أولاً الإيميل المصمّم من خادم رواج؛
@@ -4321,7 +4333,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
     });
   }
   function logout(){
-    authUser = null;
+    authUser = null; clearSession();
     lastSavedJson = "";
     clearInterval(resendTimer);
     closeAuth();
@@ -4329,6 +4341,21 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
     toast("سجّلت خروجك — شغلك المحفوظ باقٍ على حسابك لما ترجع");
   }
 
+
+  /* استرجاع الجلسة بعد تحديث الصفحة أو إغلاق المتصفح */
+  (function restoreSession(){
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }catch(e){}
+    if (!saved || !saved.refreshToken) return;
+    authUser = {uid:saved.uid || "", email:saved.email || "", idToken:"", refreshToken:saved.refreshToken, expiresAt:0, verified:false};
+    refreshIdToken().then(lookupUser).then(function(){
+      persistSession();
+      if (authUser.verified) enterAccount();
+      else showVerify();
+    }).catch(function(){
+      authUser = null; clearSession(); updateAccountUI();
+    });
+  })();
   $("authForm").addEventListener("submit", function(ev){
     ev.preventDefault();
     var email = $("authEmail").value.trim();
@@ -4455,7 +4482,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
         if (!res.ok || !data.deleted) throw new Error(data.error || "delete_failed");
       });
     }).then(function(){
-      authUser = null; lastSavedJson = "";
+      authUser = null; clearSession(); lastSavedJson = "";
       closeAuth(); updateAccountUI();
       toast("انحذف حسابك نهائياً — نتمنى نشوفك مرة ثانية");
       setTimeout(function(){ location.reload(); }, 1600);
