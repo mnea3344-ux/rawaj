@@ -1225,6 +1225,235 @@ button,a,input,select,textarea{touch-action:manipulation}
 .theme-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(80,95,180,.25)}
 @media(max-width:560px){.set-row{flex-wrap:wrap}.theme-seg{width:100%}.theme-seg button{flex:1;padding:9px 6px}}
 
+
+/* ===== rawaj-rebuild-2026-12: هيكل تطبيق جديد كلياً =====
+   شريط جانبي للكمبيوتر · شريط تطبيق علوي وسفلي للجوال · رئيسية جديدة
+   بحث شامل · ورقة إنشاء · حسابي وإعدادات بقوائم مجمعة */
+:root{
+  --bg:#eef0fa; --surface:#ffffff; --surface2:#f1f3fc; --ink:#141a33; --muted:#5b6482;
+  --line:rgba(20,26,51,.09); --radius:24px; --content:1180px;
+  --violet:#6d5df6; --violet2:#8b5cf6;
+  --glass:rgba(255,255,255,.78); --glass-line:rgba(255,255,255,.65);
+  --shadow:0 10px 34px rgba(38,32,110,.10); --shadow-lg:0 24px 60px rgba(38,32,110,.18);
+}
+html[data-theme="dark"]{
+  --bg:#0b0e1d; --surface:#161b31; --surface2:#1d2440; --ink:#f2f4ff; --muted:#aab3d4;
+  --line:rgba(255,255,255,.10); --glass:rgba(22,27,49,.82); --glass-line:rgba(255,255,255,.12);
+  --shadow:0 10px 34px rgba(0,0,0,.45); --shadow-lg:0 24px 60px rgba(0,0,0,.55);
+}
+body{background:
+  radial-gradient(900px 520px at 85% -10%,rgba(139,92,246,.20),transparent 60%),
+  radial-gradient(800px 480px at 0% 0%,rgba(14,165,233,.16),transparent 60%),
+  radial-gradient(700px 500px at 50% 110%,rgba(236,72,153,.12),transparent 60%),
+  var(--bg);
+  background-attachment:fixed;font-size:16px}
+html[data-theme="dark"] body{background:
+  radial-gradient(900px 520px at 85% -10%,rgba(109,93,246,.28),transparent 60%),
+  radial-gradient(800px 480px at 0% 0%,rgba(14,165,233,.18),transparent 60%),
+  var(--bg);background-attachment:fixed}
+.wrap{width:min(var(--content),calc(100% - 36px))}
+section.wrap{padding:26px 0 40px}
+body.view-mode section.wrap.view-active{animation:viewIn .4s cubic-bezier(.22,1,.36,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ---------- الشريط الجانبي (كمبيوتر) ---------- */
+.sidebar{display:none}
+@media (min-width:1024px){
+  body{padding-inline-start:272px}
+  .appbar{display:none!important}
+  .bottom-nav{display:none!important}
+  .sidebar{display:flex;flex-direction:column;position:fixed;inset-inline-start:0;top:0;bottom:0;width:272px;z-index:90;
+    padding:22px 16px calc(16px + env(safe-area-inset-bottom,0px));
+    background:var(--glass);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+    border-inline-end:1px solid var(--line)}
+  footer{margin-inline-start:0}
+}
+.side-brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:800;font-size:1.55rem;color:var(--ink);padding:2px 8px 14px}
+.side-brand small{display:block;font-size:.6rem;letter-spacing:.42em;color:var(--violet);font-weight:700}
+.brand-mark{background:linear-gradient(140deg,#7c6cf8,#a855f7);color:#fff;border:none;box-shadow:0 10px 24px rgba(124,108,248,.45)}
+.side-search{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line);
+  background:var(--surface2);color:var(--muted);font-weight:600;text-align:start;margin-bottom:14px}
+.side-search .ic-svg{width:19px;height:19px}
+.side-search kbd{margin-inline-start:auto;font:inherit;font-size:.72rem;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:1px 7px}
+.side-nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;padding-bottom:10px;scrollbar-width:thin}
+.side-group{font-size:.74rem;font-weight:800;color:var(--muted);letter-spacing:.06em;padding:16px 12px 6px}
+.side-link{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:15px;text-decoration:none;font-weight:650;color:var(--ink);min-height:48px;transition:background .18s,transform .18s}
+.side-link:hover{background:var(--surface2)}
+.side-link.active{background:linear-gradient(135deg,rgba(124,108,248,.16),rgba(168,85,247,.14));color:var(--violet)}
+html[data-theme="dark"] .side-link.active{color:#c4b5fd}
+.side-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--c,#6d5df6);flex:none;box-shadow:0 6px 14px rgba(20,26,51,.18)}
+.side-ic .ic-svg{width:18px;height:18px}
+.side-foot{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.side-foot .plan-badge{align-self:flex-start}
+.side-account{display:flex;align-items:center;gap:11px;width:100%;padding:11px 13px;border-radius:16px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-weight:750;text-align:start;min-height:54px}
+.avatar-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-weight:800;
+  background:linear-gradient(140deg,#7c6cf8,#ec4899);font-size:1rem}
+.avatar-dot.big{width:52px;height:52px;font-size:1.35rem}
+.avatar-dot.xl{width:76px;height:76px;font-size:2rem;box-shadow:0 14px 30px rgba(124,108,248,.4)}
+
+/* ---------- شريط التطبيق العلوي (جوال) ---------- */
+.appbar{position:sticky;top:0;z-index:85;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px;
+  background:var(--glass);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);
+  border-bottom:1px solid var(--line)}
+.appbar-brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:1.4rem;color:var(--ink)}
+.appbar-brand .brand-mark{width:40px;height:40px;border-radius:13px;font-size:1.25rem}
+.appbar-actions{display:flex;align-items:center;gap:9px}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  display:grid;place-items:center;text-decoration:none;cursor:pointer}
+.icon-btn .ic-svg{width:20px;height:20px}
+.avatar-link .avatar-dot{width:36px;height:36px}
+.appbar .dd{position:relative}
+.appbar .dd-panel{position:fixed;inset-inline:14px;top:calc(70px + env(safe-area-inset-top,0px));max-height:72vh;overflow:auto;
+  border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);padding:18px;z-index:120}
+
+/* ---------- الشريط السفلي الجديد ---------- */
+.bottom-nav{position:fixed;inset-inline:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:90;
+  display:flex;align-items:flex-end;justify-content:space-around;gap:2px;padding:10px 8px 8px;border-radius:30px;
+  background:var(--glass);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid var(--glass-line);box-shadow:0 18px 44px rgba(38,32,110,.22)}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--muted);
+  font-size:.72rem;font-weight:700;padding:6px 10px;border-radius:18px;min-width:58px;transition:color .18s,transform .18s}
+.bottom-nav a .ic-svg{width:23px;height:23px}
+.bottom-nav a.active{color:var(--violet)}
+.bottom-nav a.active .ic-svg{transform:translateY(-2px) scale(1.08)}
+.bn-create{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;color:var(--muted);
+  font-size:.72rem;font-weight:700;padding:0 10px;cursor:pointer}
+.bn-create-ic{width:54px;height:54px;margin-top:-30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:1.9rem;font-weight:400;line-height:1;
+  background:linear-gradient(140deg,#7c6cf8,#ec4899);box-shadow:0 14px 30px rgba(168,85,247,.5);border:4px solid var(--bg)}
+@media (max-width:1023px){body{padding-bottom:104px}}
+
+/* ---------- الرئيسية الجديدة ---------- */
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:6px 0 18px}
+.home-greet-time{color:var(--violet);font-weight:800;font-size:.95rem}
+.home-greet{font-size:clamp(1.7rem,5.4vw,2.5rem);font-weight:800;line-height:1.25}
+.home-greet-sub{color:var(--muted);margin:4px 0 0}
+.home-avatar{text-decoration:none}
+.home-search{display:flex;align-items:center;gap:11px;width:100%;padding:16px 18px;border-radius:20px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);font-weight:650;box-shadow:var(--shadow);text-align:start;margin-bottom:18px;min-height:58px}
+.home-search .ic-svg{width:21px;height:21px}
+.home-hero{border-radius:30px;padding:28px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#5b4bf0 0%,#8b5cf6 48%,#ec4899 115%);box-shadow:0 26px 56px rgba(109,93,246,.38)}
+.home-hero::after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;inset-inline-end:-110px;top:-150px;
+  background:radial-gradient(circle,rgba(255,255,255,.35),transparent 65%)}
+.home-hero-txt{position:relative;z-index:1;max-width:640px}
+.home-hero-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+  padding:6px 13px;border-radius:999px;font-size:.82rem;font-weight:750}
+.home-hero-badge .ic-svg{width:16px;height:16px}
+.home-hero h3{font-size:clamp(1.55rem,4.6vw,2.3rem);font-weight:800;margin:14px 0 8px;line-height:1.3}
+.home-hero p{margin:0;color:rgba(255,255,255,.88)}
+.home-hero-cta{display:flex;flex-wrap:wrap;gap:11px;margin-top:20px}
+.btn-hero{background:#fff;color:#5b4bf0;border:none;border-radius:16px;padding:14px 24px;font-weight:800;min-height:54px;box-shadow:0 12px 26px rgba(0,0,0,.18)}
+.btn-hero-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:16px;
+  padding:14px 24px;font-weight:800;min-height:54px;text-decoration:none;display:inline-flex;align-items:center}
+body.logged-in .btn-hero{display:none}
+.home-hero-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:26px}
+.home-hero-stats>div{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:14px 12px;text-align:center;backdrop-filter:blur(8px)}
+.home-hero-stats b{display:block;font-size:1.55rem;line-height:1.15}
+.home-hero-stats small{display:block;color:rgba(255,255,255,.8);font-size:.74rem}
+.home-hero-stats span{display:block;font-size:.8rem;font-weight:700;margin-top:3px}
+@media (max-width:640px){.home-hero{padding:22px 18px}.home-hero-stats{grid-template-columns:repeat(2,1fr)}}
+.quick-row{display:flex;gap:14px;overflow-x:auto;padding:22px 2px 8px;scrollbar-width:none}
+.quick-row::-webkit-scrollbar{display:none}
+.quick{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:700;font-size:.84rem;flex:none;min-width:72px}
+.quick-ic{width:60px;height:60px;border-radius:21px;display:grid;place-items:center;color:#fff;background:var(--c);
+  box-shadow:0 12px 24px rgba(20,26,51,.20);transition:transform .18s}
+.quick:hover .quick-ic{transform:translateY(-3px)}
+.quick-ic .ic-svg{width:27px;height:27px}
+.home-sec-title{font-size:1.3rem;font-weight:800;margin:24px 0 14px}
+.feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media (max-width:640px){.feature-grid{grid-template-columns:1fr}}
+.feature{border-radius:26px;padding:22px;color:#fff;text-decoration:none;position:relative;overflow:hidden;background:var(--g);
+  box-shadow:0 18px 38px rgba(38,32,110,.22);transition:transform .18s;display:block}
+.feature:hover{transform:translateY(-3px)}
+.feature-ic{width:52px;height:52px;border-radius:17px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;margin-bottom:14px}
+.feature-ic .ic-svg{width:26px;height:26px}
+.feature b{display:block;font-size:1.2rem}
+.feature small{display:block;color:rgba(255,255,255,.88);margin-top:4px;line-height:1.6}
+.feature-go{display:inline-block;margin-top:14px;font-weight:800;font-size:.88rem;background:rgba(255,255,255,.18);padding:6px 14px;border-radius:999px}
+
+/* ---------- عناوين الصفحات والبطاقات والحقول ---------- */
+.sec-head{margin:4px 0 22px}
+.sec-head h2{font-size:clamp(1.8rem,5vw,2.5rem);font-weight:800}
+.sec-head p{color:var(--muted);max-width:720px}
+.card{border-radius:26px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+input[type="text"],input[type="email"],input[type="password"],input[type="search"],input[type="number"],input[type="url"],input[type="tel"],select,textarea{
+  border-radius:16px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);padding:14px 16px;min-height:54px;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px rgba(109,93,246,.16);background:var(--surface)}
+.btn{border-radius:16px;min-height:54px;font-weight:800}
+.btn-primary{background:linear-gradient(135deg,#6d5df6,#a855f7);color:#fff;border:none;box-shadow:0 14px 30px rgba(109,93,246,.38)}
+.small-btn{border-radius:14px;min-height:48px;font-weight:750}
+footer{border-top:1px solid var(--line);background:transparent;color:var(--muted)}
+
+/* ---------- حسابي والإعدادات: قوائم مجمعة ---------- */
+.profile-head{display:flex;align-items:center;gap:18px;padding:8px 2px 20px}
+.profile-head .greet{color:var(--violet);font-weight:800}
+.profile-head h2{font-size:clamp(1.5rem,4.6vw,2.1rem);font-weight:800}
+.profile-head p{color:var(--muted);margin:3px 0 0}
+.acc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:8px}
+.acc-stats a{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px 10px;text-align:center;text-decoration:none;box-shadow:var(--shadow)}
+.acc-stats b{display:block;font-size:1.6rem;color:var(--ink)}
+.acc-stats small{color:var(--muted);font-weight:700}
+.set-title{font-size:.86rem;font-weight:800;color:var(--muted);letter-spacing:.04em;margin:26px 6px 10px}
+.set-list{background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:var(--shadow)}
+.set-row2{display:flex;align-items:center;gap:13px;width:100%;padding:14px 16px;text-decoration:none;color:var(--ink);
+  background:none;border:none;border-bottom:1px solid var(--line);text-align:start;font:inherit;min-height:66px;cursor:default}
+a.set-row2,button.set-row2{cursor:pointer}
+a.set-row2:hover,button.set-row2:hover{background:var(--surface2)}
+.set-list>.set-row2:last-child{border-bottom:none}
+.set-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--c,#6d5df6);flex:none}
+.set-ic .ic-svg{width:20px;height:20px}
+.set-txt{flex:1;min-width:0}
+.set-txt b{display:block;font-weight:750;line-height:1.4}
+.set-txt small{display:block;color:var(--muted);line-height:1.5}
+.set-val{color:var(--muted);font-weight:650;text-align:end;word-break:break-word}
+.set-chev{color:var(--muted);font-size:1.5rem;line-height:1;flex:none}
+.set-row2.danger .set-txt b{color:#e11d48}
+.settings .theme-seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px}
+.settings .theme-seg button{border:none;background:transparent;padding:9px 14px;border-radius:11px;font-weight:750;color:var(--muted);min-height:42px}
+.settings .theme-seg button[aria-pressed="true"],.settings .theme-seg button.active{background:var(--surface);color:var(--ink);box-shadow:0 4px 12px rgba(20,26,51,.14)}
+@media (max-width:560px){.set-row2{flex-wrap:wrap}.settings .theme-seg{width:100%}.settings .theme-seg button{flex:1}}
+
+/* ---------- الأوراق السفلية: إنشاء وبحث ---------- */
+.sheet-backdrop{position:fixed;inset:0;z-index:200;background:rgba(12,14,34,.48);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-end;justify-content:center}
+.sheet-backdrop[hidden]{display:none}
+.sheet{background:var(--surface);color:var(--ink);width:min(640px,100%);max-height:88vh;overflow:auto;
+  border-radius:32px 32px 0 0;padding:14px 22px calc(24px + env(safe-area-inset-bottom,0px));
+  animation:sheetUp .38s cubic-bezier(.22,1,.36,1);box-shadow:var(--shadow-lg)}
+@keyframes sheetUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:1024px){.sheet-backdrop{align-items:center}.sheet{border-radius:32px}}
+.sheet-grab{width:48px;height:5px;border-radius:99px;background:var(--line);margin:2px auto 16px}
+.sheet h3{font-size:1.35rem;font-weight:800;margin-bottom:16px}
+.sheet-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sheet-grid a{display:block;text-decoration:none;color:var(--ink);background:var(--surface2);border:1px solid var(--line);
+  border-radius:22px;padding:18px;transition:transform .16s}
+.sheet-grid a:hover{transform:translateY(-2px)}
+.sheet-grid .set-ic{margin-bottom:11px}
+.sheet-grid b{display:block}
+.sheet-grid small{color:var(--muted)}
+.sheet-close{width:100%;margin-top:16px}
+.sheet-search input{width:100%}
+.search-results{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.search-results a{display:flex;align-items:center;gap:13px;padding:12px 12px;border-radius:17px;text-decoration:none;color:var(--ink);font-weight:700}
+.search-results a:hover{background:var(--surface2)}
+.search-results small{display:block;color:var(--muted);font-weight:550}
+.search-empty{color:var(--muted);text-align:center;padding:22px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* تحييد بقايا الشريط القديم والهيرو */
+.bottom-nav a::before,.bottom-nav a::after{display:none!important;content:none!important}
+.bottom-nav a{overflow:visible;min-height:0!important;justify-content:center!important;padding:6px 10px!important;text-shadow:none!important}
+.bottom-nav a .ic-svg{transform:none!important;filter:none!important;color:inherit!important}
+.bottom-nav a.active{color:var(--violet)!important;background:rgba(109,93,246,.12)!important;font-weight:800}
+.bottom-nav a.active .ic-svg{transform:translateY(-2px) scale(1.08)!important;color:var(--violet)!important}
+.bottom-nav::before,.bottom-nav::after{display:none!important;content:none!important}
+section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padding:26px 0 44px}
+.sec-head p{padding-inline-start:0}
+@media (max-width:1023px){.sidebar{display:none!important}}
+@media (min-width:1024px){body{padding-inline-start:272px}.bottom-nav{display:none!important}.appbar{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -1282,92 +1511,96 @@ button,a,input,select,textarea{touch-action:manipulation}
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
 </defs></svg>
 
-<nav>
-  <div class="wrap nav-in">
-    <a class="brand" href="#top"><span class="brand-mark">ر</span><span>رواج<small>RAWAJ</small></span></a>
-    <div class="nav-links">
-      <a href="#dashboard"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg>لوحتي</a>
-      <a href="#assistant"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg>المساعد الشخصي</a>
-      <a href="#studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg>استوديو المحتوى</a>
-      <a href="#design"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg>استوديو التصميم</a>
-      <a href="#products"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg>منتجاتي</a>
-      <a href="#sell"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg>أدوات البيع</a>
-      <a href="#calendar"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg>تقويم النشر</a>
-      <a href="#brand"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg>ذاكرة العلامة</a>
-      <a href="#plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
-      <a href="#account"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg>حسابي</a>
-    </div>
+<aside class="sidebar" aria-label="التنقل الرئيسي">
+  <a class="side-brand" href="#dashboard"><span class="brand-mark">ر</span><span>رواج<small>RAWAJ</small></span></a>
+  <button type="button" class="side-search" data-open-search><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg><span>ابحث في رواج…</span><kbd>⌘K</kbd></button>
+  <nav class="nav-links side-nav">
+    <div class="side-group">الرئيسية</div>
+    <a class="side-link" href="#dashboard"><span class="side-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg></span><span>لوحتي</span></a>
+    <a class="side-link" href="#assistant"><span class="side-ic" style="--c:#8b5cf6"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span>المساعد الشخصي</span></a>
+    <a class="side-link" href="#calendar"><span class="side-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span>تقويم النشر</span></a>
+    <div class="side-group">إنشاء</div>
+    <a class="side-link" href="#studio"><span class="side-ic" style="--c:#ec4899"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span>استوديو المحتوى</span></a>
+    <a class="side-link" href="#design"><span class="side-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span>استوديو التصميم</span></a>
+    <a class="side-link" href="#templates"><span class="side-ic" style="--c:#14b8a6"><svg class="ic-svg" aria-hidden="true"><use href="#i-layout"></use></svg></span><span>قوالب حسب مجالك</span></a>
+    <a class="side-link" href="#check"><span class="side-ic" style="--c:#22c55e"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span>فحص قبل النشر</span></a>
+    <div class="side-group">البيع والنمو</div>
+    <a class="side-link" href="#products"><span class="side-ic" style="--c:#f97316"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><span>منتجاتي</span></a>
+    <a class="side-link" href="#sell"><span class="side-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span>أدوات البيع</span></a>
+    <a class="side-link" href="#social"><span class="side-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span>ربط الحسابات</span></a>
+    <a class="side-link" href="#occasions"><span class="side-ic" style="--c:#a855f7"><svg class="ic-svg" aria-hidden="true"><use href="#i-calstar"></use></svg></span><span>مناسبات تبيع</span></a>
+    <a class="side-link" href="#brand"><span class="side-ic" style="--c:#eab308"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg></span><span>ذاكرة العلامة</span></a>
+    <div class="side-group">رواج</div>
+    <a class="side-link" href="#plans"><span class="side-ic" style="--c:#d4a017"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span>الاشتراكات</span></a>
+    <a class="side-link" href="#examples"><span class="side-ic" style="--c:#06b6d4"><svg class="ic-svg" aria-hidden="true"><use href="#i-lightbulb"></use></svg></span><span>أمثلة ملهمة</span></a>
+    <a class="side-link" href="#roadmap"><span class="side-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-route"></use></svg></span><span>رواج يكبر معك</span></a>
+    <a class="side-link" href="#about"><span class="side-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span>من نحن والدعم</span></a>
+    <a class="side-link" href="#faq"><span class="side-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span>أسئلة شائعة</span></a>
+  </nav>
+  <div class="side-foot">
+    <span class="plan-badge" id="planBadge">الخطة المجانية</span>
+    <button type="button" class="account-btn side-account" id="accountBtn"><span class="avatar-dot" id="accountAvatar">ر</span><span id="accountBtnTxt">تسجيل الدخول</span></button>
+  </div>
+</aside>
+<header class="appbar">
+  <a class="appbar-brand" href="#dashboard"><span class="brand-mark">ر</span><span>رواج</span></a>
+  <div class="appbar-actions">
+    <button type="button" class="icon-btn" data-open-search aria-label="بحث"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></button>
     <div class="dd">
-      <button type="button" class="dd-btn" id="sectionsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sectionsPanel">
-        <svg class="ic-svg" aria-hidden="true"><use href="#i-grid"></use></svg>الأقسام
-        <svg class="ic-svg dd-chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
-      </button>
+      <button type="button" class="icon-btn" id="sectionsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sectionsPanel" aria-label="كل الأقسام"><svg class="ic-svg" aria-hidden="true"><use href="#i-grid"></use></svg></button>
       <div class="dd-panel" id="sectionsPanel" hidden>
         <div class="dd-groups"><div class="dd-group"><h4>الشغل اليومي</h4><a class="dd-item" href="#dashboard"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg></span><span><b>لوحتك</b><small>استخدامك وحدود خطتك وخطواتك الأولى</small></span></a><a class="dd-item" href="#brand"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg></span><span><b>ذاكرة علامتك</b><small>جمهورك وميزتك ولهجتك مرة واحدة</small></span></a><a class="dd-item" href="#templates"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-layout"></use></svg></span><span><b>قوالب حسب مجالك</b><small>بداية جاهزة لمطعمك أو متجرك أو عيادتك</small></span></a></div><div class="dd-group"><h4>صناعة المحتوى</h4><a class="dd-item" href="#studio"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span><b>استوديو رواج</b><small>21 أداة محتوى باللهجات</small></span></a><a class="dd-item" href="#check"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span><b>فحص قبل النشر</b><small>درجة ونصائح قبل ما تنشر</small></span></a><a class="dd-item" href="#design"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span><b>استوديو التصميم</b><small>منشورات بصرية PNG بمقاسات النشر</small></span></a></div><div class="dd-group"><h4>البيع والنمو</h4><a class="dd-item" href="#products"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><span><b>كتالوج منتجاتك</b><small>منتجات وأسعار وقوائم جاهزة</small></span></a><a class="dd-item" href="#sell"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span><b>أدوات البيع</b><small>واتساب وQR وحاسبة إعلانات وردود</small></span></a><a class="dd-item" href="#assistant"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></span><span><b>المساعد الشخصي</b><small>محادثة بنماذج ذكاء اصطناعي تعرف علامتك</small></span></a><a class="dd-item" href="#calendar"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span><b>تقويم المحتوى</b><small>خطة نشر أسبوعية أو شهرية</small></span></a><a class="dd-item" href="#social"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span><b>ربط الحسابات</b><small>اربط فيسبوك وإنستغرام للنشر من رواج</small></span></a><a class="dd-item" href="#occasions"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span><b>مناسبات تبيع</b><small>مواسم قريبة وفكرة حملة لكل واحدة</small></span></a></div><div class="dd-group"><h4>رواج والاشتراك</h4><a class="dd-item" href="#plans"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span><b>خطط الاشتراك</b><small>Pro بـ9.99 وBusiness بـ24.99</small></span></a><a class="dd-item" href="#roadmap"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-route"></use></svg></span><span><b>رواج يكبر مع شغلك</b><small>مراحل البناء القادمة بوضوح</small></span></a><a class="dd-item" href="#about"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span><b>من نحن والدعم</b><small>قصتنا وروابط المساعدة</small></span></a><a class="dd-item" href="#faq"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span><b>أسئلة شائعة</b><small>كل ما تريد معرفته قبل البدء</small></span></a></div></div>
       </div>
     </div>
-    <a class="nav-direct" href="#plans">الاشتراكات</a>
-    <span class="plan-badge" id="planBadge">الخطة المجانية</span>
-    <button type="button" class="account-btn" id="accountBtn"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg><span id="accountBtnTxt">تسجيل الدخول</span></button>
-  </div>
-</nav>
-
-<header class="wrap hero" id="top">
-  <div>
-    <span class="hero-badge"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>منصة المحتوى والبيع العربية</span>
-    <h1>من أول فكرة…<br>لشغل <span class="hl">يروّج ويبيع</span></h1>
-    <p class="lead">منصة عربية للبائعين وصنّاع المحتوى والفرق في كل مكان: محتوى بلهجتك، تصاميم جاهزة للنشر، كتالوج منتجات، تقويم نشر، وذاكرة علامة تحفظ أسلوبك، ومساعد شخصي يعرف شغلك — كل تسويقك في مكان واحد، على الماك بوك والويندوز والآيفون والأندرويد.</p>
-    <div class="cta-row">
-      <button type="button" class="btn btn-primary" id="heroAccountBtn">أنشئ حسابك مجاناً</button>
-      <a class="btn btn-ghost" href="#assistant">المساعد الشخصي</a>
-      <a class="btn btn-ghost" href="#studio">جرّب الاستوديو</a>
-    </div>
-    <div class="hero-points">
-      <span>فصحى ولهجات عربية</span><span>بدون بطاقة للبداية</span><span>محتوى وتصميم ومنتجات</span><span>21 أداة محتوى + أدوات بيع</span><span>حساب موثّق بالإيميل وحفظ سحابي</span>
-    </div>
-  </div>
-  <div class="phone" aria-hidden="true">
-    <div class="phone-head">
-      <span class="avatar">م</span>
-      <div><b>متجرك على إنستغرام</b><small>منشور جهّزه رواج قبل دقيقة</small></div>
-    </div>
-    <div class="post">
-      وصل الجديد اللي كنتوا تستنوه 🔥<br>
-      جودة تفرق من أول استعمال، وسعر ما بيتكرر. اطلب اليوم قبل ما تخلص الكمية!<br>
-      <span class="tags">#تسوق_اونلاين #عروض #جديد</span>
-    </div>
-    <div class="post-actions">
-      <span class="chip"><svg class="ic-svg" aria-hidden="true"><use href="#i-heart"></use></svg>إعجاب</span><span class="chip"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg>تعليق</span><span class="chip"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg>مشاركة</span>
-    </div>
-    <div class="mini-stat">
-      <div><small>وقت وفّرته اليوم</small>منشور جاهز بدل ساعة تفكير</div>
-      <div>ثوانٍ<small>للتجهيز</small></div>
-    </div>
+    <a class="icon-btn avatar-link" href="#account" aria-label="حسابي"><span class="avatar-dot" id="accountAvatarM">ر</span></a>
   </div>
 </header>
 
-<section class="wrap" id="dashboard">
-  <div class="dash-greet">
-    <div class="dg-time" id="dashGreetTime">أهلاً وسهلاً</div>
-    <h3 id="dashGreetName">أهلاً وسهلاً في رواج</h3>
-    <p id="dashGreetSub">لوحة تحكمك جاهزة — تابع شغلك وحدود خطتك من هون.</p>
-  </div>
-  <div class="sec-head">
-    <h2>لوحتك</h2>
-    <p>متابعة سريعة لاستخدامك وحدود خطتك، واختصارات لشغلك اليومي. بحسابك الموثّق يرجع شغلك من أي جهاز.</p>
-  </div>
-  <div class="dash">
-    <div class="card stat"><small>محتوى جهّزته</small><b id="dMade">0</b><div class="sub">توليدة في الجلسة</div></div>
-    <div class="card stat"><small>رصيدك المتبقي</small><b id="dCredits">5</b><div class="sub" id="dCreditsSub">من 5 مجانية</div></div>
-    <div class="card stat"><small>منشورات محفوظة</small><b id="dSaved">0</b><div class="sub" id="dSavedSub">في مكتبتك بالأسفل</div></div>
-    <div class="card stat"><small>منتجاتك وتصاميمك</small><b id="dProjects">0</b><div class="sub" id="dPlanSub">خطتك: المجانية</div></div>
-  </div>
 
-  <div class="shortcuts">
-    <a class="card shortcut" href="#assistant"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span><b>المساعد الشخصي</b><small>اسأله عن محتواك ومنتجاتك</small></span></a>
-    <a class="card shortcut" href="#studio"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span><b>جهّز محتوى</b><small>21 أداة بلهجتك</small></span></a>
-    <a class="card shortcut" href="#design"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span><b>صمّم منشوراً</b><small>صورة PNG بمقاس النشر</small></span></a>
-    <a class="card shortcut" href="#sell"><span class="s-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span><b>أدوات البيع</b><small>واتساب وQR وحاسبة إعلانات</small></span></a>
+
+<section class="wrap" id="dashboard">
+  <div class="home-head">
+    <div>
+      <div class="home-greet-time" id="dashGreetTime">أهلاً وسهلاً</div>
+      <h2 class="home-greet" id="dashGreetName">أهلاً وسهلاً في رواج</h2>
+      <p class="home-greet-sub" id="dashGreetSub">لوحة تحكمك جاهزة — تابع شغلك وحدود خطتك من هون.</p>
+    </div>
+    <a class="home-avatar" href="#account" aria-label="حسابي"><span class="avatar-dot big" id="homeAvatar">ر</span></a>
+  </div>
+  <button type="button" class="home-search" data-open-search><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg><span>ابحث عن أداة أو قسم…</span></button>
+  <div class="home-hero">
+    <div class="home-hero-txt">
+      <span class="home-hero-badge"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>منصة المحتوى والبيع العربية</span>
+      <h3>من أول فكرة… لشغل يروّج ويبيع</h3>
+      <p>محتوى بلهجتك، تصاميم جاهزة، كتالوج منتجات، تقويم نشر، ومساعد شخصي يعرف شغلك — كل تسويقك في مكان واحد.</p>
+      <div class="home-hero-cta">
+        <button type="button" class="btn btn-hero" id="heroAccountBtn">أنشئ حسابك مجاناً</button>
+        <a class="btn btn-hero-ghost" href="#studio">جرّب الاستوديو</a>
+      </div>
+    </div>
+    <div class="home-hero-stats">
+      <div><b id="dCredits">5</b><small id="dCreditsSub">من 5 مجانية</small><span>رصيدك المتبقي</span></div>
+      <div><b id="dMade">0</b><small>توليدة في الجلسة</small><span>محتوى جهّزته</span></div>
+      <div><b id="dSaved">0</b><small id="dSavedSub">في مكتبتك</small><span>منشورات محفوظة</span></div>
+      <div><b id="dProjects">0</b><small id="dPlanSub">خطتك: المجانية</small><span>منتجاتك وتصاميمك</span></div>
+    </div>
+  </div>
+  <div class="quick-row" aria-label="اختصارات سريعة">
+    <a class="quick" href="#studio"><span class="quick-ic" style="--c:#ec4899"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span>محتوى</span></a>
+    <a class="quick" href="#design"><span class="quick-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span>تصميم</span></a>
+    <a class="quick" href="#assistant"><span class="quick-ic" style="--c:#8b5cf6"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span>المساعد</span></a>
+    <a class="quick" href="#products"><span class="quick-ic" style="--c:#f97316"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><span>منتجاتي</span></a>
+    <a class="quick" href="#sell"><span class="quick-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span>البيع</span></a>
+    <a class="quick" href="#calendar"><span class="quick-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span>التقويم</span></a>
+    <a class="quick" href="#social"><span class="quick-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span>الربط</span></a>
+    <a class="quick" href="#brand"><span class="quick-ic" style="--c:#eab308"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg></span><span>علامتي</span></a>
+  </div>
+  <h3 class="home-sec-title">ابدأ من هنا</h3>
+  <div class="feature-grid">
+    <a class="feature" href="#assistant" style="--g:linear-gradient(135deg,#7c6cf8,#a855f7)"><span class="feature-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><b>المساعد الشخصي</b><small>اسأله عن محتواك ومنتجاتك وخططك</small><span class="feature-go">افتح ←</span></a>
+    <a class="feature" href="#studio" style="--g:linear-gradient(135deg,#ec4899,#f43f5e)"><span class="feature-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><b>استوديو المحتوى</b><small>21 أداة بلهجتك: منشورات وإعلانات ووصف منتجات</small><span class="feature-go">افتح ←</span></a>
+    <a class="feature" href="#design" style="--g:linear-gradient(135deg,#f59e0b,#f97316)"><span class="feature-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><b>استوديو التصميم</b><small>منشورات بصرية PNG بمقاسات النشر</small><span class="feature-go">افتح ←</span></a>
+    <a class="feature" href="#sell" style="--g:linear-gradient(135deg,#0ea5e9,#2563eb)"><span class="feature-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><b>أدوات البيع</b><small>واتساب وQR وحاسبة إعلانات وردود جاهزة</small><span class="feature-go">افتح ←</span></a>
   </div>
   <div class="card dash-card">
     <div class="dash-tools">
@@ -1999,88 +2232,85 @@ button,a,input,select,textarea{touch-action:manipulation}
 
 
 <section class="wrap" id="account">
-  <div class="acc-hero">
-    <div class="greet" id="accGreet">أهلاً وسهلاً</div>
-    <h2 id="accWelcome">حسابك في رواج</h2>
-    <p id="accWelcomeSub">كل بيانات حسابك وخطتك وشغلك في مكان واحد.</p>
-  </div>
-  <div class="acc-grid">
-    <div class="acc-card"><h3>بيانات الحساب</h3>
-      <div class="acc-line"><span>الاسم</span><b id="accName2">—</b></div>
-      <div class="acc-line"><span>البريد الإلكتروني</span><b id="accEmail2" dir="ltr">—</b></div>
-      <div class="acc-line"><span>حالة التوثيق</span><b id="accVerified2">—</b></div>
-      <div class="acc-line"><span>الحفظ السحابي</span><b>مفعّل على حسابك</b></div>
-    </div>
-    <div class="acc-card"><h3>الخطة والحدود</h3>
-      <div class="acc-line"><span>خطتك الحالية</span><b id="accPlan2">—</b></div>
-      <div class="acc-line"><span>رصيد التوليد المتبقي</span><b id="accCredits2">—</b></div>
-      <div class="acc-line"><span>حدود خطتك</span><b id="accLimits2">—</b></div>
-      <div class="acc-line"><span>التجديد</span><b id="accRenew2">—</b></div>
-      <div class="acc-actions"><a class="small-btn" href="#plans">إدارة الاشتراك والترقية</a></div>
-    </div>
-    <div class="acc-card"><h3>شغلك في رواج</h3>
-      <div class="acc-line"><span>مشاريعي</span><b id="accProjects2">0</b></div>
-      <div class="acc-line"><span>منشوراتي المحفوظة</span><b id="accSaved2">0</b></div>
-      <div class="acc-line"><span>منتجاتي</span><b id="accProducts2">0</b></div>
-      <div class="acc-actions"><a class="small-btn" href="#studio">الاستوديو</a><a class="small-btn" href="#products">منتجاتي</a><a class="small-btn" href="#calendar">تقويم النشر</a></div>
-    </div>
-    <div class="acc-card"><h3>ربط الحسابات</h3>
-      <p style="margin:0 0 12px;color:var(--muted)">اربط فيسبوك وإنستغرام للنشر من رواج مباشرة، بالربط الرسمي وبدون ما نطلب كلمة سرك.</p>
-      <div class="acc-actions"><a class="small-btn" href="#social">ربط فيسبوك وإنستغرام</a></div>
-    </div>
-    <div class="acc-card"><h3>الأمان</h3>
-      <div class="acc-actions">
-        <button type="button" class="small-btn" id="accPassBtn">تغيير كلمة السر</button>
-        <button type="button" class="small-btn" id="accLogoutBtn2">تسجيل الخروج</button>
-        <button type="button" class="small-btn btn-danger" id="accDeleteBtn2">حذف الحساب نهائياً</button>
-      </div>
-      <p id="accPassMsg" style="margin:12px 0 0;color:var(--muted)" hidden></p>
-    </div>
-    <div class="acc-card"><h3>الدعم والروابط</h3>
-      <div class="acc-line"><span>الدعم</span><b><a href="mailto:info@rawaj.top">info@rawaj.top</a></b></div>
-      <div class="acc-links" style="margin-top:12px">
-        <a href="/privacy.html">سياسة الخصوصية</a><a href="/terms.html">الشروط والأحكام</a>
-        <a href="/refund.html">سياسة الاسترداد</a><a href="/data-deletion.html">حذف البيانات</a>
-      </div>
+  <div class="profile-head">
+    <span class="avatar-dot xl" id="accAvatar">ر</span>
+    <div class="profile-txt">
+      <div class="greet" id="accGreet">أهلاً وسهلاً</div>
+      <h2 id="accWelcome">حسابك في رواج</h2>
+      <p id="accWelcomeSub">كل بيانات حسابك وخطتك وشغلك في مكان واحد.</p>
     </div>
   </div>
+  <div class="acc-stats">
+    <a href="#studio"><b id="accProjects2">0</b><small>مشاريعي</small></a>
+    <a href="#studio"><b id="accSaved2">0</b><small>منشوراتي</small></a>
+    <a href="#products"><b id="accProducts2">0</b><small>منتجاتي</small></a>
+  </div>
+
+  <h3 class="set-title">بيانات الحساب</h3>
+  <div class="set-list">
+    <div class="set-row2"><span class="set-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>الاسم</b></span><span class="set-val"><b id="accName2">—</b></span></div>
+    <div class="set-row2"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-mail"></use></svg></span><span class="set-txt"><b>البريد الإلكتروني</b></span><span class="set-val"><b id="accEmail2" dir="ltr">—</b></span></div>
+    <div class="set-row2"><span class="set-ic" style="--c:#22c55e"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حالة التوثيق</b></span><span class="set-val"><b id="accVerified2">—</b></span></div>
+    <div class="set-row2"><span class="set-ic" style="--c:#14b8a6"><svg class="ic-svg" aria-hidden="true"><use href="#i-refresh"></use></svg></span><span class="set-txt"><b>الحفظ السحابي</b></span><span class="set-val"><b>مفعّل على حسابك</b></span></div>
+  </div>
+
+  <h3 class="set-title">الخطة والحدود</h3>
+  <div class="set-list">
+    <a class="set-row2" href="#plans"><span class="set-ic" style="--c:#d4a017"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span class="set-txt"><b>خطتك الحالية</b></span><span class="set-val"><b id="accPlan2">—</b></span><span class="set-chev">‹</span></a>
+    <div class="set-row2"><span class="set-ic" style="--c:#8b5cf6"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span class="set-txt"><b>رصيد التوليد المتبقي</b></span><span class="set-val"><b id="accCredits2">—</b></span></div>
+    <div class="set-row2"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg></span><span class="set-txt"><b>حدود خطتك</b></span><span class="set-val"><b id="accLimits2">—</b></span></div>
+    <div class="set-row2"><span class="set-ic" style="--c:#ec4899"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span class="set-txt"><b>التجديد</b></span><span class="set-val"><b id="accRenew2">—</b></span></div>
+  </div>
+
   <div class="settings" id="settings">
-    <h3>الإعدادات</h3>
-    <p style="color:var(--muted);margin:0">تحكّم بمظهر رواج وإشعاراتك وحسابك من مكان واحد.</p>
-    <div class="set-group"><h4>المظهر واللغة</h4>
-      <div class="set-row"><div><div class="t">المظهر</div><div class="d">فاتح، داكن، أو حسب جهازك</div></div>
-        <div class="theme-seg" role="group" aria-label="المظهر">
+    <h3 class="set-title">الإعدادات</h3>
+    <div class="set-list">
+      <div class="set-row2"><span class="set-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-sun"></use></svg></span>
+        <span class="set-txt"><b>المظهر</b><small>فاتح، داكن، أو حسب جهازك</small></span>
+        <span class="theme-seg" role="group" aria-label="المظهر">
           <button type="button" data-theme-pref="light">فاتح</button>
           <button type="button" data-theme-pref="dark">داكن</button>
           <button type="button" data-theme-pref="auto">تلقائي</button>
-        </div></div>
-      <div class="set-row"><div><div class="t">لغة الواجهة</div><div class="d">العربية هي لغة رواج الحالية</div></div>
+        </span></div>
+      <div class="set-row2"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-type"></use></svg></span>
+        <span class="set-txt"><b>لغة الواجهة</b><small>العربية هي لغة رواج الحالية</small></span>
         <select id="setLang" aria-label="لغة الواجهة" style="width:auto"><option value="ar">العربية</option></select></div>
     </div>
-    <div class="set-group"><h4>الإشعارات</h4>
-      <div class="set-row"><div><div class="t">تنبيهات الحساب والاشتراك</div><div class="d">رسائل مهمة عن حسابك وخطتك</div></div>
+
+    <h3 class="set-title">الإشعارات</h3>
+    <div class="set-list">
+      <div class="set-row2"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-bell"></use></svg></span>
+        <span class="set-txt"><b>تنبيهات الحساب والاشتراك</b><small>رسائل مهمة عن حسابك وخطتك</small></span>
         <label class="switch"><input type="checkbox" id="setNotifAccount"><i></i></label></div>
-      <div class="set-row"><div><div class="t">نصائح وأفكار محتوى</div><div class="d">اقتراحات تساعدك تنشر بانتظام</div></div>
+      <div class="set-row2"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-lightbulb"></use></svg></span>
+        <span class="set-txt"><b>نصائح وأفكار محتوى</b><small>اقتراحات تساعدك تنشر بانتظام</small></span>
         <label class="switch"><input type="checkbox" id="setNotifTips"><i></i></label></div>
     </div>
-    <div class="set-group"><h4>الحساب والأمان</h4>
-      <div class="set-row"><div><div class="t">الاشتراك والخطة</div><div class="d">خطتك وحدودك والترقية</div></div><a href="#plans">إدارة الاشتراك ←</a></div>
-      <div class="set-row"><div><div class="t">ربط الحسابات</div><div class="d">فيسبوك وإنستغرام بالربط الرسمي</div></div><a href="#social">ربط الحسابات ←</a></div>
-      <div class="set-row"><div><div class="t">تغيير كلمة السر</div><div class="d">بنبعتلك رابط مصمّم على إيميلك</div></div>
-        <button type="button" class="small-btn" id="setPassBtn">تغيير</button></div>
-      <div class="set-row"><div><div class="t">حذف الحساب نهائياً</div><div class="d">بينحذف حسابك وكل شغلك بدون رجعة</div></div>
-        <button type="button" class="small-btn btn-danger" id="setDeleteBtn">حذف الحساب</button></div>
+
+    <h3 class="set-title">الحساب والأمان</h3>
+    <div class="set-list">
+      <a class="set-row2" href="#plans"><span class="set-ic" style="--c:#d4a017"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span class="set-txt"><b>الاشتراك والخطة</b><small>خطتك وحدودك والترقية</small></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="#social"><span class="set-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span class="set-txt"><b>ربط الحسابات</b><small>فيسبوك وإنستغرام بالربط الرسمي</small></span><span class="set-chev">‹</span></a>
+      <button type="button" class="set-row2" id="setPassBtn"><span class="set-ic" style="--c:#22c55e"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b><small>بنبعتلك رابط مصمّم على إيميلك</small></span><span class="set-chev">‹</span></button>
+      <button type="button" class="set-row2 danger" id="setDeleteBtn"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b><small>بينحذف حسابك وكل شغلك بدون رجعة</small></span><span class="set-chev">‹</span></button>
     </div>
-    <div class="set-group"><h4>الدعم وحول رواج</h4>
-      <div class="set-row"><div><div class="t">الدعم</div><div class="d">راسلنا وبنرد عليك</div></div><a href="mailto:info@rawaj.top">info@rawaj.top</a></div>
-      <div class="set-row"><div><div class="t">الأسئلة الشائعة</div></div><a href="#faq">افتح ←</a></div>
-      <div class="set-row"><div><div class="t">سياسة الخصوصية</div></div><a href="/privacy.html">افتح ←</a></div>
-      <div class="set-row"><div><div class="t">الشروط والأحكام</div></div><a href="/terms.html">افتح ←</a></div>
-      <div class="set-row"><div><div class="t">سياسة الاسترداد</div></div><a href="/refund.html">افتح ←</a></div>
-      <div class="set-row"><div><div class="t">حذف البيانات</div></div><a href="/data-deletion.html">افتح ←</a></div>
-      <div class="set-row"><div><div class="t">حول رواج</div><div class="d">منصة عربية للمحتوى والتسويق للبائعين وصنّاع المحتوى</div></div><a href="#about">اعرف أكثر ←</a></div>
-      <div class="set-row"><div><div class="t">تسجيل الخروج</div></div>
-        <button type="button" class="small-btn" id="setLogoutBtn">تسجيل الخروج</button></div>
+    <p id="accPassMsg" style="margin:10px 4px 0;color:var(--muted)" hidden></p>
+    <div class="set-list" style="margin-top:14px">
+      <button type="button" class="set-row2" id="accPassBtn"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b></span><span class="set-chev">‹</span></button>
+      <button type="button" class="set-row2" id="accLogoutBtn2"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b></span><span class="set-chev">‹</span></button>
+      <button type="button" class="set-row2 danger" id="accDeleteBtn2"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b></span><span class="set-chev">‹</span></button>
+    </div>
+
+    <h3 class="set-title">الدعم وحول رواج</h3>
+    <div class="set-list">
+      <a class="set-row2" href="mailto:info@rawaj.top"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-mail"></use></svg></span><span class="set-txt"><b>الدعم</b><small>راسلنا وبنرد عليك</small></span><span class="set-val"><b dir="ltr">info@rawaj.top</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="#faq"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span class="set-txt"><b>الأسئلة الشائعة</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="/privacy.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>سياسة الخصوصية</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="/terms.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-list"></use></svg></span><span class="set-txt"><b>الشروط والأحكام</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="/refund.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-refresh"></use></svg></span><span class="set-txt"><b>سياسة الاسترداد</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="/data-deletion.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف البيانات</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="#about"><span class="set-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span class="set-txt"><b>حول رواج</b><small>منصة عربية للمحتوى والتسويق</small></span><span class="set-chev">‹</span></a>
+      <button type="button" class="set-row2" id="setLogoutBtn"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b></span><span class="set-chev">‹</span></button>
     </div>
   </div>
 </section>
@@ -2191,12 +2421,35 @@ button,a,input,select,textarea{touch-action:manipulation}
   </div>
 </div>
 
-<div class="bottom-nav" role="navigation" aria-label="التنقل السريع"><span class="bn-pill" aria-hidden="true"></span>
-  <a href="#dashboard" data-spy="top"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg>لوحتي</a>
-  <a href="#assistant" data-spy="assistant"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg>المساعد</a>
-  <a href="#studio" data-spy="studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg>الاستوديو</a>
-  <a href="#account" data-spy="account"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg>حسابي</a>
-  <a href="#plans" data-spy="plans"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg>الاشتراكات</a>
+<div class="bottom-nav" role="navigation" aria-label="التنقل السريع">
+  <a href="#dashboard" data-spy="dashboard"><svg class="ic-svg" aria-hidden="true"><use href="#i-home"></use></svg><span>الرئيسية</span></a>
+  <a href="#studio" data-spy="studio"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg><span>الاستوديو</span></a>
+  <button type="button" class="bn-create" id="createBtn" aria-label="إنشاء جديد"><span class="bn-create-ic">+</span><span>إنشاء</span></button>
+  <a href="#assistant" data-spy="assistant"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg><span>المساعد</span></a>
+  <a href="#account" data-spy="account"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg><span>حسابي</span></a>
+</div>
+<div class="sheet-backdrop" id="createSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="إنشاء جديد">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h3>شو بدك تعمل؟</h3>
+    <div class="sheet-grid">
+      <a href="#studio"><span class="set-ic" style="--c:#ec4899"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><b>محتوى جديد</b><small>منشور أو إعلان بلهجتك</small></a>
+      <a href="#design"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><b>تصميم منشور</b><small>صورة PNG جاهزة للنشر</small></a>
+      <a href="#products"><span class="set-ic" style="--c:#f97316"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><b>منتج جديد</b><small>أضفه لكتالوجك</small></a>
+      <a href="#assistant"><span class="set-ic" style="--c:#8b5cf6"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><b>اسأل المساعد</b><small>خطة أو فكرة أو رد جاهز</small></a>
+      <a href="#calendar"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><b>جدول منشور</b><small>رتّب أسبوع النشر</small></a>
+      <a href="#sell"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><b>أداة بيع</b><small>واتساب وQR وحاسبات</small></a>
+    </div>
+    <button type="button" class="btn btn-ghost sheet-close" data-close-sheet>إغلاق</button>
+  </div>
+</div>
+<div class="sheet-backdrop" id="searchSheet" hidden>
+  <div class="sheet sheet-search" role="dialog" aria-modal="true" aria-label="البحث في رواج">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <input type="search" id="globalSearch" placeholder="ابحث عن قسم أو أداة…" aria-label="ابحث عن قسم أو أداة" autocomplete="off">
+    <div class="search-results" id="searchResults"></div>
+    <button type="button" class="btn btn-ghost sheet-close" data-close-sheet>إغلاق</button>
+  </div>
 </div>
 
 
@@ -4619,7 +4872,7 @@ button,a,input,select,textarea{touch-action:manipulation}
 </script>
 
 <script>
-/* rawaj-redesign-2026-12: كل قسم بقائمة لحال + شريط زجاجي متحرك + صفحة حسابي */
+/* rawaj-rebuild-2026-12: هيكل تطبيق جديد — تنقل جانبي/سفلي، بحث شامل، ورقة إنشاء، حسابي */
 (function(){
   "use strict";
   var sections = Array.prototype.slice.call(document.querySelectorAll("section.wrap[id]"));
@@ -4629,33 +4882,93 @@ button,a,input,select,textarea{touch-action:manipulation}
     if (h === "top" || h === "") return "dashboard";
     return ids.indexOf(h) >= 0 ? h : "dashboard";
   }
-  function movePill(){
-    var nav = document.querySelector(".bottom-nav"); if(!nav) return;
-    var pill = nav.querySelector(".bn-pill"), act = nav.querySelector("a.active");
-    if(!pill || !act){ if(pill) pill.style.opacity = "0"; return; }
-    pill.style.opacity = "1";
-    pill.style.width = act.offsetWidth + "px";
-    pill.style.transform = "translateX(" + (act.offsetLeft) + "px)";
-    pill.style.left = "0"; pill.style.right = "auto";
-  }
   function show(){
     var id = current();
     document.body.classList.add("view-mode");
     document.body.classList.toggle("view-home", id === "dashboard");
     sections.forEach(function(x){ x.classList.toggle("view-active", x.id === id); });
-    document.querySelectorAll(".bottom-nav a").forEach(function(a){
-      a.classList.toggle("active", a.getAttribute("href") === "#" + id);
-    });
-    document.querySelectorAll(".nav-links a").forEach(function(a){
+    document.querySelectorAll(".bottom-nav a, .side-nav a").forEach(function(a){
       a.classList.toggle("active", a.getAttribute("href") === "#" + id);
     });
     window.scrollTo({top:0, behavior:"instant"});
-    requestAnimationFrame(movePill);
     if (id === "account") fillAccount();
   }
   window.addEventListener("hashchange", show);
-  window.addEventListener("resize", movePill);
 
+  /* الأوراق: إنشاء + بحث */
+  function openSheet(id){
+    var el = document.getElementById(id); if(!el) return;
+    el.hidden = false; document.body.style.overflow = "hidden";
+    var inp = el.querySelector("input"); if(inp) setTimeout(function(){ inp.focus(); }, 60);
+  }
+  function closeSheets(){
+    ["createSheet","searchSheet"].forEach(function(id){
+      var el = document.getElementById(id); if(el) el.hidden = true;
+    });
+    document.body.style.overflow = "";
+  }
+  var createBtn = document.getElementById("createBtn");
+  if (createBtn) createBtn.addEventListener("click", function(){ openSheet("createSheet"); });
+  document.querySelectorAll("[data-open-search]").forEach(function(b){
+    b.addEventListener("click", function(){ openSheet("searchSheet"); renderSearch(""); });
+  });
+  document.querySelectorAll("[data-close-sheet]").forEach(function(b){
+    b.addEventListener("click", closeSheets);
+  });
+  ["createSheet","searchSheet"].forEach(function(id){
+    var el = document.getElementById(id); if(!el) return;
+    el.addEventListener("click", function(ev){ if(ev.target === el) closeSheets(); });
+    el.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", closeSheets); });
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape") closeSheets();
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k"){
+      ev.preventDefault(); openSheet("searchSheet"); renderSearch("");
+    }
+  });
+
+  /* البحث الشامل في الأقسام */
+  var SEARCH_ITEMS = [
+    ["dashboard","لوحتي","رئيسيتك وإحصائياتك وخطواتك الأولى","gauge","#6d5df6"],
+    ["assistant","المساعد الشخصي","محادثة تعرف علامتك ومنتجاتك","sparkles","#8b5cf6"],
+    ["studio","استوديو المحتوى","21 أداة محتوى باللهجات","pen","#ec4899"],
+    ["design","استوديو التصميم","منشورات بصرية PNG بمقاسات النشر","palette","#f59e0b"],
+    ["templates","قوالب حسب مجالك","بداية جاهزة لمطعمك أو متجرك أو عيادتك","layout","#14b8a6"],
+    ["check","فحص قبل النشر","درجة ونصائح قبل ما تنشر","shield","#22c55e"],
+    ["products","منتجاتي","كتالوج منتجات وأسعار وقوائم جاهزة","package","#f97316"],
+    ["sell","أدوات البيع","واتساب وQR وحاسبة إعلانات وردود","trending","#ef4444"],
+    ["calendar","تقويم النشر","خطة نشر أسبوعية أو شهرية","calendar","#0ea5e9"],
+    ["social","ربط الحسابات","اربط فيسبوك وإنستغرام للنشر من رواج","message","#3b82f6"],
+    ["occasions","مناسبات تبيع","مواسم قريبة وفكرة حملة لكل واحدة","calstar","#a855f7"],
+    ["brand","ذاكرة العلامة","جمهورك وميزتك ولهجتك مرة واحدة","gem","#eab308"],
+    ["plans","الاشتراكات","Pro بـ9.99 وBusiness بـ24.99","crown","#d4a017"],
+    ["examples","أمثلة ملهمة","شوف شو بيقدر رواج يعمل","lightbulb","#06b6d4"],
+    ["roadmap","رواج يكبر معك","مراحل البناء القادمة بوضوح","route","#64748b"],
+    ["account","حسابي والإعدادات","بياناتك وخطتك والمظهر والإشعارات","user","#6d5df6"],
+    ["about","من نحن والدعم","قصتنا وروابط المساعدة","info","#94a3b8"],
+    ["faq","أسئلة شائعة","كل ما تريد معرفته قبل البدء","help","#94a3b8"]
+  ];
+  function renderSearch(q){
+    var box = document.getElementById("searchResults"); if(!box) return;
+    q = (q || "").trim();
+    var items = SEARCH_ITEMS.filter(function(it){
+      return !q || it[1].indexOf(q) >= 0 || it[2].indexOf(q) >= 0;
+    });
+    if (!items.length){
+      box.innerHTML = '<div class="search-empty">ما لقينا شي بهالاسم، جرّب كلمة ثانية.</div>';
+      return;
+    }
+    box.innerHTML = items.map(function(it){
+      return '<a href="#' + it[0] + '"><span class="set-ic" style="--c:' + it[4] + '">' +
+        '<svg class="ic-svg" aria-hidden="true"><use href="#i-' + it[3] + '"></use></svg></span>' +
+        '<span>' + it[1] + '<small>' + it[2] + '</small></span></a>';
+    }).join("");
+    box.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", closeSheets); });
+  }
+  var gs = document.getElementById("globalSearch");
+  if (gs) gs.addEventListener("input", function(){ renderSearch(gs.value); });
+
+  /* بيانات الحساب والتحية */
   var acc = null;
   window.__rawajAccountUpdate = function(user, state, limits){
     acc = {user:user, state:state, limits:limits};
@@ -4663,6 +4976,10 @@ button,a,input,select,textarea{touch-action:manipulation}
     fillAccount();
   };
   function txt(id, v){ var e = document.getElementById(id); if(e) e.textContent = v; }
+  function setAvatars(name){
+    var ch = (name || "ر").trim().charAt(0) || "ر";
+    ["accountAvatar","accountAvatarM","homeAvatar","accAvatar"].forEach(function(id){ txt(id, ch); });
+  }
   function fillAccount(){
     var h = new Date().getHours();
     var greet = (h >= 5 && h < 12) ? "صباح الخير" : "مسا الخير";
@@ -4671,6 +4988,7 @@ button,a,input,select,textarea{touch-action:manipulation}
     if (acc && acc.user && acc.user.verified){
       var brand = (document.getElementById("bName") || {}).value || "";
       var name = brand.trim() || (acc.user.email || "").split("@")[0];
+      setAvatars(name);
       txt("accWelcome", "أهلاً وسهلاً، " + name);
       txt("dashGreetName", "أهلاً وسهلاً، " + name);
       txt("dashGreetSub", greet + " — شغلك محفوظ على حسابك ويرجع من أي جهاز.");
@@ -4686,6 +5004,7 @@ button,a,input,select,textarea{touch-action:manipulation}
       txt("accSaved2", acc.state.saved.length);
       txt("accProducts2", acc.state.products.length);
     } else {
+      setAvatars("ر");
       txt("accWelcome", "أهلاً وسهلاً في رواج");
       txt("dashGreetName", "أهلاً وسهلاً في رواج");
       txt("dashGreetSub", "سجّل دخولك بحسابك الموثّق وبيظهر اسمك هون وشغلك بيتحفظ على حسابك.");
@@ -4694,13 +5013,16 @@ button,a,input,select,textarea{touch-action:manipulation}
       txt("accPlan2","المجانية"); txt("accRenew2","—");
     }
   }
-  document.getElementById("accLogoutBtn2").addEventListener("click", function(){
+  var lo = document.getElementById("accLogoutBtn2");
+  if (lo) lo.addEventListener("click", function(){
     var b = document.getElementById("accLogoutBtn"); if(b) b.click();
   });
-  document.getElementById("accDeleteBtn2").addEventListener("click", function(){
+  var del = document.getElementById("accDeleteBtn2");
+  if (del) del.addEventListener("click", function(){
     var b = document.getElementById("accDeleteBtn"); if(b) b.click();
   });
-  document.getElementById("accPassBtn").addEventListener("click", function(){
+  var pass = document.getElementById("accPassBtn");
+  if (pass) pass.addEventListener("click", function(){
     var msg = document.getElementById("accPassMsg"); msg.hidden = false;
     if (!acc || !acc.user || !acc.user.email){ msg.textContent = "سجّل دخولك أولاً."; return; }
     msg.textContent = "عم نرسل رابط تغيير كلمة السر لإيميلك…";
