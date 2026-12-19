@@ -10,7 +10,9 @@
 // اختياري: TELEGRAM_ALLOWED_CHAT_IDS / TELEGRAM_ALLOWED_USER_IDS (فواصل)
 //           AI_TEAM_MODEL_<NAME> لتجاوز نموذج أي عضو، AI_TEAM_FALLBACK_MODEL للاحتياطي.
 //           TELEGRAM_NOTIFY_CHAT_ID معرف محادثة/قروب تصل إليه ملخصات نقاش GitHub
-//           (يظهر للمستخدم بأمر /id عند البوت؛ ليس سراً).
+//           (ليس سراً). TELEGRAM_OWNER_USER_ID هو صاحب البوت الوحيد المسموح
+//           له بتغيير وجهة الإشعارات تلقائياً بأمر /id؛ تُحفظ الوجهة الجديدة
+//           في Firestore الخاص بالخادم وتتقدّم على المتغير عند الإرسال.
 // POST /telegram/notify — سير عمل GitHub يرسل ملخص النقاش هنا بعد اكتماله،
 // والخادم يوصله بالبوت. التوثيق: Bearer بنفس OPENROUTER_API_KEY المحفوظ
 // أصلاً في الطرفين (أسرار GitHub وأسرار الـWorker) — لا مفتاح جديد،
@@ -154,6 +156,139 @@ async function sendLong(env, chatId, text, replyTo) {
   return allOk;
 }
 
+
+// ---------- وجهة إشعارات النقاش: حفظ تلقائي محمي بصاحب البوت ----------
+// تُحفظ في Firestore (telegramNotify/config) بحساب خدمة Firebase الموجود
+// أصلاً سراً في الـWorker؛ لا يستطيع العملاء قراءتها أو كتابتها. المتغير
+// TELEGRAM_NOTIFY_CHAT_ID هو الوجهة الابتدائية/الاحتياطية عند غياب المحفوظة.
+const FIREBASE_PROJECT_ID = "rawaj-470cf";
+let googleOauthCache = { token: null, exp: 0 };
+const lastNotifyTestByChat = new Map();
+
+function pemToBytes(pem) {
+  const b64 = String(pem || "").replace(/-----BEGIN PRIVATE KEY-----/, "")
+    .replace(/-----END PRIVATE KEY-----/, "").replace(/\s/g, "");
+  const bin = atob(b64);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+function bytesToB64url(bytes) {
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function googleAccessToken(env) {
+  if (googleOauthCache.token && Date.now() < googleOauthCache.exp - 60_000) {
+    return googleOauthCache.token;
+  }
+  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error("firebase_not_configured");
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => bytesToB64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  })}`;
+  const key = await crypto.subtle.importKey(
+    "pkcs8", pemToBytes(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
+  );
+  const sig = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)
+  );
+  const jwt = `${unsigned}.${bytesToB64url(new Uint8Array(sig))}`;
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
+  });
+  const data = await res.json().catch(() => null);
+  if (!data?.access_token) throw new Error("oauth_failed");
+  googleOauthCache = {
+    token: data.access_token,
+    exp: Date.now() + (data.expires_in || 3600) * 1000,
+  };
+  return data.access_token;
+}
+
+function notifyConfigUrl() {
+  return `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}` +
+    "/databases/(default)/documents/telegramNotify/config";
+}
+
+function validTelegramId(value) {
+  const id = String(value ?? "").trim();
+  return /^-?\d+$/.test(id) ? id : "";
+}
+
+async function readNotifyConfig(env) {
+  try {
+    const access = await googleAccessToken(env);
+    const res = await fetch(notifyConfigUrl(), {
+      headers: { Authorization: `Bearer ${access}` },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    const fields = data?.fields || {};
+    return {
+      chatId: validTelegramId(fields.chatId?.stringValue),
+      ownerUserId: validTelegramId(fields.ownerUserId?.stringValue),
+      confirmedChatId: validTelegramId(fields.confirmedChatId?.stringValue),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeNotifyConfig(env, config) {
+  try {
+    const access = await googleAccessToken(env);
+    const masks = ["chatId", "ownerUserId", "confirmedChatId", "updatedAt"]
+      .map((field) => `updateMask.fieldPaths=${field}`).join("&");
+    const res = await fetch(`${notifyConfigUrl()}?${masks}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${access}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        fields: {
+          chatId: { stringValue: validTelegramId(config.chatId) },
+          ownerUserId: { stringValue: validTelegramId(config.ownerUserId) },
+          confirmedChatId: { stringValue: validTelegramId(config.confirmedChatId) },
+          updatedAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveNotifyDestination(env) {
+  const config = await readNotifyConfig(env);
+  return {
+    config,
+    chatId: config?.chatId || validTelegramId(env.TELEGRAM_NOTIFY_CHAT_ID),
+  };
+}
+
+function isTelegramOwner(env, userId, config) {
+  const given = validTelegramId(userId);
+  if (!given) return false;
+  const owners = [
+    validTelegramId(env.TELEGRAM_OWNER_USER_ID),
+    validTelegramId(config?.ownerUserId),
+  ].filter(Boolean);
+  return owners.includes(given);
+}
+
 // بدائل مجانية موجودة فعلياً في كتالوج OpenRouter (تُفحص دورياً)؛
 // أسماء :free لبعض العلامات قد لا تكون متاحة، فلا نترك العضو بلا رد.
 const FREE_FALLBACKS = [
@@ -211,7 +346,7 @@ async function handleUpdate(env, update) {
   const msg = update?.message || update?.edited_message;
   if (!msg || msg.from?.is_bot || typeof msg.text !== "string") return;
   const chatId = msg.chat?.id;
-  if (!chatId || !allowed(env, chatId, msg.from?.id)) return;
+  if (!chatId) return;
 
   const parsed = parseMessage(msg.text);
   if (parsed.kind === "none") {
@@ -223,17 +358,37 @@ async function handleUpdate(env, update) {
     return;
   }
   if (parsed.kind === "id") {
+    const config = await readNotifyConfig(env);
+    const userId = validTelegramId(msg.from?.id);
+    if (!isTelegramOwner(env, userId, config)) {
+      await sendLong(
+        env,
+        chatId,
+        `معرف هذه المحادثة: ${chatId}\n` +
+          "ما انحفظت كوجهة للإشعارات؛ الحفظ التلقائي مسموح لصاحب البوت فقط.",
+        msg.message_id
+      );
+      return;
+    }
+    const saved = await writeNotifyConfig(env, {
+      chatId: String(chatId),
+      ownerUserId: userId,
+      confirmedChatId:
+        config?.confirmedChatId === String(chatId) ? String(chatId) : "",
+    });
+    const alreadyConfigured =
+      validTelegramId(env.TELEGRAM_NOTIFY_CHAT_ID) === String(chatId);
     await sendLong(
       env,
       chatId,
-      `معرف هذه المحادثة: ${chatId}\n` +
-        "حط هالرقم مرة واحدة عشان توصلك ملخصات نقاش الفريق هون: " +
-        "إما متغير TELEGRAM_NOTIFY_CHAT_ID في خادم رواج (Cloudflare)، " +
-        "أو سر TELEGRAM_CHAT_ID في أسرار مستودع GitHub.",
+      saved || alreadyConfigured
+        ? `✅ انحفظت هذه المحادثة تلقائياً (${chatId}) لاستقبال ملخصات نقاش فريق رواج.`
+        : `معرف هذه المحادثة: ${chatId}\nتعذّر حفظها تلقائياً هلق، جرّب /id بعد شوي.`,
       msg.message_id
     );
     return;
   }
+  if (!allowed(env, chatId, msg.from?.id)) return;
   if (!parsed.question) {
     await sendLong(env, chatId, "اكتب سؤالك بعد الأمر، مثلاً: /فريق شو أفضل طريقة نزيد المشتركين؟", msg.message_id);
     return;
@@ -302,7 +457,7 @@ export async function telegramWebhook(env, request, ctx) {
 // وجهة الربط ثابتة في الكود (خادم رواج نفسه)، والرد لا يكشف أي سر أبداً.
 const WEBHOOK_URL = "https://rawaj-api.mnea2026.workers.dev/telegram/webhook";
 
-export async function telegramSetup(env) {
+export async function telegramSetup(env, request) {
   const reply = (body, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -335,14 +490,52 @@ export async function telegramSetup(env) {
     );
     const set = await setRes.json().catch(() => null);
     if (!set?.ok) return reply({ ok: false, error: "set_webhook_failed" });
-    return reply({ ok: true, already, secret_configured: secretConfigured });
+    const body = request ? await request.json().catch(() => ({})) : {};
+    const destination = await resolveNotifyDestination(env);
+    const base = {
+      ok: true,
+      already,
+      secret_configured: secretConfigured,
+      notify_chat_configured: Boolean(destination.chatId),
+    };
+    if (body?.test_notify !== true) return reply(base);
+    if (!destination.chatId) {
+      return reply({ ...base, ok: false, error: "chat_id_missing" }, 502);
+    }
+    if (destination.config?.confirmedChatId === destination.chatId) {
+      return reply({ ...base, notify_test_sent: false, already_confirmed: true });
+    }
+    const now = Date.now();
+    if (now - (lastNotifyTestByChat.get(destination.chatId) || 0) < 3600_000) {
+      return reply({ ...base, notify_test_sent: false, rate_limited: true }, 429);
+    }
+    lastNotifyTestByChat.set(destination.chatId, now);
+    const sent = await sendLong(
+      env,
+      destination.chatId,
+      "✅ تم حفظ هذه المحادثة لاستقبال ملخصات نقاش فريق رواج.\n" +
+        "لا تنفيذ ولا دمج إلا بعد موافقتك.",
+      undefined
+    );
+    if (!sent) {
+      return reply({ ...base, ok: false, error: "notify_test_failed" }, 502);
+    }
+    const markerSaved = await writeNotifyConfig(env, {
+      chatId: destination.chatId,
+      ownerUserId:
+        destination.config?.ownerUserId ||
+        validTelegramId(env.TELEGRAM_OWNER_USER_ID),
+      confirmedChatId: destination.chatId,
+    });
+    return reply({ ...base, notify_test_sent: true, marker_saved: markerSaved });
   } catch {
     return reply({ ok: false, error: "telegram_unreachable" });
   }
 }
 
 // POST /telegram/notify — ملخص نقاش فريق GitHub يصل تلغرام بعد اكتمال النقاش.
-// الجسم: { text, chat_id? } — chat_id من الجسم أو من TELEGRAM_NOTIFY_CHAT_ID.
+// الجسم: { text } — الوجهة دائماً المحفوظة عند الخادم (Firestore ثم
+// TELEGRAM_NOTIFY_CHAT_ID)، ولا تُقبل وجهة بديلة من جسم الطلب.
 // التوثيق إلزامي: Authorization: Bearer <OPENROUTER_API_KEY> (نفس المفتاح
 // المحفوظ أصلاً في أسرار GitHub وأسرار الـWorker) حتى لا يستطيع أي غريب
 // إرسال رسائل باسم البوت. الرد لا يكشف أي سر أبداً.
@@ -368,7 +561,8 @@ export async function telegramNotify(env, request) {
   } catch {
     return reply({ ok: false, error: "bad_json" }, 400);
   }
-  const chatId = String(body?.chat_id || env.TELEGRAM_NOTIFY_CHAT_ID || "").trim();
+  const destination = await resolveNotifyDestination(env);
+  const chatId = destination.chatId;
   const text = String(body?.text || "").trim();
   if (!/^-?\d+$/.test(chatId)) {
     return reply({ ok: false, error: "chat_id_missing" });
