@@ -1110,6 +1110,40 @@ body.logged-in #heroAccountBtn{display:none!important}
   .phone{background:#16294d;color:var(--ink)}
 }
 
+
+/* rawaj-bar-pop-2026-12c: الشكل الثالث — أيقونة تطلع لفوق بدائرة فاتحة ونقطة تحت الاسم */
+@media(max-width:767px){
+  body{padding-bottom:calc(126px + var(--safe-b))}
+  .toast{bottom:calc(132px + var(--safe-b))}
+  .bottom-nav{overflow:visible;border-radius:36px;padding:12px 8px 10px}
+  .bottom-nav .bn-pill{display:none}
+  .bottom-nav a{overflow:visible;min-height:62px;justify-content:flex-end;padding-bottom:9px;gap:3px;
+    color:#dbe5f5;transition:color .3s}
+  .bottom-nav a .ic-svg{position:relative;z-index:2;width:25px;height:25px;
+    transition:transform .5s cubic-bezier(.3,1.45,.35,1),color .3s,filter .3s}
+  .bottom-nav a::before{content:"";position:absolute;z-index:1;top:2px;left:50%;width:50px;height:50px;
+    margin-left:-25px;border-radius:50%;pointer-events:none;opacity:0;
+    background:radial-gradient(circle at 35% 28%,#fffdf4,#fdf0c8 46%,#f2d27c 82%,#e3ba55);
+    border:1px solid rgba(255,248,220,.95);
+    box-shadow:0 16px 34px rgba(185,138,36,.55),0 0 0 6px rgba(242,210,124,.16),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -8px 16px rgba(185,138,36,.30);
+    transform:translateY(6px) scale(.55);transition:transform .5s cubic-bezier(.3,1.45,.35,1),opacity .3s}
+  .bottom-nav a::after{content:"";position:absolute;bottom:2px;left:50%;width:5px;height:5px;margin-left:-2.5px;
+    border-radius:50%;background:#f2d27c;box-shadow:0 0 10px rgba(242,210,124,.95);
+    opacity:0;transform:scale(.3);transition:opacity .3s,transform .4s cubic-bezier(.3,1.5,.4,1)}
+  .bottom-nav a.active{color:#f2d27c!important;font-weight:900}
+  .bottom-nav a.active .ic-svg{color:#0a1730;transform:translateY(-21px) scale(1.08);filter:none}
+  .bottom-nav a.active::before{opacity:1;transform:translateY(-15px) scale(1)}
+  .bottom-nav a.active::after{opacity:1;transform:scale(1)}
+}
+@media(max-width:380px){
+  .bottom-nav{border-radius:31px;padding:10px 5px 9px}
+  .bottom-nav a{min-height:59px;padding-bottom:8px}
+  .bottom-nav a .ic-svg{width:23px;height:23px}
+  .bottom-nav a::before{width:46px;height:46px;margin-left:-23px}
+  .bottom-nav a.active .ic-svg{transform:translateY(-19px) scale(1.08)}
+  .bottom-nav a.active::before{transform:translateY(-13px) scale(1)}
+}
+
 </style>
 </head>
 <body>
