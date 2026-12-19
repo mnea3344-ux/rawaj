@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // كل حساب يقرأ ويكتب مستند شغله فقط، وبعد توثيق الإيميل
+    match /users/{uid} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    // entitlements و socialAccounts وإعدادات تلغرام: خادم فقط، لا عميل أبداً
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

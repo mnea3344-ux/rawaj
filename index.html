@@ -4136,6 +4136,19 @@ img,svg,video,canvas,table{max-width:100%}
   var authMode = "login";
   var lastSavedJson = "";
   var cloudSaving = false;
+  var cloudLoadedUid = ""; /* لا حفظ قبل اكتمال تحميل حساب هذا المستخدم */
+  var workOwnerUid = ""; /* صاحب الشغل المعروض حالياً؛ "" = زائر */
+  function resetWorkState(){
+    state.plan="free"; state.planName="المجانية"; state.credits=FREE_CREDITS; state.creditLimit=FREE_CREDITS;
+    state.made=0; state.last=[]; state.history=[]; state.projects=[]; state.saved=[]; state.products=[];
+    state.designs=0; state.calDays=7; state.calText=""; state.calItems=[]; state.brandApplied=false;
+    state.brand={name:"",audience:"",edge:"",dialect:"شامية",avoid:""};
+    ["bName","bAudience","bEdge","bAvoid","waPhone","waMsg"].forEach(function(id){ if($(id)) $(id).value=""; });
+    if($("bDialect")) $("bDialect").value="شامية";
+    if(window.__rawajClearChat) window.__rawajClearChat();
+    renderProjects(); renderSaved(); renderProducts(); renderHistory(); renderCalendar(); renderPlans(); refreshDash();
+    var pb=$("planBadge"); if(pb) pb.textContent="الخطة: "+state.planName;
+  }
   var resendCooldown = 0, resendTimer = null;
 
   function authErrText(code){
@@ -4350,6 +4363,8 @@ img,svg,video,canvas,table{max-width:100%}
     resendTimer = setInterval(tick, 1000);
   }
   function enterAccount(welcome){
+    if (authUser && workOwnerUid && workOwnerUid !== authUser.uid) resetWorkState();
+    cloudLoadedUid = "";
     closeAuth();
     updateAccountUI();
     loadCloud().then(function(){
@@ -4359,7 +4374,8 @@ img,svg,video,canvas,table{max-width:100%}
   }
   function logout(){
     authUser = null; clearSession();
-    lastSavedJson = "";
+    lastSavedJson = ""; cloudLoadedUid = ""; workOwnerUid = "";
+    resetWorkState();
     clearInterval(resendTimer);
     closeAuth();
     updateAccountUI();
@@ -4507,13 +4523,13 @@ img,svg,video,canvas,table{max-width:100%}
         if (!res.ok || !data.deleted) throw new Error(data.error || "delete_failed");
       });
     }).then(function(){
-      authUser = null; clearSession(); lastSavedJson = "";
+      authUser = null; clearSession(); lastSavedJson = ""; cloudLoadedUid=""; workOwnerUid=""; resetWorkState();
       closeAuth(); updateAccountUI();
       toast("انحذف حسابك نهائياً — نتمنى نشوفك مرة ثانية");
       setTimeout(function(){ location.reload(); }, 1600);
     }).catch(function(){
       btn.disabled = false; btn.textContent = "حذف الحساب نهائياً";
-      setAuthMsg("deleteMsg", "تعذّر حذف الحساب حالياً — حسابك وشغلك باقيين كما هما. جرّب مرة ثانية بعد قليل، أو راسلنا على info@rawaj.top");
+      setAuthMsg("deleteMsg", "إذا طلب النظام تسجيل دخول حديث، سجّل خروجك وادخل من جديد ثم احذف. تعذّر حذف الحساب حالياً — حسابك وشغلك باقيين كما هما. جرّب مرة ثانية بعد قليل، أو راسلنا على info@rawaj.top");
     });
   });
 
@@ -4582,7 +4598,7 @@ img,svg,video,canvas,table{max-width:100%}
     return true;
   }
   function saveCloud(){
-    if (!authUser || !authUser.verified || cloudSaving) return Promise.resolve(false);
+    if (!authUser || !authUser.verified || cloudSaving || cloudLoadedUid !== authUser.uid) return Promise.resolve(false);
     var json = JSON.stringify(serializeWork());
     if (json === lastSavedJson) return Promise.resolve(true);
     cloudSaving = true;
@@ -4613,6 +4629,7 @@ img,svg,video,canvas,table{max-width:100%}
   }
   function loadCloud(){
     if (!authUser || !authUser.verified) return Promise.resolve(false);
+    var uidAtStart = authUser.uid;
     updateSyncStatus("", "جارٍ جلب شغلك من حسابك…");
     return ensureToken().then(function(token){
       return fetch(cloudDocUrl(), {headers:{"Authorization":"Bearer " + token}});
@@ -4622,16 +4639,23 @@ img,svg,video,canvas,table{max-width:100%}
       return res.json();
     }).then(function(doc){
       var raw = doc && doc.fields && doc.fields.data && doc.fields.data.stringValue;
+      if (!authUser || authUser.uid !== uidAtStart) return false;
       if (raw){
         var data = JSON.parse(raw);
+        resetWorkState();
         if (applyWork(data)){
+          workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
           lastSavedJson = JSON.stringify(serializeWork());
           updateSyncStatus("on", "رجع شغلك من حسابك ✓ — " + authUser.email);
           updateChatContext();
           return true;
         }
       }
-      /* أول دخول: نرفع شغل الجلسة الحالي لحسابك حتى ما يضيع */
+      /* أول دخول: لا ننقل شغل زائر/حساب سابق تلقائياً لهذا الحساب */
+      if (workOwnerUid && workOwnerUid !== uidAtStart) resetWorkState();
+      else if (!workOwnerUid && (state.projects.length || state.products.length || state.saved.length) &&
+               !window.confirm("عندك شغل عملته قبل تسجيل الدخول. ننقله لحسابك؟")) resetWorkState();
+      workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
       lastSavedJson = "";
       return saveCloud();
     }).catch(function(){
@@ -4652,6 +4676,7 @@ img,svg,video,canvas,table{max-width:100%}
      ============================================================ */
   var chatModel = "smart";
   var chatHistory = [];
+  window.__rawajClearChat = function(){ chatHistory = []; var b=$("chatMsgs"); if(b) b.innerHTML=""; var i=$("chatInput"); if(i) i.value=""; };
   var chatBusy = false;
   var MODEL_NAMES = {fast:"النموذج السريع", smart:"النموذج الذكي", marketing:"نموذج الكتابة التسويقية"};
 
@@ -5142,5 +5167,5 @@ img,svg,video,canvas,table{max-width:100%}
   wire("setPassBtn","accPassBtn"); wire("setDeleteBtn","accDeleteBtn2"); wire("setLogoutBtn","accLogoutBtn2");
 })();
 </script>
-</body>
+<!-- rawaj-security-isolation-2026-12 --></body>
 </html>

@@ -108,7 +108,7 @@ async function googleAccessToken(env) {
   const enc = (o) => bytesToB64url(new TextEncoder().encode(JSON.stringify(o)));
   const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
     iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore",
+    scope: "https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore",
     aud: "https://oauth2.googleapis.com/token",
     iat: now, exp: now + 3600,
   })}`;
@@ -326,6 +326,40 @@ async function writeEntitlement(access, uid, ent) {
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
+async function reserveCredit(env, uid) {
+  const access = await googleAccessToken(env);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+    let ent = null, updateTime = null;
+    if (res.ok) { const doc = await res.json(); updateTime = doc.updateTime;
+      const f = doc.fields || {};
+      ent = { plan: f.plan?.stringValue || "free",
+        credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
+        creditPeriod: f.creditPeriod?.stringValue || "" };
+    } else if (res.status !== 404) throw new Error("entitlement_read_failed");
+    const ps = planState(ent);
+    if (ps.credits <= 0) return { access, ps, reserved: false };
+    const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
+    const write = { update: { name, fields: {
+        plan: { stringValue: ps.plan }, credits: { integerValue: String(ps.credits - 1) },
+        creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
+      updateMask: { fieldPaths: ["plan","credits","creditPeriod","updatedAt"] },
+      currentDocument: updateTime ? { updateTime } : { exists: false } };
+    const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ writes: [write] }) });
+    if (commit.ok) return { access, ps: { ...ps, credits: ps.credits - 1 }, reserved: true };
+    if (commit.status !== 409 && commit.status !== 400) throw new Error("credit_reserve_failed");
+  }
+  throw new Error("credit_reserve_conflict");
+}
+async function refundCredit(env, uid, plan, period) {
+  try {
+    const { access, ent } = await readEntitlement(env, uid);
+    const ps = planState(ent);
+    await writeEntitlement(access, uid, { plan, credits: Math.min(ps.limit, ps.credits + 1), creditPeriod: period });
+  } catch {}
+}
 function planState(work) {
   // work here is the server-only entitlement, never client-writable data.
   const plan = work && PLAN_CREDITS[work.plan] ? work.plan : "free";
@@ -343,6 +377,8 @@ async function deleteAccount(env, request) {
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   const body = await request.json().catch(() => ({}));
   if (body.confirm !== "حذف") return json(env, request, 400, { error: "confirm_required" });
+  if (!user.auth_time || Date.now() / 1000 - user.auth_time > 900)
+    return json(env, request, 403, { error: "reauth_required" });
   const access = await googleAccessToken(env);
   // 1) Delete the user's Firestore document (all saved work + plan).
   const delDoc = await fetch(firestoreDocUrl(user.sub), {
@@ -351,7 +387,8 @@ async function deleteAccount(env, request) {
   if (!delDoc.ok && delDoc.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
   // 1b) Delete linked social tokens + entitlement (server-only docs).
   for (const url of [socialDocUrl(user.sub), entitlementDocUrl(user.sub)]) {
-    await fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } }).catch(() => {});
+    const r = await fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
   }
   // 2) Delete the Firebase Auth account itself.
   const delAuth = await fetch(
@@ -360,6 +397,23 @@ async function deleteAccount(env, request) {
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ localIds: [user.sub], force: true }) });
   if (!delAuth.ok) return json(env, request, 502, { error: "auth_delete_failed" });
+  const delBody = await delAuth.json().catch(() => ({}));
+  if (Array.isArray(delBody.errors) && delBody.errors.length)
+    return json(env, request, 502, { error: "auth_delete_failed" });
+  // تحقق فعلي قبل إعلان النجاح: المستندات محذوفة والحساب غير موجود
+  for (const url of [firestoreDocUrl(user.sub), socialDocUrl(user.sub), entitlementDocUrl(user.sub)]) {
+    const chk = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+    if (chk.status !== 404) return json(env, request, 502, { error: "delete_unverified" });
+  }
+  const lookup = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
+    { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ localId: [user.sub] }) });
+  if (lookup.ok) {
+    const lb = await lookup.json().catch(() => ({}));
+    if (Array.isArray(lb.users) && lb.users.length)
+      return json(env, request, 502, { error: "delete_unverified" });
+  }
   return json(env, request, 200, { ok: true, deleted: true });
 }
 
@@ -384,9 +438,9 @@ async function aiChat(env, request) {
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (!clean.length) return json(env, request, 400, { error: "empty" });
-  const { access, ent } = await readEntitlement(env, user.sub);
-  const ps = planState(ent);
-  if (ps.credits <= 0) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
+  const reserved = await reserveCredit(env, user.sub);
+  const ps = reserved.ps;
+  if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
   const context = typeof body.context === "string" ? body.context.slice(0, 3000) : "";
   const system = [
     "أنت مساعد رواج الشخصي للبائعين وصنّاع المحتوى العرب.",
@@ -408,14 +462,12 @@ async function aiChat(env, request) {
         || result?.choices?.[0]?.message?.content
         || result?.result?.response || "";
       if (text) {
-        const remaining = ps.credits - 1;
-        await writeEntitlement(access, user.sub,
-          { plan: ps.plan, credits: remaining, creditPeriod: ps.period }).catch(() => {});
         return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m,
-          plan: ps.plan, limit: ps.limit, credits: remaining });
+          plan: ps.plan, limit: ps.limit, credits: ps.credits });
       }
     } catch (e) { lastErr = e; }
   }
+  await refundCredit(env, user.sub, ps.plan, ps.period);
   return json(env, request, 502, { error: "ai_unavailable" });
 }
 
