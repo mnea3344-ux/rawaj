@@ -5,7 +5,8 @@
 // الأسرار (Worker secrets فقط، لا في الكود ولا GitHub أبداً):
 //   TELEGRAM_BOT_TOKEN      مفتاح البوت من @BotFather
 //   OPENROUTER_API_KEY      نفس مفتاح OpenRouter (يُحفظ أيضاً سراً في الـWorker)
-//   TELEGRAM_WEBHOOK_SECRET كلمة سر يختارها صاحب البوت وتُمرَّر عند setWebhook
+//   TELEGRAM_WEBHOOK_SECRET اختياري: إذا غاب يولّد الخادم سر الـwebhook بنفسه
+//                           من مفتاح البوت (SHA-256) بدون أي خطوة من صاحب البوت
 // اختياري: TELEGRAM_ALLOWED_CHAT_IDS / TELEGRAM_ALLOWED_USER_IDS (فواصل)
 //           AI_TEAM_MODEL_<NAME> لتجاوز نموذج أي عضو، AI_TEAM_FALLBACK_MODEL للاحتياطي.
 
@@ -55,6 +56,15 @@ const HELP = [
 // حماية بسيطة داخل الذاكرة (أفضل جهد، لكل نسخة Worker)
 const seenUpdates = new Set();
 const lastCallByChat = new Map();
+
+// سر الـwebhook: اليدوي إذا أُضيف، وإلا محسوب من مفتاح البوت نفسه
+// (SHA-256 hex، ٦٤ حرفاً ضمن حدود تلغرام) فلا يحتاج صاحب البوت كتابة أي سر.
+async function webhookSecret(env) {
+  if (env.TELEGRAM_WEBHOOK_SECRET) return env.TELEGRAM_WEBHOOK_SECRET;
+  const data = new TextEncoder().encode(`${env.TELEGRAM_BOT_TOKEN}:rawaj-telegram-webhook-v1`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -223,14 +233,13 @@ export async function telegramWebhook(env, request, ctx) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
     return ok({ ok: false, error: "telegram_not_configured" });
   }
-  if (env.TELEGRAM_WEBHOOK_SECRET) {
-    const given = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
-    if (given !== env.TELEGRAM_WEBHOOK_SECRET) {
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 401,
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-      });
-    }
+  const expectedSecret = await webhookSecret(env);
+  const given = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+  if (given !== expectedSecret) {
+    return new Response(JSON.stringify({ ok: false }), {
+      status: 401,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
   }
   let update;
   try {
@@ -263,7 +272,7 @@ export async function telegramSetup(env) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
     return reply({ ok: false, error: "telegram_not_configured" });
   }
-  const secretConfigured = Boolean(env.TELEGRAM_WEBHOOK_SECRET);
+  const secretConfigured = true; // يدوي أو محسوب من مفتاح البوت — دائماً موجود
   try {
     const infoRes = await fetch(
       `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`
@@ -272,8 +281,11 @@ export async function telegramSetup(env) {
     const already = Boolean(info?.ok && info.result?.url === WEBHOOK_URL);
     // نعيد setWebhook دائماً (نفس الوجهة الثابتة) حتى يتحدث secret_token
     // إذا أُضيف سر الـwebhook لاحقاً، وإلا انكسر الربط عند إضافته.
-    const payload = { url: WEBHOOK_URL, allowed_updates: ["message", "edited_message"] };
-    if (secretConfigured) payload.secret_token = env.TELEGRAM_WEBHOOK_SECRET;
+    const payload = {
+      url: WEBHOOK_URL,
+      allowed_updates: ["message", "edited_message"],
+      secret_token: await webhookSecret(env),
+    };
     const setRes = await fetch(
       `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`,
       {
