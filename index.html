@@ -3460,7 +3460,7 @@ html[dir="ltr"] body{text-align:left}
   TEMPLATES.forEach(function(t){
     var b = document.createElement("button");
     b.className = "card tpl"; b.type = "button";
-    b.innerHTML = '<span class="ic"></span><h3></h3><span class="use">استخدم القالب ←</span>';
+    b.innerHTML = '<span class="ic"></span><h3></h3><p></p><span class="use">استخدم القالب ←</span>'; /* rawaj-auth-fix-2026-12 */
     b.querySelector(".ic").innerHTML = svgIcon(t.icon);
     b.querySelector("h3").textContent = t.title;
     b.querySelector("p").textContent = t.desc;
@@ -3673,7 +3673,7 @@ html[dir="ltr"] body{text-align:left}
     var parts = $("dzSize").value.split("x");
     var W = +parts[0], H = +parts[1];
     canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext("2d");
+    var ctx = canvas.getContext("2d"); if (!ctx) return;
     var style = $("dzStyle").value;
     var bg = style === "clean" ? "#f7f2e7" : style === "bold" ? dzColor : "#14231c";
     var ink = style === "clean" ? "#14231c" : "#ffffff";
@@ -4350,7 +4350,7 @@ html[dir="ltr"] body{text-align:left}
     var H = headH + items.length * rowH + (extra > 0 ? 70 : 0) + footH;
     var canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext("2d");
+    var ctx = canvas.getContext("2d"); if (!ctx) return;
     ctx.fillStyle = "#f7f2e7"; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "#14231c"; ctx.fillRect(0, 0, W, 210);
     ctx.fillStyle = "#c99a2c"; ctx.fillRect(0, 210, W, 10);
