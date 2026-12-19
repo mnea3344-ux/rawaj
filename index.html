@@ -2353,6 +2353,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
           <input type="password" id="authPassword" autocomplete="current-password" dir="ltr" style="text-align:right" placeholder="••••••••" required>
           <button type="button" class="pass-toggle" id="passToggleBtn">إظهار</button>
         </div>
+        <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="authRemember" checked style="width:22px;height:22px;accent-color:#7c5cff"> تذكّرني — ابقَ مسجلاً دخولي على هذا الجهاز</label>
         <p class="auth-msg" id="authMsg" role="alert" hidden></p>
         <button type="submit" class="btn btn-primary gen-btn" id="authSubmitBtn">تسجيل الدخول</button>
       </form>
@@ -4100,15 +4101,18 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
     appId: "1:820404991011:web:40abb6a90b3e48b5d32d96"
   };
   var authUser = null;
-  var SESSION_KEY = "rawaj-session-v1"; /* rawaj-session-2026-12 */
+  var SESSION_KEY = "rawaj-session-v1"; /* rawaj-session-2026-12b */
   function persistSession(){
     try{
-      if (authUser && authUser.refreshToken)
-        localStorage.setItem(SESSION_KEY, JSON.stringify({uid:authUser.uid,email:authUser.email,refreshToken:authUser.refreshToken}));
-      else localStorage.removeItem(SESSION_KEY);
+      if (authUser && authUser.refreshToken){
+        var store = authUser.remember === false ? sessionStorage : localStorage;
+        var other = authUser.remember === false ? localStorage : sessionStorage;
+        store.setItem(SESSION_KEY, JSON.stringify({uid:authUser.uid,email:authUser.email,refreshToken:authUser.refreshToken,remember:authUser.remember !== false}));
+        other.removeItem(SESSION_KEY);
+      } else { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }
     }catch(e){}
   }
-  function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
+  function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){} }
   var authMode = "login";
   var lastSavedJson = "";
   var cloudSaving = false;
@@ -4273,7 +4277,8 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
       uid:data.localId, email:data.email || email,
       idToken:data.idToken, refreshToken:data.refreshToken,
       expiresAt:Date.now() + (parseInt(data.expiresIn, 10) || 3600) * 1000,
-      verified:false
+      verified:false,
+      remember: !document.getElementById("authRemember") || document.getElementById("authRemember").checked
     };
     persistSession();
   }
@@ -4345,9 +4350,9 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
   /* استرجاع الجلسة بعد تحديث الصفحة أو إغلاق المتصفح */
   (function restoreSession(){
     var saved = null;
-    try{ saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }catch(e){}
+    try{ saved = JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || "null"); }catch(e){}
     if (!saved || !saved.refreshToken) return;
-    authUser = {uid:saved.uid || "", email:saved.email || "", idToken:"", refreshToken:saved.refreshToken, expiresAt:0, verified:false};
+    authUser = {uid:saved.uid || "", email:saved.email || "", idToken:"", refreshToken:saved.refreshToken, expiresAt:0, verified:false, remember:saved.remember !== false};
     refreshIdToken().then(lookupUser).then(function(){
       persistSession();
       if (authUser.verified) enterAccount();
