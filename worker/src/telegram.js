@@ -1,7 +1,7 @@
 // بوت تلغرام واحد «فريق رواج» على نفس Cloudflare Worker (rawaj-api) عبر webhook.
 // - /فريق سؤالك  (أو /team)  -> رد واحد بسبع فقرات، كل فقرة باسم نموذجها ودوره.
 // - منشن نموذج (Claude / كلود / /claude ...) -> يرد هذا النموذج فقط.
-// النماذج مجانية (:free) عبر OpenRouter، مع احتياطي openrouter/free عند تعذر الأساسي.
+// النماذج مجانية عبر OpenRouter، مع سلسلة بدائل مجانية حقيقية عند تعذر الأساسي.
 // الأسرار (Worker secrets فقط، لا في الكود ولا GitHub أبداً):
 //   TELEGRAM_BOT_TOKEN      مفتاح البوت من @BotFather
 //   OPENROUTER_API_KEY      نفس مفتاح OpenRouter (يُحفظ أيضاً سراً في الـWorker)
@@ -154,18 +154,33 @@ async function sendLong(env, chatId, text, replyTo) {
   return allOk;
 }
 
+// بدائل مجانية موجودة فعلياً في كتالوج OpenRouter (تُفحص دورياً)؛
+// أسماء :free لبعض العلامات قد لا تكون متاحة، فلا نترك العضو بلا رد.
+const FREE_FALLBACKS = [
+  "openrouter/free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "z-ai/glm-5.3:free",
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-lightning:free",
+];
+
 async function askModel(env, member, question) {
   const model = env[`AI_TEAM_MODEL_${member.key}`] || member.model;
-  const fallback = env.AI_TEAM_FALLBACK_MODEL || "openrouter/free";
+  const candidates = [...new Set([
+    model,
+    env.AI_TEAM_FALLBACK_MODEL,
+    ...FREE_FALLBACKS,
+  ].filter(Boolean))];
   const system =
     `أنت ${member.name}، ${member.role} في فريق تطوير منصة رواج ` +
     `(منصة عربية لاشتراكات المحتوى للبائعين وصنّاع المحتوى). تركيزك: ${member.focus} ` +
     `أجب بالعربية بفقرة واحدة مركزة لا تتجاوز ٦٠٠ حرف، من زاوية دورك فقط، ` +
     `بدون مقدمات وبدون تكرار السؤال.`;
-  for (const candidate of [model, fallback]) {
+  for (const candidate of candidates) {
     try {
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
+        signal: AbortSignal.timeout(30000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,

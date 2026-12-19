@@ -19,14 +19,6 @@ Qwen (مهندس برمجة ثانٍ)، Grok (ناقد صريح وكاشف اف�
   AI_TEAM_ROUNDS      (عدد الجولات، افتراضي 3، حد أقصى 3)
   AI_TEAM_MODEL_<NAME> (اختياري، تجاوز نموذج أي عضو؛ مثال AI_TEAM_MODEL_LLAMA)
   AI_TEAM_FALLBACK_MODEL (اختياري، افتراضي openrouter/free عند تعذر النموذج الأساسي)
-  TELEGRAM_CHAT_ID    (اختياري، معرف محادثة/قروب تلغرام يصله ملخص النقاش؛
-                       يظهر بأمر /id عند البوت @Teamrawaj_bot. بدونه يُستخدم
-                       TELEGRAM_NOTIFY_CHAT_ID المحفوظ في خادم رواج إن وُجد)
-  RAWAJ_API_BASE      (اختياري، افتراضي خادم رواج على Cloudflare)
-
-بعد اكتمال النقاش يُرسل الملخص أيضاً إلى تلغرام عبر خادم رواج
-(POST /telegram/notify) الذي يملك مفتاح البوت — لا مفتاح بوت في GitHub،
-والتوثيق بنفس OPENROUTER_API_KEY المحفوظ في الطرفين.
 """
 
 import json
@@ -98,6 +90,15 @@ TEAM = [
 # نموذج احتياطي مجاني يُجرَّب فقط إذا تعذر النموذج الأساسي للعضو،
 # حتى لا يتوقف النقاش إذا اختفت نسخة :free لعلامة معينة من OpenRouter.
 FALLBACK_MODEL = os.environ.get("AI_TEAM_FALLBACK_MODEL", "openrouter/free")
+# بدائل مجانية موجودة فعلياً في كتالوج OpenRouter؛ أسماء :free لبعض
+# العلامات قد لا تكون متاحة، فنجرب السلسلة بدل إسقاط مشاركة العضو.
+FREE_FALLBACKS = [
+    "openrouter/free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "z-ai/glm-5.3:free",
+    "google/gemma-4-31b-it:free",
+    "nvidia/nemotron-3.5-lightning:free",
+]
 
 
 def http_json(url, payload, headers):
@@ -144,14 +145,17 @@ def ask_model(api_key, member, task, transcript, round_no):
         )
         return data["choices"][0]["message"]["content"].strip()
 
-    try:
-        return call(member["model"])
-    except Exception:
-        # النسخ المجانية لبعض العلامات قد تختفي من OpenRouter؛
-        # جرّب الاحتياطي المجاني بدل إسقاط مشاركة العضو كاملة.
-        if FALLBACK_MODEL and FALLBACK_MODEL != member["model"]:
-            return call(FALLBACK_MODEL)
-        raise
+    candidates = []
+    for candidate in [member["model"], FALLBACK_MODEL, *FREE_FALLBACKS]:
+        if candidate and candidate not in candidates:
+            candidates.append(candidate)
+    last_error = None
+    for candidate in candidates:
+        try:
+            return call(candidate)
+        except Exception as exc:  # جرّب البديل التالي بدل إسقاط العضو
+            last_error = exc
+    raise last_error
 
 
 def load_task():
@@ -185,42 +189,6 @@ def post_github_comment(text):
         print(f"نُشر ملخص النقاش كتعليق على #{issue}.")
     except urllib.error.HTTPError as exc:
         print(f"تعذر نشر التعليق على GitHub: HTTP {exc.code}", file=sys.stderr)
-
-
-def post_telegram_summary(api_key, text):
-    """يرسل ملخص النقاش إلى تلغرام عبر خادم رواج (يملك مفتاح البوت).
-
-    لا يوقف النقاش أبداً: أي فشل يُطبع فقط. معرف المحادثة من
-    TELEGRAM_CHAT_ID إن وُجد، وإلا يعتمد الخادم على
-    TELEGRAM_NOTIFY_CHAT_ID المحفوظ عنده.
-    """
-    base = os.environ.get(
-        "RAWAJ_API_BASE", "https://rawaj-api.mnea2026.workers.dev"
-    ).rstrip("/")
-    payload = {"text": text[:12000]}
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    if chat_id:
-        payload["chat_id"] = chat_id
-    try:
-        result = http_json(
-            f"{base}/telegram/notify",
-            payload,
-            {"Authorization": f"Bearer {api_key}"},
-        )
-        if result.get("ok"):
-            print("أُرسل ملخص النقاش إلى تلغرام.")
-        elif result.get("error") == "chat_id_missing":
-            print(
-                "تخطي تلغرام: لا معرف محادثة. ابعت /id للبوت @Teamrawaj_bot "
-                "وحط الرقم سراً TELEGRAM_CHAT_ID في GitHub أو متغيراً "
-                "TELEGRAM_NOTIFY_CHAT_ID في خادم رواج."
-            )
-        else:
-            print(f"تعذر إرسال ملخص تلغرام: {result.get('error')}", file=sys.stderr)
-    except urllib.error.HTTPError as exc:
-        print(f"تعذر إرسال ملخص تلغرام: HTTP {exc.code}", file=sys.stderr)
-    except Exception as exc:  # الشبكة/الخادم — النقاش نفسه اكتمل ونُشر
-        print(f"تعذر إرسال ملخص تلغرام: {exc}", file=sys.stderr)
 
 
 def main():
@@ -274,19 +242,6 @@ def main():
         + discussion[:6000]
     )
     post_github_comment(summary)
-
-    repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
-    issue = os.environ.get("ISSUE_NUMBER", "").strip()
-    title = os.environ.get("ISSUE_TITLE", "").strip()
-    link = f"https://github.com/{repo}/issues/{issue}" if repo and issue else ""
-    telegram_text = (
-        "🤖 اكتمل نقاش فريق رواج\n"
-        + (f"المهمة: {title}\n" if title else "")
-        + (f"النقاش الكامل: {link}\n" if link else "")
-        + "\nلا تنفيذ ولا دمج إلا بعد موافقتك يا مهندس مصعب.\n"
-        + discussion[:9000]
-    )
-    post_telegram_summary(api_key, telegram_text)
     return 0
 
 

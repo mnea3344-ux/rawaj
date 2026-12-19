@@ -1454,6 +1454,18 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
 @media (max-width:1023px){.sidebar{display:none!important}}
 @media (min-width:1024px){body{padding-inline-start:272px}.bottom-nav{display:none!important}.appbar{display:none!important}}
 
+
+/* rawaj-team-improvements-2026-12: حماية الجوال RTL ووضوح الثقة والأسعار */
+img,svg,video,canvas,table{max-width:100%}
+.card,.plan,.feature,.quick,.set-row2,.dd-item{min-width:0}
+.plan h3,.plan li,.feature b,.feature small,.set-txt b,.set-txt small{overflow-wrap:anywhere}
+.trust-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.trust-item{background:var(--card,#fff);border:1px solid rgba(212,160,23,.35);border-radius:18px;padding:14px;line-height:1.8}
+.trust-item b{display:block}
+.pay-status{border:1px solid rgba(212,160,23,.5);border-radius:18px;padding:14px 16px;line-height:1.9;margin:16px 0;background:rgba(212,160,23,.08)}
+.quick-start{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0}
+@media(max-width:760px){.trust-strip{grid-template-columns:1fr 1fr}.plans{max-width:100%}.plan{padding-inline:18px}}
+@media(max-width:420px){.trust-strip{grid-template-columns:1fr}.home-hero-cta .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -1585,6 +1597,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
       <div><b id="dProjects">0</b><small id="dPlanSub">خطتك: المجانية</small><span>منتجاتك وتصاميمك</span></div>
     </div>
   </div>
+  <div class="card quick-start"><div><b>أول محتوى بثلاث خطوات</b><br><span>اختر مجالك، عدّل اسم مشروعك، واضغط «جهّز المحتوى».</span></div><a class="btn btn-primary" href="#studio">ابدأ أول محتوى</a></div>
   <div class="quick-row" aria-label="اختصارات سريعة">
     <a class="quick" href="#studio"><span class="quick-ic" style="--c:#ec4899"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span>محتوى</span></a>
     <a class="quick" href="#design"><span class="quick-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span>تصميم</span></a>
@@ -2161,9 +2174,9 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
   </div>
   <div class="roadmap">
     <div class="card phase"><small>متاح الآن</small><h3>المحتوى والحسابات</h3><p>21 أداة محتوى باللهجات، ذاكرة علامة، فحص قبل النشر، تصاميم وقوائم أسعار PNG، كتالوج منتجات، أدوات بيع، تقويم نشر، مناسبات موسمية، وحسابات موثّقة بالإيميل مع حفظ سحابي لشغلك على كل أجهزتك.</p></div>
-    <div class="card phase"><small>قيد التجهيز</small><h3>نماذج المساعد الشخصي</h3><p>ربط محادثة المساعد بنماذج ذكاء اصطناعي حقيقية عبر خادم رواج الآمن، وإيميل توثيق مصمّم بالكامل بهوية رواج الكحلية والذهبية داخل الرسالة نفسها.</p></div>
-    <div class="card phase"><small>بعدها</small><h3>النشر والجدولة الرسمية</h3><p>ربط حسابات التواصل عبر القنوات الرسمية فقط، بعد موافقات المنصات، مع معاينة وموافقة قبل كل نشر.</p></div>
-    <div class="card phase"><small>ثم</small><h3>التطبيق والفرق</h3><p>تطبيق أندرويد بنفس حسابك وبياناتك، ومساحات للوكالات والفرق بأدوار وصلاحيات وتقارير.</p></div>
+    <div class="card phase"><small>متاح الآن</small><h3>المساعد الشخصي</h3><p>المساعد الشخصي شغال بنماذج حقيقية عبر خادم رواج، وإيميل التوثيق وإعادة كلمة السر مصمّمان بهوية رواج.</p></div>
+    <div class="card phase"><small>بانتظار مراجعة Meta</small><h3>النشر والجدولة الرسمية</h3><p>ربط فيسبوك وإنستغرام مبني رسمياً، والتفعيل الكامل للنشر بعد مراجعة Meta؛ لحد وقتها النشر يدوي.</p></div>
+    <div class="card phase"><small>بانتظار Google Play</small><h3>التطبيق والفرق</h3><p>تطبيق أندرويد مبني بنفس حسابك وبياناتك وبانتظار موافقة Google Play، وبعدها مساحات الفرق والتقارير.</p></div>
   </div>
 </section>
 
@@ -2176,7 +2189,14 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
     <button id="billMonthly" aria-pressed="true">شهري</button>
     <button id="billYearly" aria-pressed="false">سنوي — شهران مجاناً</button>
   </div>
+  <div class="pay-status"><b>حالة الدفع:</b> الاشتراك المدفوع قيد التفعيل حالياً، وما بينخصم منك أي مبلغ من هالصفحة. تقدر تجرّب الفرق بين الخطط مجاناً، ولما يفتح الدفع الرسمي بيظهر زر الاشتراك وتصلك فاتورة وحالة واضحة: جارٍ، نجح، أو فشل.</div>
   <div class="plans" id="plansGrid"></div>
+  <div class="trust-strip" aria-label="الأمان والثقة">
+    <div class="trust-item"><b>توثيق بالإيميل</b>ما بيدخل الحساب قبل توثيق إيميله.</div>
+    <div class="trust-item"><b>بدون كلمات سر</b>ربط التواصل رسمي، ورواج ما بيطلب كلمة سرك.</div>
+    <div class="trust-item"><b>توكنات مشفرة</b>توكنات الربط محفوظة مشفرة بالخادم وتقدر تفك الربط بأي وقت.</div>
+    <div class="trust-item"><b>بياناتك إلك</b><a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a> · <a href="refund.html">الاسترداد</a> · <a href="data-deletion.html">حذف البيانات</a></div>
+  </div>
   <p class="note">اختيار خطة هنا يفعّلها تجريبياً لتجربة الفرق، ويُحفظ اختيارك ورصيدك على حسابك إن سجّلت دخولك. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p>
 </section>
 
@@ -2198,7 +2218,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
     <div>
       <p><b>رواج</b> أداة عربية وُلدت من مشكلة يعرفها كل صاحب شغل: المنتج جاهز، والزبائن موجودون، بس المحتوى اليومي بياكل الوقت. كتابة منشور واحد ممكن تاخد ساعة تفكير، وبالآخر بيننشر متأخر أو ما بيننشر أصلاً.</p>
       <p>عشان هيك عملنا رواج: قوالب عربية مكتوبة بعناية وبلهجة قريبة من الناس، تتخصّص حسب مجالك ومنصّتك ونبرتك، وتعطيك محتوى جاهزاً للنشر بثوانٍ. مطعم، عيادة، بوتيك، متجر إلكتروني أو صانع محتوى — كل واحد إله قالبه وأسلوبه.</p>
-      <p>هدفنا بسيط: شغلك يروّج، ووقتك يضل لشغلك. رواج يُبنى على مراحل: محتوى وتصميم ومنتجات وحسابات موثّقة بالإيميل مع حفظ سحابي اليوم، ومساعد شخصي بنماذج ذكاء اصطناعي قيد الربط، ثم نشر رسمي وتطبيق أندرويد — ولا نعلن أي مرحلة قبل تنفيذها واختبارها.</p>
+      <p>هدفنا بسيط: شغلك يروّج، ووقتك يضل لشغلك. رواج يُبنى على مراحل: محتوى وتصميم ومنتجات وحسابات موثّقة بالإيميل مع حفظ سحابي اليوم، ومساعد شخصي بنماذج ذكاء اصطناعي شغال، وربط تواصل رسمي بانتظار مراجعة Meta، وتطبيق أندرويد بانتظار Google Play — ولا نعلن أي مرحلة قبل تنفيذها واختبارها.</p>
     </div>
     <div class="card support">
       <h3>الدعم والمساعدة</h3>
@@ -2223,11 +2243,11 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
   <details><summary>هل الدفع شغال الآن؟</summary><p>لا بعد. هذه نسخة أولى لتجربة الأدوات والخطط، وتفعيل الخطة هنا تجريبي داخل جلستك. الدفع الحقيقي يُربط عند الإطلاق عبر بوابة دفع موثّقة أو اشتراكات متجر Google Play.</p></details>
   <details><summary>هل مشاريعي ومنشوراتي محفوظة؟</summary><p>نعم، بحسابك الموثّق بالإيميل: ذاكرة علامتك ومشاريعك ومنشوراتك المحفوظة ومنتجاتك وتقويمك ورصيدك تُحفظ على حسابك تلقائياً، وترجع تلاقيها من أي جهاز تسجّل دخولك منه. وكزائر بدون حساب يبقى شغلك داخل جلستك الحالية فقط، وتقدر تنزّل نسخة احتياطية ملفاً من لوحتك.</p></details>
   <details><summary>ليش لازم أوثّق إيميلي قبل ما أدخل؟</summary><p>لحماية حسابك وشغلك: بعد إنشاء الحساب يصلك رابط توثيق على إيميلك، وما بيدخل الحساب أبداً قبل ما تضغطه. هيك نتأكد إن الإيميل إلك فعلاً، وما حدا بيقدر ينتحل حسابك أو يستخدم إيميل غيره.</p></details>
-  <details><summary>شو هو المساعد الشخصي؟</summary><p>محادثة عربية داخل رواج تختار فيها النموذج (سريع، ذكي، أو كتابة تسويقية)، ويصلها سياق علامتك ومنتجاتك وتقويمك تلقائياً لتجاوبك على قدّ شغلك. ربط النماذج عبر خادم رواج الآمن قيد التجهيز، ولن يعمل المساعد فعلياً إلا بعد ربطها واختبارها — بدون أي ردود وهمية.</p></details>
+  <details><summary>شو هو المساعد الشخصي؟</summary><p>محادثة عربية داخل رواج تختار فيها النموذج (سريع، ذكي، أو كتابة تسويقية)، ويصلها سياق علامتك ومنتجاتك وتقويمك تلقائياً لتجاوبك على قدّ شغلك. المساعد مربوط بنماذج حقيقية عبر خادم رواج الآمن وبيستهلك من رصيد خطتك، بدون ردود وهمية.</p></details>
   <details><summary>لأي مجالات ينفع رواج؟</summary><p>متاجر إلكترونية، مطاعم وكافيهات، عيادات ومراكز طبية، صالونات تجميل، ملابس وأزياء، عقارات، خدمات وتدريب، وصناعة محتوى — ولكل مجال قوالب وتقويم خاص فيه.</p></details>
   <details><summary>شو الفرق بين الخطط؟</summary><p>المجانية 5 توليدات للتجربة. الاحترافية Pro بـ9.99 دولار شهرياً تعطيك 300 توليدة وكل الأدوات وذاكرة علامة وتقويماً شهرياً. والأعمال Business بـ24.99 دولار تعطيك 1000 توليدة وحملات موسمية ومتابعات زبائن وكتالوجاً مع استيراد وتصدير CSV؛ أما العلامات المتعددة وأعضاء الفريق والتقارير فتأتي في مرحلة لاحقة وتُعلن عند تنفيذها. وحدود الحفظ: المجانية مشروع واحد و5 منشورات محفوظة و5 منتجات، وPro حتى 10 مشاريع و50 منشوراً محفوظاً و50 منتجاً، وBusiness حتى 50 مشروعاً و300 منشور محفوظ و500 منتج — وعند بلوغ الحد تبقى بياناتك كما هي وتتوقف الإضافة الجديدة حتى تحذف عنصراً أو ترقّي. جرّب تفعيل أي خطة تجريبياً من قسم الاشتراكات لتشوف الفرق بنفسك.</p></details>
-  <details><summary>هل ينشر رواج على حساباتي تلقائياً؟</summary><p>ليس بعد. النشر والجدولة التلقائية تحتاج ربطاً رسمياً وموافقات من منصات التواصل، وسنفعّلها فقط عبر القنوات الرسمية مع معاينتك وموافقتك قبل كل نشر. اليوم تجهّز المحتوى والتصميم هنا وتنشر بنفسك.</p></details>
-  <details><summary>الخصوصية والشروط</summary><p>كزائر تبقى بياناتك داخل جلستك. وبحسابك الموثّق تُحفظ بيانات شغلك (علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك ورصيدك) على حسابك في Firebase لتفتحها من أي جهاز، ولا يصلها إلا حسابك. قبل أي اشتراك مدفوع سننشر سياسة خصوصية وشروط استخدام كاملة، مع إمكانية تصدير بياناتك وحذف حسابك.</p></details>
+  <details><summary>هل ينشر رواج على حساباتي تلقائياً؟</summary><p>ربط فيسبوك وإنستغرام مبني عبر القنوات الرسمية، بس التفعيل الكامل للنشر التلقائي بانتظار مراجعة Meta. لحد ما تتم الموافقة، جهّز المحتوى هون وانشره يدوياً.</p></details>
+  <details><summary>الخصوصية والشروط</summary><p>كزائر تبقى بياناتك داخل جلستك. وبحسابك الموثّق تُحفظ بيانات شغلك (علامتك ومشاريعك ومنشوراتك ومنتجاتك وتقويمك ورصيدك) على حسابك في Firebase لتفتحها من أي جهاز، ولا يصلها إلا حسابك. سياسة الخصوصية والشروط والاسترداد وحذف البيانات منشورة، وتقدر تصدّر بياناتك وتحذف حسابك نهائياً من داخل الحساب.</p></details>
 </section>
 
 
@@ -3279,7 +3299,7 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
       var btn = document.createElement("button");
       btn.className = "btn " + (p.pop ? "btn-primary" : "btn-ghost");
       btn.textContent = state.plan === p.id ? "خطتك الحالية ✓"
-        : (p.id === "free" ? "الرجوع للمجانية" : "فعّل " + p.name + " تجريبياً");
+        : (p.id === "free" ? "ابدأ مجاناً" : "جرّب " + p.name + " مجاناً الآن");
       btn.addEventListener("click", function(){
         state.plan = p.id; state.planName = p.name;
         state.creditLimit = PLAN_CREDITS[p.id];
@@ -4820,11 +4840,17 @@ section.wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto;padd
   }
   function connectSocial(provider){
     if(!authUser || !authUser.verified){ toast("سجّل دخولك ووثّق إيميلك أولاً عشان تربط حساباتك"); return; }
+    var btn=$(provider==="facebook" ? "fbConnectBtn" : "igConnectBtn");
+    var oldText=btn ? btn.textContent : "";
+    if(btn){ btn.disabled=true; btn.textContent="جارٍ بدء الربط الرسمي…"; }
     socialApi("/auth/" + provider + "/start").then(function(r){
       if(r.status===200 && r.data.url){ location.href=r.data.url; return; }
-      toast(r.data.message || "الربط قيد التفعيل — التفعيل الكامل بعد مراجعة Meta");
-      if(r.data.message) $("socialNote").textContent=r.data.message;
-    }).catch(function(){ toast("ما قدرنا نبدأ الربط هلق، جرّب تاني"); });
+      var msg=r.data.message || "الربط قيد التفعيل — التفعيل الكامل بعد مراجعة Meta. تأكد إن حساب إنستغرام مهني ومرتبط بصفحة فيسبوك، وبعدين جرّب تاني.";
+      toast(msg); $("socialNote").textContent=msg;
+    }).catch(function(){
+      var msg="ما قدرنا نبدأ الربط هلق. تأكد من الإنترنت، وإن حساب إنستغرام مهني ومرتبط بصفحة فيسبوك، وبعدين جرّب تاني.";
+      toast(msg); $("socialNote").textContent=msg;
+    }).then(function(){ if(btn){ btn.disabled=false; btn.textContent=oldText; } });
   }
   function disconnectSocial(provider){
     socialApi("/social/disconnect", {provider:provider}).then(function(r){
