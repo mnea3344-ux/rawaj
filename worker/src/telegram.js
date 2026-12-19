@@ -269,9 +269,9 @@ export async function telegramSetup(env) {
       `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`
     );
     const info = await infoRes.json().catch(() => null);
-    if (info?.ok && info.result?.url === WEBHOOK_URL) {
-      return reply({ ok: true, already: true, secret_configured: secretConfigured });
-    }
+    const already = Boolean(info?.ok && info.result?.url === WEBHOOK_URL);
+    // نعيد setWebhook دائماً (نفس الوجهة الثابتة) حتى يتحدث secret_token
+    // إذا أُضيف سر الـwebhook لاحقاً، وإلا انكسر الربط عند إضافته.
     const payload = { url: WEBHOOK_URL, allowed_updates: ["message", "edited_message"] };
     if (secretConfigured) payload.secret_token = env.TELEGRAM_WEBHOOK_SECRET;
     const setRes = await fetch(
@@ -284,7 +284,7 @@ export async function telegramSetup(env) {
     );
     const set = await setRes.json().catch(() => null);
     if (!set?.ok) return reply({ ok: false, error: "set_webhook_failed" });
-    return reply({ ok: true, already: false, secret_configured: secretConfigured });
+    return reply({ ok: true, already, secret_configured: secretConfigured });
   } catch {
     return reply({ ok: false, error: "telegram_unreachable" });
   }
