@@ -1466,6 +1466,21 @@ img,svg,video,canvas,table{max-width:100%}
 .quick-start{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0}
 @media(max-width:760px){.trust-strip{grid-template-columns:1fr 1fr}.plans{max-width:100%}.plan{padding-inline:18px}}
 @media(max-width:420px){.trust-strip{grid-template-columns:1fr}.home-hero-cta .btn{width:100%}}
+/* rawaj-clarity-account-2026-12: وضوح الكلام + فصل حسابات كامل + تغيير الاسم */
+:root{--muted:#3f4c6b}
+html[data-theme="dark"]{--muted:#d3daF2}
+body{font-size:17px;line-height:1.75}
+p,small,.note,.set-txt small,.dd-item small,.feature small,.plan li,details p{color:var(--muted)}
+.set-txt small,.dd-item small,.feature small{font-size:.95rem;line-height:1.7}
+.note{font-size:1rem}
+input::placeholder,textarea::placeholder{opacity:1}
+.set-row2 .set-val b{color:var(--ink)}
+.name-edit{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.name-edit input{min-height:46px;padding:8px 12px;min-width:170px}
+.social-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.social-steps div{border:1px solid var(--line);border-radius:18px;padding:14px;line-height:1.8;background:var(--surface2)}
+.social-steps b{display:block;margin-bottom:4px}
+@media(max-width:760px){.social-steps{grid-template-columns:1fr}body{font-size:16.5px}}
 </style>
 </head>
 <body>
@@ -2110,10 +2125,10 @@ img,svg,video,canvas,table{max-width:100%}
   <!-- rawaj-social-linking-2026 -->
   <div class="sec-head">
     <h2>ربط الحسابات</h2>
-    <p>اربط صفحة فيسبوك وحساب إنستغرام المهني عشان تنشر محتواك من رواج مباشرة. الربط رسمي من Meta: بتوافق بحسابك نفسه، ورواج ما بيطلب كلمة سرك أبداً.</p>
+    <p>اربط صفحة فيسبوك وحساب إنستغرام المهني من هون، عشان تجهّز محتواك في رواج وتنشره على حساباتك. الربط رسمي عبر Meta، ورواج ما بيطلب كلمة سرك أبداً.</p><div class="social-steps"><div><b>١ — اضغط «اربط»</b>اختر فيسبوك أو إنستغرام من البطاقة تحت.</div><div><b>٢ — وافق عند Meta</b>بتفتح صفحة فيسبوك الرسمية، وبتوافق هناك بحسابك نفسه.</div><div><b>٣ — ارجع لرواج</b>بيظهر اسم صفحتك وحسابك هون، وبتقدر تفك الربط بأي وقت.</div></div>
   </div>
   <div class="card" style="background:linear-gradient(135deg,rgba(10,25,47,.92),rgba(16,42,76,.88));color:#fff;border:1px solid rgba(232,197,90,.45);backdrop-filter:blur(18px) saturate(1.6);border-radius:26px">
-    <p id="socialNote" style="line-height:1.9;margin:0 0 18px">التفعيل الكامل للنشر التلقائي بعد مراجعة Meta لرواج. لحد ما تتم الموافقة، جهّز محتواك هون وانسخه وانشره يدوياً — وما رح ندّعي إنو النشر التلقائي شغال قبل وقته.</p>
+    <p id="socialNote" style="line-height:1.9;margin:0 0 18px">ملاحظة مهمة: الربط نفسه شغال، لكن النشر التلقائي من رواج بيبدأ بعد ما Meta توافق على مراجعة رواج. لحد وقتها، جهّز محتواك هون وانسخه وانشره بنفسك.</p>
     <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
       <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px">
         <h3 style="margin:0 0 8px;color:#e8c55a">فيسبوك</h3>
@@ -2123,12 +2138,12 @@ img,svg,video,canvas,table{max-width:100%}
       </div>
       <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px">
         <h3 style="margin:0 0 8px;color:#e8c55a">إنستغرام</h3>
-        <p id="igStatus" style="line-height:1.8;margin:0 0 14px">مش مرتبط بعد. لازم حساب مهني مرتبط بصفحة فيسبوك.</p>
+        <p id="igStatus" style="line-height:1.8;margin:0 0 14px">مش مرتبط بعد. لازم يكون حسابك مهنياً (Business أو Creator) ومرتبطاً بصفحة فيسبوك.</p>
         <button type="button" class="btn btn-primary" id="igConnectBtn" style="min-height:54px">اربط إنستغرام</button>
         <button type="button" class="btn btn-ghost" id="igDisconnectBtn" style="min-height:54px;display:none">فك الربط</button>
       </div>
     </div>
-    <p style="line-height:1.9;margin:18px 0 0;opacity:.85">توكنات الربط محفوظة مشفرة بخادم رواج تحت حسابك فقط، وتقدر تفك الربط بأي وقت من هون.</p>
+    <p style="line-height:1.9;margin:18px 0 0;opacity:.85">بيانات الربط محفوظة مشفّرة على خادم رواج وتحت حسابك فقط، وما حدا غيرك بيقدر يستخدمها. فك الربط من هون بيحذفها فوراً.</p>
   </div>
 </section>
 
@@ -2268,7 +2283,7 @@ img,svg,video,canvas,table{max-width:100%}
 
   <h3 class="set-title">بيانات الحساب</h3>
   <div class="set-list">
-    <div class="set-row2"><span class="set-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>الاسم</b></span><span class="set-val"><b id="accName2">—</b></span></div>
+    <div class="set-row2"><span class="set-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>الاسم</b><small>الاسم اللي بيظهر في حسابك وتحيتك</small></span><span class="set-val name-edit"><b id="accName2">—</b><button type="button" class="btn btn-ghost" id="accNameEditBtn" style="min-height:46px">غيّر الاسم</button></span></div>
     <div class="set-row2"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-mail"></use></svg></span><span class="set-txt"><b>البريد الإلكتروني</b></span><span class="set-val"><b id="accEmail2" dir="ltr">—</b></span></div>
     <div class="set-row2"><span class="set-ic" style="--c:#22c55e"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حالة التوثيق</b></span><span class="set-val"><b id="accVerified2">—</b></span></div>
     <div class="set-row2"><span class="set-ic" style="--c:#14b8a6"><svg class="ic-svg" aria-hidden="true"><use href="#i-refresh"></use></svg></span><span class="set-txt"><b>الحفظ السحابي</b></span><span class="set-val"><b>مفعّل على حسابك</b></span></div>
@@ -2312,6 +2327,7 @@ img,svg,video,canvas,table{max-width:100%}
       <a class="set-row2" href="#plans"><span class="set-ic" style="--c:#d4a017"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span class="set-txt"><b>الاشتراك والخطة</b><small>خطتك وحدودك والترقية</small></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="#social"><span class="set-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span class="set-txt"><b>ربط الحسابات</b><small>فيسبوك وإنستغرام بالربط الرسمي</small></span><span class="set-chev">‹</span></a>
       <button type="button" class="set-row2" id="setPassBtn"><span class="set-ic" style="--c:#22c55e"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b><small>بنبعتلك رابط مصمّم على إيميلك</small></span><span class="set-chev">‹</span></button>
+      <button type="button" class="set-row2" id="setRevokeBtn"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تسجيل الخروج من كل الأجهزة</b><small>بينهي كل الجلسات المفتوحة بحسابك، وبتسجل دخولك من جديد</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2 danger" id="setDeleteBtn"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b><small>بينحذف حسابك وكل شغلك بدون رجعة</small></span><span class="set-chev">‹</span></button>
     </div>
     <p id="accPassMsg" style="margin:10px 4px 0;color:var(--muted)" hidden></p>
@@ -4126,6 +4142,8 @@ img,svg,video,canvas,table{max-width:100%}
   var cloudSaving = false;
   var cloudLoadedUid = ""; /* لا حفظ قبل اكتمال تحميل حساب هذا المستخدم */
   var workOwnerUid = ""; /* صاحب الشغل المعروض حالياً؛ "" = زائر */
+  var sessionEpoch = 0; /* يزيد عند الخروج/تبديل الحساب لتجاهل أي رد متأخر من جلسة قديمة */
+  window.__rawajEpoch = function(){ return sessionEpoch; };
   function resetWorkState(){
     state.plan="free"; state.planName="المجانية"; state.credits=FREE_CREDITS; state.creditLimit=FREE_CREDITS;
     state.made=0; state.last=[]; state.history=[]; state.projects=[]; state.saved=[]; state.products=[];
@@ -4133,6 +4151,18 @@ img,svg,video,canvas,table{max-width:100%}
     state.brand={name:"",audience:"",edge:"",dialect:"شامية",avoid:""};
     ["bName","bAudience","bEdge","bAvoid","waPhone","waMsg"].forEach(function(id){ if($(id)) $(id).value=""; });
     if($("bDialect")) $("bDialect").value="شامية";
+    /* مسح كل مدخلات ونتائج الاستوديو والأدوات حتى لا يبقى شيء من الحساب السابق */
+    ["studio","design","sell","check","assistant","products","calendar"].forEach(function(secId){
+      var sec = $(secId); if(!sec) return;
+      Array.prototype.forEach.call(sec.querySelectorAll("input,textarea"), function(el){
+        if(el.type==="checkbox"||el.type==="radio") el.checked=false; else el.value="";
+      });
+      Array.prototype.forEach.call(sec.querySelectorAll("select"), function(el){ el.selectedIndex=0; });
+    });
+    ["outBody","outTitle","checkOut","sellOut","designOut","calOut","qrBox"].forEach(function(id){
+      var el=$(id); if(el) el.innerHTML="";
+    });
+    var ot=$("outTitle"); if(ot) ot.textContent="النتيجة بتظهر هون";
     if(window.__rawajClearChat) window.__rawajClearChat();
     renderProjects(); renderSaved(); renderProducts(); renderHistory(); renderCalendar(); renderPlans(); refreshDash();
     var pb=$("planBadge"); if(pb) pb.textContent="الخطة: "+state.planName;
@@ -4202,6 +4232,7 @@ img,svg,video,canvas,table{max-width:100%}
       var u = (data.users && data.users[0]) || {};
       authUser.verified = !!u.emailVerified;
       if (u.email) authUser.email = u.email;
+      if (u.displayName) authUser.name = u.displayName;
       return authUser;
     });
   }
@@ -4374,6 +4405,7 @@ img,svg,video,canvas,table{max-width:100%}
     });
   }
   function logout(){
+    sessionEpoch++;
     authUser = null; clearSession();
     lastSavedJson = ""; cloudLoadedUid = ""; workOwnerUid = "";
     resetWorkState();
@@ -4497,6 +4529,59 @@ img,svg,video,canvas,table{max-width:100%}
   });
   $("verifyLogoutBtn").addEventListener("click", logout);
   $("accLogoutBtn").addEventListener("click", logout);
+  /* تغيير الاسم من صفحة حسابي */
+  (function(){
+    var btn = $("accNameEditBtn"); if(!btn) return;
+    btn.addEventListener("click", function(){
+      if (!authUser || !authUser.verified){ toast("سجّل دخولك أولاً عشان تغيّر اسمك"); return; }
+      var holder = btn.parentNode;
+      if (holder.querySelector("input")) return;
+      var input = document.createElement("input");
+      input.type = "text"; input.maxLength = 60;
+      input.value = authUser.name || "";
+      input.placeholder = "اسمك الجديد";
+      input.setAttribute("aria-label","اسمك الجديد");
+      var save = document.createElement("button");
+      save.type = "button"; save.className = "btn btn-primary"; save.style.minHeight = "46px";
+      save.textContent = "حفظ الاسم";
+      holder.appendChild(input); holder.appendChild(save);
+      btn.hidden = true; input.focus();
+      save.addEventListener("click", function(){
+        var name = input.value.trim();
+        if (!name){ toast("اكتب الاسم أولاً"); return; }
+        save.disabled = true; save.textContent = "جارٍ الحفظ…";
+        ensureToken().then(function(token){
+          return identityCall("update", {idToken:token, displayName:name, returnSecureToken:false});
+        }).then(function(){
+          authUser.name = name;
+          input.remove(); save.remove(); btn.hidden = false;
+          updateAccountUI();
+          toast("تم تغيير اسمك إلى «" + name + "»");
+        }).catch(function(){
+          save.disabled = false; save.textContent = "حفظ الاسم";
+          toast("ما قدرنا نحفظ الاسم — تأكد من اتصالك وجرّب مرة ثانية");
+        });
+      });
+    });
+  })();
+  /* إنهاء كل الجلسات: إبطال رموز الدخول على كل الأجهزة */
+  (function(){
+    var btn = $("setRevokeBtn"); if(!btn) return;
+    btn.addEventListener("click", function(){
+      if (!authUser || !authUser.verified){ toast("سجّل دخولك أولاً"); return; }
+      if (!window.confirm("رح ننهي كل الجلسات المفتوحة بحسابك على كل الأجهزة، وبتحتاج تسجل دخولك من جديد. نكمل؟")) return;
+      btn.disabled = true;
+      ensureToken().then(function(token){
+        return identityCall("update", {idToken:token, validSince:String(Math.floor(Date.now()/1000)), returnSecureToken:false});
+      }).then(function(){
+        toast("تم إنهاء كل الجلسات — سجّل دخولك من جديد");
+        logout();
+      }).catch(function(){
+        btn.disabled = false;
+        toast("ما قدرنا ننهي الجلسات — جرّب مرة ثانية بعد قليل");
+      });
+    });
+  })();
   $("accCloseBtn").addEventListener("click", closeAuth);
   $("accDeleteBtn").addEventListener("click", function(){
     $("deleteConfirmInput").value = "";
@@ -4524,7 +4609,7 @@ img,svg,video,canvas,table{max-width:100%}
         if (!res.ok || !data.deleted) throw new Error(data.error || "delete_failed");
       });
     }).then(function(){
-      authUser = null; clearSession(); lastSavedJson = ""; cloudLoadedUid=""; workOwnerUid=""; resetWorkState();
+      sessionEpoch++; authUser = null; clearSession(); lastSavedJson = ""; cloudLoadedUid=""; workOwnerUid=""; resetWorkState();
       closeAuth(); updateAccountUI();
       toast("انحذف حسابك نهائياً — نتمنى نشوفك مرة ثانية");
       setTimeout(function(){ location.reload(); }, 1600);
@@ -4761,6 +4846,7 @@ img,svg,video,canvas,table{max-width:100%}
       return;
     }
     chatBusy = true;
+    var epochAtSend = sessionEpoch, uidAtSend = authUser ? authUser.uid : "";
     $("chatSendBtn").disabled = true;
     var typing = addChatMsg("ai", "");
     typing.innerHTML = '<span class="msg-who">مساعد رواج • ' + MODEL_NAMES[chatModel] + '</span>' +
@@ -4780,6 +4866,7 @@ img,svg,video,canvas,table{max-width:100%}
         return data;
       });
     }).then(function(data){
+      if (epochAtSend !== sessionEpoch || !authUser || authUser.uid !== uidAtSend){ typing.remove(); return; }
       var reply = data.reply || data.message || data.text ||
         (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
       if (!reply) throw new Error("empty");
@@ -4793,6 +4880,7 @@ img,svg,video,canvas,table{max-width:100%}
       chatHistory.push({role:"assistant", content:reply});
     }).catch(function(err){
       typing.remove();
+      if (epochAtSend !== sessionEpoch || !authUser || authUser.uid !== uidAtSend) return;
       if (err && err.message === "plan_limit"){
         state.credits = 0; refreshDash();
         addChatMsg("ai", "خلص رصيد خطتك الحالية (" + state.planName + ")، فالمساعد واقف لحد ما ترقّي أو يتجدد رصيدك الشهري. شغلك المحفوظ باقٍ كما هو.",
@@ -5064,7 +5152,7 @@ img,svg,video,canvas,table{max-width:100%}
     txt("dashGreetTime", greet);
     if (acc && acc.user && acc.user.verified){
       var brand = (document.getElementById("bName") || {}).value || "";
-      var name = brand.trim() || (acc.user.email || "").split("@")[0];
+      var name = (acc.user.name || "").trim() || brand.trim() || (acc.user.email || "").split("@")[0];
       setAvatars(name);
       txt("accWelcome", "أهلاً وسهلاً، " + name);
       txt("dashGreetName", "أهلاً وسهلاً، " + name);
@@ -5161,5 +5249,5 @@ img,svg,video,canvas,table{max-width:100%}
   wire("setPassBtn","accPassBtn"); wire("setDeleteBtn","accDeleteBtn2"); wire("setLogoutBtn","accLogoutBtn2");
 })();
 </script>
-<!-- rawaj-security-isolation-2026-12 --></body>
+<!-- rawaj-clarity-account-2026-12 --></body>
 </html>

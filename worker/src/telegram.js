@@ -467,7 +467,8 @@ export async function telegramSetup(env, request) {
     return reply({ ok: false, error: "telegram_not_configured" });
   }
   const given = (request?.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!given || given !== env.OPENROUTER_API_KEY) {
+  const adminCredential = env.TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY;
+  if (!given || given !== adminCredential) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
   const secretConfigured = true; // يدوي أو محسوب من مفتاح البوت — دائماً موجود
@@ -556,7 +557,7 @@ export async function telegramNotify(env, request) {
     return reply({ ok: false, error: "telegram_not_configured" });
   }
   const given = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!given || given !== env.OPENROUTER_API_KEY) {
+  if (!given || given !== (env.TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY)) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
   let body;

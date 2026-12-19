@@ -354,11 +354,34 @@ async function reserveCredit(env, uid) {
   throw new Error("credit_reserve_conflict");
 }
 async function refundCredit(env, uid, plan, period) {
-  try {
-    const { access, ent } = await readEntitlement(env, uid);
-    const ps = planState(ent);
-    await writeEntitlement(access, uid, { plan, credits: Math.min(ps.limit, ps.credits + 1), creditPeriod: period });
-  } catch {}
+  // إرجاع الرصيد بمعاملة مشروطة مع إعادة محاولة، حتى لا يضيع الإرجاع
+  // عند تزامن الطلبات ولا يتجاوز الرصيد حد الخطة.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const access = await googleAccessToken(env);
+      const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+      if (res.status === 404) return true;
+      if (!res.ok) continue;
+      const doc = await res.json();
+      const f = doc.fields || {};
+      const ent = { plan: f.plan?.stringValue || plan,
+        credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
+        creditPeriod: f.creditPeriod?.stringValue || period };
+      const ps = planState(ent);
+      if (ps.credits >= ps.limit) return true;
+      const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
+      const write = { update: { name, fields: {
+          plan: { stringValue: ps.plan }, credits: { integerValue: String(ps.credits + 1) },
+          creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
+        updateMask: { fieldPaths: ["plan","credits","creditPeriod","updatedAt"] },
+        currentDocument: { updateTime: doc.updateTime } };
+      const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+        { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ writes: [write] }) });
+      if (commit.ok) return true;
+    } catch {}
+  }
+  return false;
 }
 function planState(work) {
   // work here is the server-only entitlement, never client-writable data.
@@ -409,11 +432,10 @@ async function deleteAccount(env, request) {
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ localId: [user.sub] }) });
-  if (lookup.ok) {
-    const lb = await lookup.json().catch(() => ({}));
-    if (Array.isArray(lb.users) && lb.users.length)
-      return json(env, request, 502, { error: "delete_unverified" });
-  }
+  if (!lookup.ok) return json(env, request, 502, { error: "delete_unverified" });
+  const lb = await lookup.json().catch(() => null);
+  if (!lb || (Array.isArray(lb.users) && lb.users.length))
+    return json(env, request, 502, { error: "delete_unverified" });
   return json(env, request, 200, { ok: true, deleted: true });
 }
 
