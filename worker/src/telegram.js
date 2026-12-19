@@ -9,6 +9,12 @@
 //                           من مفتاح البوت (SHA-256) بدون أي خطوة من صاحب البوت
 // اختياري: TELEGRAM_ALLOWED_CHAT_IDS / TELEGRAM_ALLOWED_USER_IDS (فواصل)
 //           AI_TEAM_MODEL_<NAME> لتجاوز نموذج أي عضو، AI_TEAM_FALLBACK_MODEL للاحتياطي.
+//           TELEGRAM_NOTIFY_CHAT_ID معرف محادثة/قروب تصل إليه ملخصات نقاش GitHub
+//           (يظهر للمستخدم بأمر /id عند البوت؛ ليس سراً).
+// POST /telegram/notify — سير عمل GitHub يرسل ملخص النقاش هنا بعد اكتماله،
+// والخادم يوصله بالبوت. التوثيق: Bearer بنفس OPENROUTER_API_KEY المحفوظ
+// أصلاً في الطرفين (أسرار GitHub وأسرار الـWorker) — لا مفتاح جديد،
+// ومفتاح البوت نفسه لا يغادر الخادم أبداً.
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_QUESTION_CHARS = 2000;
@@ -82,6 +88,9 @@ export function parseMessage(text) {
     if (name === "start" || name === "help" || name === "مساعدة") {
       return { kind: "help", question: "" };
     }
+    if (name === "id" || name === "chatid" || name === "معرفي") {
+      return { kind: "id", question: "" };
+    }
     if (name === "فريق" || name === "team") {
       return { kind: "team", question: rest };
     }
@@ -132,14 +141,17 @@ async function sendLong(env, chatId, text, replyTo) {
     }
   }
   if (current) chunks.push(current);
+  let allOk = true;
   for (const chunk of chunks) {
-    await telegram(env, "sendMessage", {
+    const sent = await telegram(env, "sendMessage", {
       chat_id: chatId,
       text: chunk.slice(0, 4096),
       reply_to_message_id: replyTo,
       disable_web_page_preview: true,
     });
+    if (!sent) allOk = false;
   }
+  return allOk;
 }
 
 async function askModel(env, member, question) {
@@ -193,6 +205,18 @@ async function handleUpdate(env, update) {
   }
   if (parsed.kind === "help") {
     await sendLong(env, chatId, HELP, msg.message_id);
+    return;
+  }
+  if (parsed.kind === "id") {
+    await sendLong(
+      env,
+      chatId,
+      `معرف هذه المحادثة: ${chatId}\n` +
+        "حط هالرقم مرة واحدة عشان توصلك ملخصات نقاش الفريق هون: " +
+        "إما متغير TELEGRAM_NOTIFY_CHAT_ID في خادم رواج (Cloudflare)، " +
+        "أو سر TELEGRAM_CHAT_ID في أسرار مستودع GitHub.",
+      msg.message_id
+    );
     return;
   }
   if (!parsed.question) {
@@ -300,4 +324,53 @@ export async function telegramSetup(env) {
   } catch {
     return reply({ ok: false, error: "telegram_unreachable" });
   }
+}
+
+// POST /telegram/notify — ملخص نقاش فريق GitHub يصل تلغرام بعد اكتمال النقاش.
+// الجسم: { text, chat_id? } — chat_id من الجسم أو من TELEGRAM_NOTIFY_CHAT_ID.
+// التوثيق إلزامي: Authorization: Bearer <OPENROUTER_API_KEY> (نفس المفتاح
+// المحفوظ أصلاً في أسرار GitHub وأسرار الـWorker) حتى لا يستطيع أي غريب
+// إرسال رسائل باسم البوت. الرد لا يكشف أي سر أبداً.
+const NOTIFY_MAX_CHARS = 12000;
+const lastNotifyByChat = new Map();
+
+export async function telegramNotify(env, request) {
+  const reply = (body, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
+    return reply({ ok: false, error: "telegram_not_configured" });
+  }
+  const given = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!given || given !== env.OPENROUTER_API_KEY) {
+    return reply({ ok: false, error: "unauthorized" }, 401);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return reply({ ok: false, error: "bad_json" }, 400);
+  }
+  const chatId = String(body?.chat_id || env.TELEGRAM_NOTIFY_CHAT_ID || "").trim();
+  const text = String(body?.text || "").trim();
+  if (!/^-?\d+$/.test(chatId)) {
+    return reply({ ok: false, error: "chat_id_missing" });
+  }
+  if (!text) return reply({ ok: false, error: "text_missing" }, 400);
+  // تهدئة بسيطة ضد الإغراق (أفضل جهد داخل الذاكرة)
+  const now = Date.now();
+  if (now - (lastNotifyByChat.get(chatId) || 0) < 5000) {
+    return reply({ ok: false, error: "rate_limited" }, 429);
+  }
+  lastNotifyByChat.set(chatId, now);
+  let sent;
+  try {
+    sent = await sendLong(env, chatId, text.slice(0, NOTIFY_MAX_CHARS), undefined);
+  } catch {
+    return reply({ ok: false, error: "telegram_unreachable" }, 502);
+  }
+  if (!sent) return reply({ ok: false, error: "send_failed" }, 502);
+  return reply({ ok: true });
 }
