@@ -22,6 +22,7 @@ const respond = (i, body, ok = true, status = 200) =>
 
 const code = `
   var FIREBASE_CONFIG = {apiKey:"test", projectId:"rawaj-470cf"};
+  var RAWAJ_API_BASE = "https://api.test";
   var authUser = null, sessionEpoch = 0, cloudSaving = false, cloudLoadedUid = "",
       workOwnerUid = "", lastSavedJson = "", statusLog = [], applied = null;
   function persistSession(){}
@@ -40,9 +41,12 @@ const code = `
   ${extract("cloudDocUrl")}
   ${extract("saveCloud")}
   ${extract("loadCloud")}
+  ${extract("changeDisplayName")}
+  ${extract("revokeAllSessions")}
+  ${extract("deleteCurrentAccount")}
   return { get authUser(){return authUser}, set authUser(v){authUser=v},
            get epoch(){return sessionEpoch}, bumpEpoch(){sessionEpoch++},
-           refreshIdToken, lookupUser, saveCloud, loadCloud,
+           refreshIdToken, lookupUser, saveCloud, loadCloud, changeDisplayName, revokeAllSessions, deleteCurrentAccount,
            get cloudLoadedUid(){return cloudLoadedUid}, set cloudLoadedUid(v){cloudLoadedUid=v},
            get lastSavedJson(){return lastSavedJson}, get applied(){return applied},
            get statusLog(){return statusLog} };
@@ -106,6 +110,56 @@ check("cloudLoadedUid bound to B", api.cloudLoadedUid === "B");
 pending = [];
 const save2P = api.saveCloud(); // json differs? serialize marker B == lastSavedJson -> true no fetch
 check("unchanged save is no-op true", (await save2P) === true && pending.length === 0);
+
+// 7) Rename started for A, switch to B: late success must not rename B (or apply locally).
+pending = [];
+const userA7 = { uid: "A", email: "a@x", name: "Old A", idToken: "tokA", refreshToken: "rA", expiresAt: Date.now() + 3600e3, verified: true };
+api.authUser = userA7;
+const renameP = api.changeDisplayName("New A").catch(e => e);
+await tick();
+api.bumpEpoch();
+api.authUser = { uid: "B", email: "b@x", name: "Bee", idToken: "tokB", refreshToken: "rB", expiresAt: Date.now() + 3600e3, verified: true };
+respond(0, { displayName: "New A" });
+const renameErr = await renameP;
+check("stale rename rejected", renameErr && renameErr.staleSession === true);
+check("B name untouched by stale rename", api.authUser.name === "Bee" && userA7.name === "Old A");
+
+// 8) Revoke-all started for B, switch to C: stale rejection means handler must not log C out.
+pending = [];
+const userB8 = api.authUser;
+const revokeP = api.revokeAllSessions().catch(e => e);
+await tick();
+api.bumpEpoch();
+api.authUser = { uid: "C", email: "c@x", name: "Cee", idToken: "tokC", refreshToken: "rC", expiresAt: Date.now() + 3600e3, verified: true };
+respond(0, {});
+const revokeErr = await revokeP;
+check("stale revoke rejected", revokeErr && revokeErr.staleSession === true);
+check("C session untouched by stale revoke", api.authUser.uid === "C" && api.authUser.idToken === "tokC");
+
+// 9) Delete started for C, switch to D: late deleted:true must not clear D.
+pending = [];
+const deleteP = api.deleteCurrentAccount().catch(e => e);
+await tick();
+api.bumpEpoch();
+api.authUser = { uid: "D", email: "d@x", name: "Dee", idToken: "tokD", refreshToken: "rD", expiresAt: Date.now() + 3600e3, verified: true };
+respond(0, { deleted: true });
+const deleteErr = await deleteP;
+check("stale delete rejected", deleteErr && deleteErr.staleSession === true);
+check("D session untouched by stale delete", api.authUser.uid === "D" && api.authUser.idToken === "tokD" && api.authUser.name === "Dee");
+
+// 10) Same operations still succeed for the current session.
+pending = [];
+const rename2P = api.changeDisplayName("Dee Two");
+await tick(); respond(0, { displayName: "Dee Two" }); await rename2P;
+check("current rename applies", api.authUser.name === "Dee Two");
+pending = [];
+const revoke2P = api.revokeAllSessions();
+await tick(); respond(0, {}); await revoke2P;
+check("current revoke resolves", api.authUser.uid === "D");
+pending = [];
+const delete2P = api.deleteCurrentAccount();
+await tick(); respond(0, { deleted: true });
+check("current delete resolves deleted", (await delete2P).deleted === true);
 
 console.log(fail ? `${fail} FAILURES` : "ALL PASS");
 process.exit(fail ? 1 : 0);

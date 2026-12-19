@@ -4357,7 +4357,7 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
   var workOwnerUid = ""; /* صاحب الشغل المعروض حالياً؛ "" = زائر */
   var sessionEpoch = 0; /* يزيد عند الخروج/تبديل الحساب لتجاهل أي رد متأخر من جلسة قديمة */
   window.__rawajEpoch = function(){ return sessionEpoch; };
-  /* rawaj-session-race-2026-12: كل طلب غير متزامن مرتبط بالجلسة التي بدأته */
+  /* rawaj-session-race-2026-12 rawaj-account-session-race-2026-12: كل طلب غير متزامن مرتبط بالجلسة التي بدأته */
   function sessionTag(){ return {epoch:sessionEpoch, user:authUser, uid:authUser ? authUser.uid : ""}; }
   function sessionAlive(tag){
     return !!tag && tag.epoch === sessionEpoch && !!authUser && authUser === tag.user &&
@@ -4798,6 +4798,49 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
   });
   $("verifyLogoutBtn").addEventListener("click", logout);
   $("accLogoutBtn").addEventListener("click", logout);
+
+  /* إعدادات الحساب: الرد المتأخر بعد تبديل الحساب لا يغيّر حالة الحساب الجديد */
+  function changeDisplayName(name){
+    var tag = sessionTag(), user = authUser;
+    if (!user) return Promise.reject(new Error("no session"));
+    return ensureToken().then(function(token){
+      if (!sessionAlive(tag)) throw staleSessionError();
+      return identityCall("update", {idToken:token, displayName:name, returnSecureToken:false});
+    }).then(function(data){
+      if (!sessionAlive(tag)) throw staleSessionError();
+      user.name = name;
+      return data;
+    });
+  }
+  function revokeAllSessions(){
+    var tag = sessionTag(), user = authUser;
+    if (!user) return Promise.reject(new Error("no session"));
+    return ensureToken().then(function(token){
+      if (!sessionAlive(tag)) throw staleSessionError();
+      return identityCall("update", {idToken:token, validSince:String(Math.floor(Date.now()/1000)), returnSecureToken:false});
+    }).then(function(data){
+      if (!sessionAlive(tag)) throw staleSessionError();
+      return data;
+    });
+  }
+  function deleteCurrentAccount(){
+    var tag = sessionTag(), user = authUser;
+    if (!user) return Promise.reject(new Error("no session"));
+    return ensureToken().then(function(token){
+      if (!sessionAlive(tag)) throw staleSessionError();
+      return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/delete-account", {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+        body:JSON.stringify({confirm:"حذف"})
+      });
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if (!sessionAlive(tag)) throw staleSessionError();
+        if (!res.ok || !data.deleted) throw new Error(data.error || "delete_failed");
+        return data;
+      });
+    });
+  }
   /* تغيير الاسم من صفحة حسابي */
   (function(){
     var btn = $("accNameEditBtn"); if(!btn) return;
@@ -4819,14 +4862,12 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
         var name = input.value.trim();
         if (!name){ toast("اكتب الاسم أولاً"); return; }
         save.disabled = true; save.textContent = "جارٍ الحفظ…";
-        ensureToken().then(function(token){
-          return identityCall("update", {idToken:token, displayName:name, returnSecureToken:false});
-        }).then(function(){
-          authUser.name = name;
+        changeDisplayName(name).then(function(){
           input.remove(); save.remove(); btn.hidden = false;
           updateAccountUI();
           toast("تم تغيير اسمك إلى «" + name + "»");
-        }).catch(function(){
+        }).catch(function(err){
+          if (err && err.staleSession){ input.remove(); save.remove(); btn.hidden = false; return; }
           save.disabled = false; save.textContent = "حفظ الاسم";
           toast("ما قدرنا نحفظ الاسم — تأكد من اتصالك وجرّب مرة ثانية");
         });
@@ -4840,13 +4881,12 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
       if (!authUser || !authUser.verified){ toast("سجّل دخولك أولاً"); return; }
       if (!window.confirm("رح ننهي كل الجلسات المفتوحة بحسابك على كل الأجهزة، وبتحتاج تسجل دخولك من جديد. نكمل؟")) return;
       btn.disabled = true;
-      ensureToken().then(function(token){
-        return identityCall("update", {idToken:token, validSince:String(Math.floor(Date.now()/1000)), returnSecureToken:false});
-      }).then(function(){
+      revokeAllSessions().then(function(){
         toast("تم إنهاء كل الجلسات — سجّل دخولك من جديد");
         logout();
-      }).catch(function(){
+      }).catch(function(err){
         btn.disabled = false;
+        if (err && err.staleSession) return;
         toast("ما قدرنا ننهي الجلسات — جرّب مرة ثانية بعد قليل");
       });
     });
@@ -4867,23 +4907,14 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
     if (!authUser || $("deleteConfirmInput").value.trim() !== "حذف") return;
     var btn = this; btn.disabled = true; btn.textContent = "جارٍ حذف حسابك نهائياً…";
     setAuthMsg("deleteMsg", "");
-    ensureToken().then(function(token){
-      return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/delete-account", {
-        method:"POST",
-        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
-        body:JSON.stringify({confirm:"حذف"})
-      });
-    }).then(function(res){
-      return res.json().catch(function(){ return {}; }).then(function(data){
-        if (!res.ok || !data.deleted) throw new Error(data.error || "delete_failed");
-      });
-    }).then(function(){
+    deleteCurrentAccount().then(function(){
       sessionEpoch++; authUser = null; clearSession(); lastSavedJson = ""; cloudLoadedUid=""; workOwnerUid=""; resetWorkState();
       closeAuth(); updateAccountUI();
       toast("انحذف حسابك نهائياً — نتمنى نشوفك مرة ثانية");
       setTimeout(function(){ location.reload(); }, 1600);
-    }).catch(function(){
+    }).catch(function(err){
       btn.disabled = false; btn.textContent = "حذف الحساب نهائياً";
+      if (err && err.staleSession) return;
       setAuthMsg("deleteMsg", "إذا طلب النظام تسجيل دخول حديث، سجّل خروجك وادخل من جديد ثم احذف. تعذّر حذف الحساب حالياً — حسابك وشغلك باقيين كما هما. جرّب مرة ثانية بعد قليل، أو راسلنا على info@rawaj.top");
     });
   });
