@@ -1900,6 +1900,25 @@ html[dir="ltr"] body{text-align:left}
 html[data-theme="dark"] .field-error{color:#fda29b}
 input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba(180,35,24,.35)}
 :focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
+
+/* rawaj-topbar-toast-2026-12: اسم رواج سطر واحد، ورسالة نسخ أصغر */
+.appbar-brand{flex:none;white-space:nowrap}
+.appbar-brand>span:last-child{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.side-brand{white-space:nowrap}
+.toast{max-width:min(88vw,440px)!important;padding:10px 16px!important;font-size:.94rem;line-height:1.5!important;border-radius:14px!important}
+@media(max-width:767px){
+ .appbar{gap:8px;padding-inline:12px}
+ .appbar-brand{gap:8px;font-size:1.25rem}
+ .appbar-brand .brand-mark{width:38px;height:38px;flex:none}
+ .appbar-actions{gap:6px;min-width:0}
+ .appbar .icon-btn{width:40px;height:40px;flex:none}
+ .appbar .lang-select{max-width:92px;min-width:0;padding-inline:8px}
+ .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:380px){
+ .appbar-brand{font-size:1.15rem}
+ .appbar .lang-select{max-width:78px;font-size:.78rem}
+}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
