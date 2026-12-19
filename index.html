@@ -1691,6 +1691,88 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
 @media(max-width:1023px){body{padding-bottom:96px}}
 @media(max-width:380px){.bottom-nav{inset-inline:10px!important}.bottom-nav a,.bn-create{font-size:.63rem!important}
  .bottom-nav a .ic-svg,.bottom-nav a.active .ic-svg{width:19px!important;height:19px!important}}
+
+/* rawaj-contrast-fix-2026-12: تباين واضح بالمظهرين الفاتح والداكن بكل الأقسام */
+/* الداكن: كل البطاقات واللوحات بخلفية داكنة ونص فاتح — بدون استثناء */
+html[data-theme="dark"] .card,html[data-theme="dark"] .acc-card,html[data-theme="dark"] .stat,
+html[data-theme="dark"] .tpl,html[data-theme="dark"] .ex,html[data-theme="dark"] .plan,
+html[data-theme="dark"] details,html[data-theme="dark"] .studio,html[data-theme="dark"] .split,
+html[data-theme="dark"] .chat,html[data-theme="dark"] .cal-cell,html[data-theme="dark"] .product,
+html[data-theme="dark"] .idea-card,html[data-theme="dark"] .support,html[data-theme="dark"] .set-group,
+html[data-theme="dark"] .set-list,html[data-theme="dark"] .social-card,html[data-theme="dark"] .trust-item,
+html[data-theme="dark"] .dash-card,html[data-theme="dark"] .acc-stats a,html[data-theme="dark"] .sheet-grid a,
+html[data-theme="dark"] .dd-panel,html[data-theme="dark"] .tool-panel,html[data-theme="dark"] .auth-card,
+html[data-theme="dark"] .limit-card,html[data-theme="dark"] .pay-card,html[data-theme="dark"] .sheet,
+html[data-theme="dark"] .shortcut,html[data-theme="dark"] .sell-card,html[data-theme="dark"] .cal-controls,
+html[data-theme="dark"] .plan-step,html[data-theme="dark"] .reply-card,html[data-theme="dark"] .item,
+html[data-theme="dark"] .empty,html[data-theme="dark"] .social-box,html[data-theme="dark"] .social-steps div{
+ background:rgba(32,35,32,.94)!important;border-color:rgba(127,191,163,.24)!important;color:var(--ink)!important;
+ box-shadow:0 18px 44px rgba(0,0,0,.4)!important}
+html[data-theme="dark"] .trust-item b,html[data-theme="dark"] .acc-card h3,
+html[data-theme="dark"] .plan h3,html[data-theme="dark"] .stat b{color:var(--ink)!important}
+html[data-theme="dark"] .trust-item,html[data-theme="dark"] .trust-item a{color:var(--muted)}
+html[data-theme="dark"] .trust-item a{color:#a8d8c2!important;font-weight:700}
+html[data-theme="dark"] .acc-line b{color:#a8d8c2!important}
+html[data-theme="dark"] .pay-card .pay-sub{color:#a8d8c2!important}
+html[data-theme="dark"] .pay-card p,html[data-theme="dark"] .pay-manage{color:var(--muted)!important}
+html[data-theme="dark"] .pay-details{background:var(--surface2)!important;color:var(--ink)!important}
+html[data-theme="dark"] .stat-ic,html[data-theme="dark"] .tpl .ic,html[data-theme="dark"] .step .num,
+html[data-theme="dark"] .sell-ic,html[data-theme="dark"] .sec-ic,html[data-theme="dark"] .tool-btn-ic,
+html[data-theme="dark"] .empty .big,html[data-theme="dark"] .plan-step .n,html[data-theme="dark"] .shortcut .s-ic{
+ background:linear-gradient(145deg,#2c4237,#24352c)!important;color:#a8d8c2!important;border-color:rgba(127,191,163,.3)!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
+ background:#202320!important;color:var(--ink)!important}
+html[data-theme="dark"] select option{background:#202320;color:#ece9e0}
+html[data-theme="dark"] .phone{background:#202320!important;color:var(--ink)!important}
+html[data-theme="dark"] .chip,html[data-theme="dark"] .mini-stat,html[data-theme="dark"] .sync-status,
+html[data-theme="dark"] .credits,html[data-theme="dark"] .list-box{
+ background:var(--surface2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .mini-stat small,html[data-theme="dark"] .credits{color:var(--muted)!important}
+/* الفاتح: نفس العناصر بنص غامق واضح حتى لو نظام الجهاز داكن */
+html[data-theme="light"] .card,html[data-theme="light"] .acc-card,html[data-theme="light"] .stat,
+html[data-theme="light"] .tpl,html[data-theme="light"] .plan,html[data-theme="light"] details,
+html[data-theme="light"] .trust-item,html[data-theme="light"] .product,html[data-theme="light"] .cal-cell,
+html[data-theme="light"] .support,html[data-theme="light"] .set-list,html[data-theme="light"] .social-card,
+html[data-theme="light"] .dash-card,html[data-theme="light"] .sheet-grid a,html[data-theme="light"] .shortcut,
+html[data-theme="light"] .sell-card,html[data-theme="light"] .item,html[data-theme="light"] .empty{
+ color:var(--ink)!important}
+html[data-theme="light"] label{color:var(--ink)!important}
+html[data-theme="light"] .dd-item,html[data-theme="light"] .tool,html[data-theme="light"] .seg button,
+html[data-theme="light"] .chip,html[data-theme="light"] .sync-status,html[data-theme="light"] .mini-stat,
+html[data-theme="light"] .credits,html[data-theme="light"] .list-box,html[data-theme="light"] .item,
+html[data-theme="light"] .empty{background:var(--surface2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+html[data-theme="light"] .dd-item small,html[data-theme="light"] .note,html[data-theme="light"] .sec-head p,
+html[data-theme="light"] .shortcut small,html[data-theme="light"] .stat small,html[data-theme="light"] .tpl p,
+html[data-theme="light"] .plan .desc,html[data-theme="light"] .plan li,html[data-theme="light"] details p,
+html[data-theme="light"] .about p,html[data-theme="light"] .mini-stat small{color:var(--muted)!important}
+html[data-theme="light"] .phone{background:#fffdf8!important;color:var(--ink)!important}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{
+ background:#ffffff!important;color:var(--ink)!important}
+html[data-theme="light"] select option{background:#ffffff;color:#232323}
+html[data-theme="light"] .acc-card h3,html[data-theme="light"] .acc-line b{color:var(--ink)!important}
+/* بطاقات خضراء داكنة أصلاً: ترجع خلفيتها بالمظهرين ونصها الفاتح يبين */
+.plan.pop,.idea-card{
+ background:radial-gradient(420px 260px at 88% -20%,rgba(127,191,163,.4),transparent 62%),linear-gradient(150deg,#2e6b52,#1f4d3a 55%,#12291f)!important;
+ color:#f8f3e4!important;border:1px solid rgba(255,255,255,.35)!important}
+.plan.pop h3,.plan.pop .price{color:#fff!important}
+.plan.pop .desc,.plan.pop .price small,.plan.pop li{color:rgba(255,255,255,.92)!important}
+.plan.pop li.off{color:rgba(255,255,255,.72)!important}
+.plan.pop li::before{color:#a8d8c2!important}
+.idea-card h4,.idea-card .idea-kind{color:#a8d8c2!important}
+.idea-card p{color:rgba(255,255,255,.92)!important}
+.pop-tag{background:#f8f3e4!important;color:#1f4d3a!important;border:1px solid rgba(31,77,58,.3)!important}
+/* شارة الخطة بالشريط الجانبي على خلفية فاتحة/داكنة عادية، مش على الأخضر */
+.plan-badge{background:var(--surface2)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+/* رأس المساعد وأزرار النماذج */
+.chat-head h3{color:var(--ink)!important}
+.chat-head p{color:var(--muted)!important}
+.model-btn{background:var(--surface2)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.model-btn small{color:var(--muted)!important}
+.model-btn[aria-pressed="true"]{background:#1f4d3a!important;color:#fff!important;border-color:#1f4d3a!important}
+.model-btn[aria-pressed="true"] small{color:rgba(255,255,255,.85)!important}
+/* روابط ونصوص ثانوية واضحة بالمظهرين */
+.trust-item a{color:#1f4d3a;font-weight:700}
+input::placeholder,textarea::placeholder{color:var(--muted)!important;opacity:1!important}
 </style>
 </head>
 <body>
@@ -2547,7 +2629,7 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
 
     <h3 class="set-title">الدعم وحول رواج</h3>
     <div class="set-list">
-      <a class="set-row2" href="mailto:info@rawaj.top"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-mail"></use></svg></span><span class="set-txt"><b>الدعم</b></span><span class="set-val"><b dir="ltr">info@rawaj.top</b></span><span class="set-chev">‹</span></a>
+      <a class="set-row2" href="mailto:info@rawaj.top"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-mail"></use></svg></span><span class="set-txt"><b>الدعم</b><small>راسلنا وبنرد عليك</small></span><span class="set-val"><b dir="ltr">info@rawaj.top</b></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="#faq"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span class="set-txt"><b>الأسئلة الشائعة</b></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="/privacy.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>سياسة الخصوصية</b></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="/terms.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-list"></use></svg></span><span class="set-txt"><b>الشروط والأحكام</b></span><span class="set-chev">‹</span></a>
@@ -5550,6 +5632,6 @@ html[data-theme="dark"] body:not(.logged-in) .acc-guest{background:rgba(32,35,32
   wire("setDeleteBtn","accDeleteBtn");
 })();
 </script>
-<!-- rawaj-clarity-account-2026-12 --><!-- rawaj-official-copy-2026-12 -->
+<!-- rawaj-clarity-account-2026-12 --><!-- rawaj-official-copy-2026-12 --><!-- rawaj-contrast-fix-2026-12 -->
 </body>
 </html>
