@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://rawaj-api.mnea2026.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="theme-color" content="#eef1fb" />
 <script>try{var t=localStorage.getItem("rawaj-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=t;}catch(e){document.documentElement.dataset.theme="light"}</script>
 
@@ -1146,7 +1148,7 @@ body.logged-in #heroAccountBtn{display:none!important}
 }
 
 
-/* rawaj-system1-2026-12: النظام الأول — زجاجي فاتح بأسلوب iOS */
+/* rawaj-system1-2026-12 rawaj-security-2026-12: النظام الأول — زجاجي فاتح بأسلوب iOS */
 :root{--bg:#eef1fb;--bg-band:#e6ebfa;--surface:rgba(255,255,255,.82);--surface2:#eef2fd;
  --ink:#141b33;--muted:#5b6785;--line:rgba(120,135,190,.28);
  --violet:#6d5df6;--violet2:#4f7df9;--pink:#f2a7c3;--mint:#9fe3c8;
@@ -2216,7 +2218,7 @@ button,a,input,select,textarea{touch-action:manipulation}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <script>
 (function(){
   "use strict";
@@ -4714,7 +4716,7 @@ button,a,input,select,textarea{touch-action:manipulation}
 </script>
 
 <script>
-/* rawaj-system1-2026-12: إعدادات المظهر والإشعارات */
+/* rawaj-system1-2026-12 rawaj-security-2026-12: إعدادات المظهر والإشعارات */
 (function(){
   "use strict";
   function prefs(){ try{return JSON.parse(localStorage.getItem("rawaj-prefs")||"{}")}catch(e){return{}} }

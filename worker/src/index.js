@@ -21,12 +21,16 @@ function corsHeaders(env, request) {
   const allowed = (env.ALLOWED_ORIGINS || "https://mnea3344-ux.github.io")
     .split(",").map((s) => s.trim());
   const origin = request.headers.get("Origin") || "";
-  return {
-    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
+  const headers = {
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type,Authorization",
     "Vary": "Origin",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
   };
+  if (allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
 }
 
 function json(env, request, status, body) {
@@ -65,6 +69,7 @@ async function verifyIdToken(request) {
   const now = Math.floor(Date.now() / 1000);
   if (payload.aud !== PROJECT_ID) throw new Error("bad_aud");
   if (payload.iss !== `https://securetoken.google.com/${PROJECT_ID}`) throw new Error("bad_iss");
+  if (header.alg !== "RS256") throw new Error("bad_alg");
   if (!payload.sub || payload.exp < now || payload.iat > now + 300) throw new Error("expired");
   const keys = await getJwks();
   const jwk = keys.find((k) => k.kid === header.kid);
@@ -156,6 +161,7 @@ function verificationEmailHtml(link, opts = {}) {
 async function sendVerification(env, request) {
   const user = await verifyIdToken(request);
   if (!user.email) return json(env, request, 400, { error: "no_email" });
+  if (rateLimited("verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (user.email_verified) return json(env, request, 200, { ok: true, already: true });
   const access = await googleAccessToken(env);
   const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
@@ -206,8 +212,7 @@ async function sendVerification(env, request) {
     });
   }
   if (!mailRes.ok) {
-    const detail = (await mailRes.text().catch(() => "")).slice(0, 400);
-    return json(env, request, 502, { error: "mail_failed", status: mailRes.status, detail });
+    return json(env, request, 502, { error: "mail_failed" });
   }
   return json(env, request, 200, { ok: true });
 }
@@ -217,7 +222,8 @@ async function sendPasswordReset(env, request) {
   const body = await request.json().catch(() => ({}));
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(env, request, 400, { error: "bad_email" });
-  if (rateLimited("reset:" + email, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (rateLimited("reset:" + email, 3, 3600_000) || rateLimited("reset-ip:" + ip, 10, 3600_000)) return json(env, request, 200, { ok: true });
   const access = await googleAccessToken(env);
   const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
     method: "POST",
@@ -257,7 +263,6 @@ async function sendPasswordReset(env, request) {
       }],
     }),
   });
-  if (!mailRes.ok) return json(env, request, 502, { error: "mail_failed" });
   return json(env, request, 200, { ok: true });
 }
 
@@ -289,7 +294,37 @@ async function writeUserWork(access, uid, work) {
   });
   if (!res.ok) throw new Error("firestore_write_failed");
 }
+function entitlementDocUrl(uid) {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${encodeURIComponent(uid)}`;
+}
+async function readEntitlement(env, uid) {
+  const access = await googleAccessToken(env);
+  const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+  if (res.status === 404) return { access, ent: null };
+  if (!res.ok) throw new Error("entitlement_read_failed");
+  const doc = await res.json();
+  const f = doc?.fields || {};
+  return { access, ent: {
+    plan: f.plan?.stringValue || "free",
+    credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
+    creditPeriod: f.creditPeriod?.stringValue || "",
+  } };
+}
+async function writeEntitlement(access, uid, ent) {
+  const res = await fetch(entitlementDocUrl(uid) + "?updateMask.fieldPaths=plan&updateMask.fieldPaths=credits&updateMask.fieldPaths=creditPeriod&updateMask.fieldPaths=updatedAt", {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: {
+      plan: { stringValue: ent.plan },
+      credits: { integerValue: String(ent.credits) },
+      creditPeriod: { stringValue: ent.creditPeriod },
+      updatedAt: { timestampValue: new Date().toISOString() },
+    } }),
+  });
+  if (!res.ok) throw new Error("entitlement_write_failed");
+}
 function planState(work) {
+  // work here is the server-only entitlement, never client-writable data.
   const plan = work && PLAN_CREDITS[work.plan] ? work.plan : "free";
   const limit = PLAN_CREDITS[plan];
   const period = new Date().toISOString().slice(0, 7);
@@ -302,6 +337,7 @@ function planState(work) {
 
 async function deleteAccount(env, request) {
   const user = await verifyIdToken(request);
+  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   const body = await request.json().catch(() => ({}));
   if (body.confirm !== "حذف") return json(env, request, 400, { error: "confirm_required" });
   const access = await googleAccessToken(env);
@@ -310,6 +346,10 @@ async function deleteAccount(env, request) {
     method: "DELETE", headers: { Authorization: `Bearer ${access}` },
   });
   if (!delDoc.ok && delDoc.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
+  // 1b) Delete linked social tokens + entitlement (server-only docs).
+  for (const url of [socialDocUrl(user.sub), entitlementDocUrl(user.sub)]) {
+    await fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } }).catch(() => {});
+  }
   // 2) Delete the Firebase Auth account itself.
   const delAuth = await fetch(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchDelete`,
@@ -341,8 +381,8 @@ async function aiChat(env, request) {
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (!clean.length) return json(env, request, 400, { error: "empty" });
-  const { access, work } = await readUserWork(env, user.sub);
-  const ps = planState(work);
+  const { access, ent } = await readEntitlement(env, user.sub);
+  const ps = planState(ent);
   if (ps.credits <= 0) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
   const context = typeof body.context === "string" ? body.context.slice(0, 3000) : "";
   const system = [
@@ -366,16 +406,14 @@ async function aiChat(env, request) {
         || result?.result?.response || "";
       if (text) {
         const remaining = ps.credits - 1;
-        const nextWork = work || { app: "rawaj", version: 2 };
-        nextWork.plan = ps.plan; nextWork.credits = remaining;
-        nextWork.creditLimit = ps.limit; nextWork.creditPeriod = ps.period;
-        await writeUserWork(access, user.sub, nextWork).catch(() => {});
+        await writeEntitlement(access, user.sub,
+          { plan: ps.plan, credits: remaining, creditPeriod: ps.period }).catch(() => {});
         return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m,
           plan: ps.plan, limit: ps.limit, credits: remaining });
       }
     } catch (e) { lastErr = e; }
   }
-  return json(env, request, 502, { error: "ai_unavailable", detail: String(lastErr || "") });
+  return json(env, request, 502, { error: "ai_unavailable" });
 }
 
 
@@ -483,7 +521,7 @@ async function socialCallback(env, request, provider) {
   const url = new URL(request.url);
   if (!metaConfigured(env)) {
     return new Response(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رواج — ربط الحسابات</title></head><body style="margin:0;background:#0a192f;color:#fff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:520px;padding:36px;text-align:center"><div style="font-size:44px;font-weight:800;color:#e8c55a">رواج</div><p style="font-size:18px;line-height:1.9">${LINKING_PENDING}</p><a href="${env.APP_URL || "https://rawaj.top/"}" style="color:#e8c55a;font-weight:700">ارجع لرواج</a></div></body></html>`,
-      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } });
   }
   const code = url.searchParams.get("code");
   const state = await verifyState(env, url.searchParams.get("state"));
@@ -505,9 +543,9 @@ async function socialCallback(env, request, provider) {
     const longRes = await fetch(`${GRAPH}/oauth/access_token?${longParams}`);
     const longData = await longRes.json().catch(() => ({}));
     if (longData.access_token) userToken = longData.access_token;
-    const meRes = await fetch(`${GRAPH}/me?fields=id,name&access_token=${encodeURIComponent(userToken)}`);
+    const meRes = await fetch(`${GRAPH}/me?fields=id,name`, { headers: { Authorization: `Bearer ${userToken}` } });
     const me = await meRes.json().catch(() => ({}));
-    const pagesRes = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50&access_token=${encodeURIComponent(userToken)}`);
+    const pagesRes = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`, { headers: { Authorization: `Bearer ${userToken}` } });
     const pagesData = await pagesRes.json().catch(() => ({}));
     const pages = (pagesData.data || []).map((pg) => ({
       id: pg.id, name: pg.name, token: pg.access_token,
@@ -573,7 +611,9 @@ async function socialPublish(env, request) {
   const body = await request.json().catch(() => ({}));
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
   const message = typeof body.message === "string" ? body.message.slice(0, 5000).trim() : "";
-  const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
+  const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim().slice(0, 2000) : "";
+  if (imageUrl && !/^https:\/\//.test(imageUrl)) return json(env, request, 400, { error: "bad_image_url" });
+  if (rateLimited("publish:" + user.sub, 60, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!message && !imageUrl) return json(env, request, 400, { error: "empty_post", message: "اكتب نص المنشور أولاً." });
   const { data } = await readSocial(env, user.sub);
   const entry = data[provider] || data.facebook || data.instagram;
@@ -597,7 +637,7 @@ async function socialPublish(env, request) {
   } catch (e) {
     return json(env, request, 502, { error: "publish_failed",
       message: "ما قدرنا ننشر هلق. تأكد إنو حسابك لسا مرتبط وصلاحياته شغالة، وجرّب تاني.",
-      detail: String(e && e.message || e).slice(0, 300) });
+    });
   }
 }
 
@@ -608,6 +648,8 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(env, request) });
     }
     try {
+      const len = Number(request.headers.get("Content-Length") || 0);
+      if (request.method === "POST" && len > 131072) return json(env, request, 413, { error: "too_large" });
       if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
@@ -623,8 +665,8 @@ export default {
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
       const msg = String(e && e.message || e);
-      const status = /token|aud|iss|expired|kid|sig/.test(msg) ? 401 : 500;
-      return json(env, request, status, { error: msg });
+      const status = /token|aud|iss|expired|kid|sig|alg/.test(msg) ? 401 : 500;
+      return json(env, request, status, { error: status === 401 ? "unauthorized" : "server_error" });
     }
   },
 };
