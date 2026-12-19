@@ -383,6 +383,49 @@ async function refundCredit(env, uid, plan, period) {
   }
   return false;
 }
+// إرجاع رصيد تعذّر بعد كل المحاولات يُسجَّل خادمياً (pendingRefunds، لا يقرأه العميل)
+// ويُسوّى تلقائياً عند أول طلب رصيد/مساعد لاحق لنفس الحساب، حتى لا يضيع بصمت.
+async function recordPendingRefund(env, uid, plan, period) {
+  try {
+    const access = await googleAccessToken(env);
+    const id = `${uid}_${Date.now()}`;
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/pendingRefunds?documentId=${encodeURIComponent(id)}`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: {
+          uid: { stringValue: uid }, plan: { stringValue: plan },
+          period: { stringValue: period }, createdAt: { timestampValue: new Date().toISOString() },
+        } }) });
+    if (!res.ok) console.error("pending_refund_record_failed", res.status);
+  } catch (e) { console.error("pending_refund_record_failed", String(e && e.message || e)); }
+}
+async function listPendingRefunds(env, uid) {
+  const access = await googleAccessToken(env);
+  const res = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+    { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId: "pendingRefunds" }],
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } },
+        limit: 10,
+      } }) });
+  if (!res.ok) return [];
+  const rows = await res.json().catch(() => []);
+  return (Array.isArray(rows) ? rows : []).filter((r) => r.document).map((r) => r.document);
+}
+async function reconcilePendingRefunds(env, uid) {
+  try {
+    const docs = await listPendingRefunds(env, uid);
+    for (const doc of docs) {
+      const f = doc.fields || {};
+      const ok = await refundCredit(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "");
+      if (!ok) continue;
+      const access = await googleAccessToken(env);
+      await fetch(`https://firestore.googleapis.com/v1/${doc.name}`,
+        { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    }
+  } catch (e) { console.error("pending_refund_reconcile_failed", String(e && e.message || e)); }
+}
 function planState(work) {
   // work here is the server-only entitlement, never client-writable data.
   const plan = work && PLAN_CREDITS[work.plan] ? work.plan : "free";
@@ -413,6 +456,14 @@ async function deleteAccount(env, request) {
     const r = await fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
     if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
   }
+  // 1c) Delete any pending-refund records for this account.
+  try {
+    for (const doc of await listPendingRefunds(env, user.sub)) {
+      const r = await fetch(`https://firestore.googleapis.com/v1/${doc.name}`,
+        { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+      if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
+    }
+  } catch { return json(env, request, 502, { error: "data_delete_failed" }); }
   // 2) Delete the Firebase Auth account itself.
   const delAuth = await fetch(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchDelete`,
@@ -460,6 +511,7 @@ async function aiChat(env, request) {
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (!clean.length) return json(env, request, 400, { error: "empty" });
+  await reconcilePendingRefunds(env, user.sub);
   const reserved = await reserveCredit(env, user.sub);
   const ps = reserved.ps;
   if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
@@ -501,7 +553,8 @@ async function aiChat(env, request) {
       }
     } catch (e) { lastErr = e; }
   }
-  await refundCredit(env, user.sub, ps.plan, ps.period);
+  const refunded = await refundCredit(env, user.sub, ps.plan, ps.period);
+  if (!refunded) await recordPendingRefund(env, user.sub, ps.plan, ps.period);
   return json(env, request, 502, { error: "ai_unavailable" });
 }
 
@@ -749,6 +802,7 @@ export default {
       if (url.pathname === "/account/entitlement" && request.method === "POST") {
         const user = await verifyIdToken(request);
         if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+        await reconcilePendingRefunds(env, user.sub);
         const { ent } = await readEntitlement(env, user.sub);
         const ps = planState(ent);
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits });

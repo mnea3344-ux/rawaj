@@ -1886,6 +1886,20 @@ table{display:block;max-width:100%;overflow-x:auto}
 .lang-select{width:auto;min-height:40px;padding:6px 10px;border-radius:999px;font-size:.9rem;font-weight:700;max-width:132px}
 @media(max-width:480px){.lang-select{max-width:104px;font-size:.82rem;padding:6px 6px}}
 html[dir="ltr"] body{text-align:left}
+
+/* rawaj-audit-fixes-2026-12: حبس تركيز النوافذ، ألوان تصميم مطابقة، أرقام عربية، وضوح */
+.swatch{position:relative}
+.swatch[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:3px}
+.swatch[aria-pressed="true"]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:1.25rem;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.home-hero-stats small{font-size:.86rem!important}
+.home-hero-stats span{font-size:.92rem}
+.quick-row{scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
+.quick-row .quick{scroll-snap-align:start}
+.field-hint{font-size:.88rem;color:var(--muted);margin:6px 0 0}
+.field-error{font-size:.92rem;font-weight:700;color:#b42318;margin:6px 0 0}
+html[data-theme="dark"] .field-error{color:#fda29b}
+input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba(180,35,24,.35)}
+:focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1989,6 +2003,7 @@ html[dir="ltr"] body{text-align:left}
 
 
 
+<main id="mainContent">
 <section class="wrap" id="dashboard">
   <div class="home-head">
     <div>
@@ -2309,8 +2324,8 @@ html[dir="ltr"] body{text-align:left}
         <button class="swatch" data-color="#c99a2c" style="background:#c99a2c" aria-label="ذهبي" aria-pressed="true"></button>
         <button class="swatch" data-color="#0a7a5f" style="background:#0a7a5f" aria-label="أخضر" aria-pressed="false"></button>
         <button class="swatch" data-color="#b42318" style="background:#b42318" aria-label="أحمر" aria-pressed="false"></button>
-        <button class="swatch" data-color="#1b5f4b" style="background:#1b5f4b" aria-label="أزرق" aria-pressed="false"></button>
-        <button class="swatch" data-color="#1b5f4b" style="background:#1b5f4b" aria-label="بنفسجي" aria-pressed="false"></button>
+        <button class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="أزرق" aria-pressed="false"></button>
+        <button class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="بنفسجي" aria-pressed="false"></button>
       </div>
       <button class="btn btn-primary gen-btn" id="dzDownloadBtn">تنزيل التصميم PNG</button>
       <div class="form-row"><button class="small-btn" id="dzShuffleBtn">جرّب شكلاً آخر</button></div>
@@ -2369,7 +2384,9 @@ html[dir="ltr"] body{text-align:left}
       <h3 data-icon="qr">رابط طلب واتساب + QR</h3>
       <p class="sell-desc">أدخل الرقم بالصيغة الدولية لإنشاء رابط واتساب ورمز QR.</p>
       <label for="waPhone">رقم واتساب (مع رمز الدولة، بدون +)</label>
-      <input type="tel" id="waPhone" inputmode="numeric" placeholder="مثال: 970599000000" autocomplete="tel">
+      <input type="tel" id="waPhone" inputmode="numeric" placeholder="مثال: 970599000000" autocomplete="tel" aria-describedby="waPhoneHint waPhoneError">
+      <p class="field-hint" id="waPhoneHint">رمز الدولة ثم الرقم، مثال: 970599000000. تُقبل الأرقام العربية ٠١٢٣ أيضاً.</p>
+      <p class="field-error" id="waPhoneError" role="alert" hidden></p>
       <label for="waMsg">رسالة الطلب الجاهزة</label>
       <textarea id="waMsg" placeholder="أهلاً، بدي أطلب…"></textarea>
       <label>رابطك</label>
@@ -2752,6 +2769,7 @@ html[dir="ltr"] body{text-align:left}
   </div>
 </section>
 
+</main>
 <footer>
   <div class="wrap foot-in">
     <div><b>رواج</b> — منصة عربية للمحتوى التسويقي.</div>
@@ -3715,7 +3733,7 @@ html[dir="ltr"] body{text-align:left}
       var btn = document.createElement("button");
       btn.className = "btn " + (p.pop ? "btn-primary" : "btn-ghost");
       btn.textContent = state.plan === p.id ? "خطتك الحالية ✓"
-        : (p.id === "free" ? "ابدأ مجاناً" : "اشترك في " + p.name);
+        : (p.id === "free" ? "ابدأ مجاناً" : "اشترك في " + p.name + " (الدفع قيد التفعيل)");
       btn.addEventListener("click", function(){
         if (state.plan === p.id){ toast("هاي خطتك الحالية ✓"); return; }
         toast(p.id === "free" ? "الخطة المجانية متاحة بعد تسجيل الدخول وتوثيق الإيميل"
@@ -3869,7 +3887,7 @@ html[dir="ltr"] body{text-align:left}
   });
   $("dzShuffleBtn").addEventListener("click", function(){
     var styles = ["royal","clean","bold"];
-    var colors = ["#c99a2c","#0a7a5f","#b42318","#1b5f4b","#1b5f4b"];
+    var colors = ["#c99a2c","#0a7a5f","#b42318","#2563eb","#7c3aed"];
     var patterns = ["circles","lines","none"];
     function pick(arr, current){
       var next = arr[Math.floor(Math.random() * arr.length)];
@@ -4262,9 +4280,16 @@ html[dir="ltr"] body{text-align:left}
 
   /* WhatsApp order link + QR */
   var waTimer = null;
-  function waLink(){
-    var digits = $("waPhone").value.replace(/\D/g, "");
+  function waDigits(){
+    /* توحيد الأرقام العربية (٠١٢٣) والمشرقية (۰۱۲۳) قبل التحقق */
+    var raw = $("waPhone").value.replace(/[٠-٩]/g, function(d){ return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/[۰-۹]/g, function(d){ return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); });
+    var digits = raw.replace(/\D/g, "");
     if (digits.indexOf("00") === 0) digits = digits.slice(2);
+    return digits;
+  }
+  function waLink(){
+    var digits = waDigits();
     if (digits.length < 7 || digits.length > 15) return "";
     var msg = $("waMsg").value.trim() || ("أهلاً، بدي أطلب من " + brandLabel());
     return "https://wa.me/" + digits + "?text=" + encodeURIComponent(msg);
@@ -4272,6 +4297,14 @@ html[dir="ltr"] body{text-align:left}
   function updateWa(){
     var link = waLink();
     var frame = $("qrFrame");
+    var waErr = $("waPhoneError"), waDigitsNow = waDigits(), waRaw = $("waPhone").value.trim();
+    if (waErr){
+      var waMsgErr = "";
+      if (waRaw && waDigitsNow.length < 7) waMsgErr = "الرقم قصير: أدخل رمز الدولة ثم الرقم كاملاً، مثال: 970599000000.";
+      else if (waDigitsNow.length > 15) waMsgErr = "الرقم أطول من المسموح: تأكد من رمز الدولة والرقم، مثال: 970599000000.";
+      waErr.textContent = waMsgErr; waErr.hidden = !waMsgErr;
+      $("waPhone").setAttribute("aria-invalid", waMsgErr ? "true" : "false");
+    }
     if (!link){
       $("waLinkOut").textContent = "اكتب رقمك بصيغة دولية (رمز الدولة + الرقم) وبيظهر الرابط هنا";
       $("waOpenBtn").href = "#";
@@ -4557,6 +4590,12 @@ html[dir="ltr"] body{text-align:left}
     state.designs=0; state.calDays=7; state.calText=""; state.calItems=[]; state.brandApplied=false;
     state.brand={name:"",audience:"",edge:"",dialect:"شامية",avoid:""};
     ["bName","bAudience","bEdge","bAvoid","waPhone","waMsg"].forEach(function(id){ if($(id)) $(id).value=""; });
+    /* حالة ربط الحسابات لا تبقى ظاهرة لحساب آخر */
+    [["fbStatus","غير مرتبط."],["igStatus","غير مرتبط. يتطلب حساباً مهنياً مرتبطاً بصفحة فيسبوك."]].forEach(function(pair){
+      if($(pair[0])) $(pair[0]).textContent = pair[1];
+    });
+    ["fbConnectBtn","igConnectBtn"].forEach(function(id){ if($(id)){ $(id).style.display=""; $(id).disabled=false; } });
+    ["fbDisconnectBtn","igDisconnectBtn"].forEach(function(id){ if($(id)) $(id).style.display="none"; });
     if($("bDialect")) $("bDialect").value="شامية";
     /* مسح كل مدخلات ونتائج الاستوديو والأدوات حتى لا يبقى شيء من الحساب السابق */
     ["studio","design","sell","check","assistant","products","calendar"].forEach(function(secId){
@@ -4666,7 +4705,22 @@ html[dir="ltr"] body{text-align:left}
     el.hidden = false; el.textContent = text;
     el.className = "auth-msg " + (ok ? "ok" : "err");
   }
+  var authReturnFocus = null;
+  function trapTab(container, ev){
+    var els = Array.prototype.slice.call(container.querySelectorAll(
+      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(function(el){ return el.offsetParent !== null || el === document.activeElement; });
+    if (!els.length) return;
+    var first = els[0], last = els[els.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))){
+      ev.preventDefault(); last.focus();
+    } else if (!ev.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))){
+      ev.preventDefault(); first.focus();
+    }
+  }
   function showAuthView(view){
+    if ($("authOverlay").hidden && document.activeElement && document.activeElement !== document.body)
+      authReturnFocus = document.activeElement;
     $("authMainView").hidden = view !== "main";
     $("authVerifyView").hidden = view !== "verify";
     $("authAccountView").hidden = view !== "account";
@@ -4677,6 +4731,8 @@ html[dir="ltr"] body{text-align:left}
   function closeAuth(){
     $("authOverlay").hidden = true;
     document.body.style.overflow = "";
+    if (authReturnFocus && authReturnFocus.focus) authReturnFocus.focus();
+    authReturnFocus = null;
   }
   function setAuthMode(mode){
     authMode = mode;
@@ -4751,6 +4807,8 @@ html[dir="ltr"] body{text-align:left}
   });
   document.addEventListener("keydown", function(ev){
     if (ev.key === "Escape" && !$("authOverlay").hidden && !(authUser && !authUser.verified)) closeAuth();
+    if (ev.key === "Tab" && !$("authOverlay").hidden) trapTab($("authOverlay"), ev);
+    else if (ev.key === "Tab" && !$("limitOverlay").hidden) trapTab($("limitOverlay"), ev);
   });
   $("passToggleBtn").addEventListener("click", function(){
     var inp = $("authPassword");
@@ -5375,7 +5433,10 @@ html[dir="ltr"] body{text-align:left}
         if (data.limit) state.creditLimit = data.limit;
         refreshDash(); updateAccountUI();
       }
-      addChatMsg("ai", reply);
+      addChatMsg("ai", reply, [{label:"إبلاغ عن هذا الرد", fn:function(){
+          location.href = "mailto:info@rawaj.top?subject=" + encodeURIComponent("بلاغ عن رد المساعد في رواج") +
+            "&body=" + encodeURIComponent("الرد المُبلَّغ عنه:\n" + String(reply).slice(0, 1500) + "\n\nسبب البلاغ:\n");
+        }}]);
       chatHistory.push({role:"assistant", content:reply});
     }).catch(function(err){
       typing.remove();
@@ -5442,27 +5503,37 @@ html[dir="ltr"] body{text-align:left}
   }
   function refreshSocial(){
     if(!authUser || !authUser.verified) return;
-    socialApi("/social/status").then(function(r){ if(r.status===200) renderSocial(r.data); }).catch(function(){});
+    var tag = sessionTag();
+    socialApi("/social/status").then(function(r){
+      if(!sessionAlive(tag)) return; /* رد متأخر من جلسة سابقة: لا يلمس حساباً آخر */
+      if(r.status===200) renderSocial(r.data);
+    }).catch(function(){});
   }
   function connectSocial(provider){
     if(!authUser || !authUser.verified){ toast("سجّل دخولك بحساب موثّق أولاً."); return; }
     var btn=$(provider==="facebook" ? "fbConnectBtn" : "igConnectBtn");
     var oldText=btn ? btn.textContent : "";
     if(btn){ btn.disabled=true; btn.textContent="جارٍ بدء الربط الرسمي…"; }
+    var tag = sessionTag();
     socialApi("/auth/" + provider + "/start").then(function(r){
+      if(!sessionAlive(tag)) return;
       if(r.status===200 && r.data.url){ location.href=r.data.url; return; }
       var msg=r.data.message || "الربط قيد التفعيل — التفعيل الكامل بعد مراجعة Meta. تأكد إن حساب إنستغرام مهني ومرتبط بصفحة فيسبوك، وبعدين جرّب تاني.";
       toast(msg); $("socialNote").textContent=msg;
     }).catch(function(){
+      if(!sessionAlive(tag)) return;
       var msg="تعذّر بدء الربط. تحقق من الاتصال ومن أن حساب إنستغرام مهني ومرتبط بصفحة فيسبوك.";
       toast(msg); $("socialNote").textContent=msg;
-    }).then(function(){ if(btn){ btn.disabled=false; btn.textContent=oldText; } });
+    }).then(function(){ if(btn && sessionAlive(tag)){ btn.disabled=false; btn.textContent=oldText; } });
   }
   function disconnectSocial(provider){
+    if(!authUser || !authUser.verified){ toast("سجّل دخولك بحساب موثّق أولاً."); return; }
+    var tag = sessionTag();
     socialApi("/social/disconnect", {provider:provider}).then(function(r){
+      if(!sessionAlive(tag)) return;
       if(r.status===200){ renderSocial(r.data); toast("انفك الربط وانحذفت التوكنات ✓"); }
       else toast("تعذّر فك الربط. حاول مرة أخرى.");
-    }).catch(function(){ toast("تعذّر فك الربط. حاول مرة أخرى."); });
+    }).catch(function(){ if(sessionAlive(tag)) toast("تعذّر فك الربط. حاول مرة أخرى."); });
   }
   if($("fbConnectBtn")){
     $("fbConnectBtn").addEventListener("click", function(){ connectSocial("facebook"); });
@@ -5552,24 +5623,53 @@ html[dir="ltr"] body{text-align:left}
     document.body.classList.toggle("view-home", id === "dashboard");
     sections.forEach(function(x){ x.classList.toggle("view-active", x.id === id); });
     document.querySelectorAll(".bottom-nav a, .side-nav a").forEach(function(a){
-      a.classList.toggle("active", a.getAttribute("href") === "#" + id);
+      var on = a.getAttribute("href") === "#" + id;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     window.scrollTo({top:0, behavior:"instant"});
     if (id === "account") fillAccount();
   }
   window.addEventListener("hashchange", show);
 
-  /* الأوراق: إنشاء + بحث */
+  /* الأوراق: إنشاء + بحث — حبس التركيز داخل النافذة وإرجاعه لزر الفتح */
+  var sheetReturnFocus = null;
   function openSheet(id){
     var el = document.getElementById(id); if(!el) return;
+    if (el.hidden && document.activeElement && document.activeElement !== document.body)
+      sheetReturnFocus = document.activeElement;
     el.hidden = false; document.body.style.overflow = "hidden";
-    var inp = el.querySelector("input"); if(inp) setTimeout(function(){ inp.focus(); }, 60);
+    var inp = el.querySelector("input");
+    setTimeout(function(){
+      if (inp) inp.focus();
+      else { var f = el.querySelector("a[href],button"); if(f) f.focus(); }
+    }, 60);
   }
   function closeSheets(){
+    var wasOpen = ["createSheet","searchSheet"].some(function(id){
+      var el = document.getElementById(id); return el && !el.hidden;
+    });
     ["createSheet","searchSheet"].forEach(function(id){
       var el = document.getElementById(id); if(el) el.hidden = true;
     });
     document.body.style.overflow = "";
+    if (wasOpen && sheetReturnFocus && sheetReturnFocus.focus) sheetReturnFocus.focus();
+    if (wasOpen) sheetReturnFocus = null;
+  }
+  function trapSheetTab(ev){
+    var open = ["searchSheet","createSheet"].map(function(id){ return document.getElementById(id); })
+      .filter(function(el){ return el && !el.hidden; })[0];
+    if (!open) return;
+    var els = Array.prototype.slice.call(open.querySelectorAll(
+      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])'))
+      .filter(function(el){ return el.offsetParent !== null || el === document.activeElement; });
+    if (!els.length) return;
+    var first = els[0], last = els[els.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || !open.contains(document.activeElement))){
+      ev.preventDefault(); last.focus();
+    } else if (!ev.shiftKey && (document.activeElement === last || !open.contains(document.activeElement))){
+      ev.preventDefault(); first.focus();
+    }
   }
   var createBtn = document.getElementById("createBtn");
   if (createBtn) createBtn.addEventListener("click", function(){ openSheet("createSheet"); });
@@ -5585,6 +5685,7 @@ html[dir="ltr"] body{text-align:left}
     el.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", closeSheets); });
   });
   document.addEventListener("keydown", function(ev){
+    if (ev.key === "Tab") trapSheetTab(ev);
     if (ev.key === "Escape") closeSheets();
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k"){
       ev.preventDefault(); openSheet("searchSheet"); renderSearch("");

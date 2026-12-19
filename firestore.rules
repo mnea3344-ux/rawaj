@@ -7,7 +7,8 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.auth.token.email_verified == true;
     }
-    // entitlements و socialAccounts وإعدادات تلغرام: خادم فقط، لا عميل أبداً
+    // entitlements و socialAccounts و pendingRefunds وإعدادات تلغرام: خادم فقط، لا عميل أبداً
+    // ملاحظة: لا مجموعات فرعية تحت users/{uid} في التطبيق؛ مستند المالك فقط مقصود.
     match /{document=**} {
       allow read, write: if false;
     }
