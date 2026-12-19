@@ -248,3 +248,44 @@ export async function telegramWebhook(env, request, ctx) {
   else await work;
   return ok({ ok: true });
 }
+
+// POST /telegram/setup — الخادم يربط البوت بنفسه بالأسرار المحفوظة عنده،
+// حتى لا يحتاج صاحب البوت لصق أي مفتاح أو تبديل أي كلمة داخل رابط.
+// وجهة الربط ثابتة في الكود (خادم رواج نفسه)، والرد لا يكشف أي سر أبداً.
+const WEBHOOK_URL = "https://rawaj-api.mnea2026.workers.dev/telegram/webhook";
+
+export async function telegramSetup(env) {
+  const reply = (body, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
+    return reply({ ok: false, error: "telegram_not_configured" });
+  }
+  const secretConfigured = Boolean(env.TELEGRAM_WEBHOOK_SECRET);
+  try {
+    const infoRes = await fetch(
+      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`
+    );
+    const info = await infoRes.json().catch(() => null);
+    if (info?.ok && info.result?.url === WEBHOOK_URL) {
+      return reply({ ok: true, already: true, secret_configured: secretConfigured });
+    }
+    const payload = { url: WEBHOOK_URL, allowed_updates: ["message", "edited_message"] };
+    if (secretConfigured) payload.secret_token = env.TELEGRAM_WEBHOOK_SECRET;
+    const setRes = await fetch(
+      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const set = await setRes.json().catch(() => null);
+    if (!set?.ok) return reply({ ok: false, error: "set_webhook_failed" });
+    return reply({ ok: true, already: false, secret_configured: secretConfigured });
+  } catch {
+    return reply({ ok: false, error: "telegram_unreachable" });
+  }
+}

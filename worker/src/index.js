@@ -10,7 +10,7 @@
 // Secrets (Worker secrets only, never in code/GitHub):
 //   FIREBASE_SERVICE_ACCOUNT_JSON, BREVO_API_KEY, BREVO_SENDER_EMAIL
 
-import { telegramWebhook } from "./telegram.js";
+import { telegramWebhook, telegramSetup } from "./telegram.js";
 
 const PROJECT_ID = "rawaj-470cf";
 const MODELS = {
@@ -654,6 +654,7 @@ export default {
       const len = Number(request.headers.get("Content-Length") || 0);
       if (request.method === "POST" && len > 131072) return json(env, request, 413, { error: "too_large" });
       if (url.pathname === "/telegram/webhook" && request.method === "POST") return await telegramWebhook(env, request, ctx);
+      if (url.pathname === "/telegram/setup" && request.method === "POST") return await telegramSetup(env);
       if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
