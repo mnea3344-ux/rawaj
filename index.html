@@ -1481,6 +1481,23 @@ input::placeholder,textarea::placeholder{opacity:1}
 .social-steps div{border:1px solid var(--line);border-radius:18px;padding:14px;line-height:1.8;background:var(--surface2)}
 .social-steps b{display:block;margin-bottom:4px}
 @media(max-width:760px){.social-steps{grid-template-columns:1fr}body{font-size:16.5px}}
+
+/* rawaj-account-social-fix-2026-12: إصلاح البريد العمودي + ربط واضح + بدون تكرار */
+.set-row2{flex-wrap:wrap}
+.set-txt{flex:1 1 150px}
+.set-txt b,.set-txt small{overflow-wrap:normal;word-break:normal}
+.set-val{flex:1 1 170px;min-width:0}
+.set-val b{overflow-wrap:anywhere}
+.social-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:var(--shadow);box-sizing:border-box;max-width:100%}
+.social-card p{color:var(--muted)}
+.social-note{background:rgba(212,160,23,.10);border:1px solid rgba(212,160,23,.45);border-radius:18px;padding:14px 16px;line-height:1.9;margin:0 0 18px;color:var(--ink)!important;font-weight:650}
+.social-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.social-box{background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:20px;box-sizing:border-box;min-width:0}
+.social-box h3{margin:0 0 8px;color:var(--ink);font-size:1.25rem}
+.social-box p{line-height:1.85;margin:0 0 14px}
+.social-box .btn{min-height:54px}
+.social-foot{line-height:1.9;margin:18px 0 0}
+@media(max-width:560px){.social-card{padding:16px}.set-val{text-align:start}}
 </style>
 </head>
 <body>
@@ -2127,23 +2144,23 @@ input::placeholder,textarea::placeholder{opacity:1}
     <h2>ربط الحسابات</h2>
     <p>اربط صفحة فيسبوك وحساب إنستغرام المهني من هون، عشان تجهّز محتواك في رواج وتنشره على حساباتك. الربط رسمي عبر Meta، ورواج ما بيطلب كلمة سرك أبداً.</p><div class="social-steps"><div><b>١ — اضغط «اربط»</b>اختر فيسبوك أو إنستغرام من البطاقة تحت.</div><div><b>٢ — وافق عند Meta</b>بتفتح صفحة فيسبوك الرسمية، وبتوافق هناك بحسابك نفسه.</div><div><b>٣ — ارجع لرواج</b>بيظهر اسم صفحتك وحسابك هون، وبتقدر تفك الربط بأي وقت.</div></div>
   </div>
-  <div class="card" style="background:linear-gradient(135deg,rgba(10,25,47,.92),rgba(16,42,76,.88));color:#fff;border:1px solid rgba(232,197,90,.45);backdrop-filter:blur(18px) saturate(1.6);border-radius:26px">
-    <p id="socialNote" style="line-height:1.9;margin:0 0 18px">ملاحظة مهمة: الربط نفسه شغال، لكن النشر التلقائي من رواج بيبدأ بعد ما Meta توافق على مراجعة رواج. لحد وقتها، جهّز محتواك هون وانسخه وانشره بنفسك.</p>
-    <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px">
-        <h3 style="margin:0 0 8px;color:#e8c55a">فيسبوك</h3>
-        <p id="fbStatus" style="line-height:1.8;margin:0 0 14px">مش مرتبط بعد.</p>
+  <div class="card social-card">
+    <p id="socialNote" class="social-note">ملاحظة مهمة: الربط نفسه شغال، لكن النشر التلقائي من رواج بيبدأ بعد ما Meta توافق على مراجعة رواج. لحد وقتها، جهّز محتواك هون وانسخه وانشره بنفسك.</p>
+    <div class="social-grid">
+      <div class="social-box">
+        <h3>فيسبوك</h3>
+        <p id="fbStatus">مش مرتبط بعد.</p>
         <button type="button" class="btn btn-primary" id="fbConnectBtn" style="min-height:54px">اربط فيسبوك</button>
         <button type="button" class="btn btn-ghost" id="fbDisconnectBtn" style="min-height:54px;display:none">فك الربط</button>
       </div>
-      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px">
-        <h3 style="margin:0 0 8px;color:#e8c55a">إنستغرام</h3>
-        <p id="igStatus" style="line-height:1.8;margin:0 0 14px">مش مرتبط بعد. لازم يكون حسابك مهنياً (Business أو Creator) ومرتبطاً بصفحة فيسبوك.</p>
+      <div class="social-box">
+        <h3>إنستغرام</h3>
+        <p id="igStatus">مش مرتبط بعد. لازم يكون حسابك مهنياً (Business أو Creator) ومرتبطاً بصفحة فيسبوك.</p>
         <button type="button" class="btn btn-primary" id="igConnectBtn" style="min-height:54px">اربط إنستغرام</button>
         <button type="button" class="btn btn-ghost" id="igDisconnectBtn" style="min-height:54px;display:none">فك الربط</button>
       </div>
     </div>
-    <p style="line-height:1.9;margin:18px 0 0;opacity:.85">بيانات الربط محفوظة مشفّرة على خادم رواج وتحت حسابك فقط، وما حدا غيرك بيقدر يستخدمها. فك الربط من هون بيحذفها فوراً.</p>
+    <p class="social-foot">بيانات الربط محفوظة مشفّرة على خادم رواج وتحت حسابك فقط، وما حدا غيرك بيقدر يستخدمها. فك الربط من هون بيحذفها فوراً.</p>
   </div>
 </section>
 
@@ -2324,18 +2341,13 @@ input::placeholder,textarea::placeholder{opacity:1}
 
     <h3 class="set-title">الحساب والأمان</h3>
     <div class="set-list">
-      <a class="set-row2" href="#plans"><span class="set-ic" style="--c:#d4a017"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span class="set-txt"><b>الاشتراك والخطة</b><small>خطتك وحدودك والترقية</small></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="#social"><span class="set-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span class="set-txt"><b>ربط الحسابات</b><small>فيسبوك وإنستغرام بالربط الرسمي</small></span><span class="set-chev">‹</span></a>
       <button type="button" class="set-row2" id="setPassBtn"><span class="set-ic" style="--c:#22c55e"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b><small>بنبعتلك رابط مصمّم على إيميلك</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2" id="setRevokeBtn"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تسجيل الخروج من كل الأجهزة</b><small>بينهي كل الجلسات المفتوحة بحسابك، وبتسجل دخولك من جديد</small></span><span class="set-chev">‹</span></button>
+      <button type="button" class="set-row2" id="accLogoutBtn2"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b><small>خروج من هذا الجهاز بس</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2 danger" id="setDeleteBtn"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b><small>بينحذف حسابك وكل شغلك بدون رجعة</small></span><span class="set-chev">‹</span></button>
     </div>
     <p id="accPassMsg" style="margin:10px 4px 0;color:var(--muted)" hidden></p>
-    <div class="set-list" style="margin-top:14px">
-      <button type="button" class="set-row2" id="accPassBtn"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b></span><span class="set-chev">‹</span></button>
-      <button type="button" class="set-row2" id="accLogoutBtn2"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b></span><span class="set-chev">‹</span></button>
-      <button type="button" class="set-row2 danger" id="accDeleteBtn2"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b></span><span class="set-chev">‹</span></button>
-    </div>
 
     <h3 class="set-title">الدعم وحول رواج</h3>
     <div class="set-list">
@@ -2346,7 +2358,6 @@ input::placeholder,textarea::placeholder{opacity:1}
       <a class="set-row2" href="/refund.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-refresh"></use></svg></span><span class="set-txt"><b>سياسة الاسترداد</b></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="/data-deletion.html"><span class="set-ic" style="--c:#94a3b8"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف البيانات</b></span><span class="set-chev">‹</span></a>
       <a class="set-row2" href="#about"><span class="set-ic" style="--c:#6d5df6"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span class="set-txt"><b>حول رواج</b><small>منصة عربية للمحتوى والتسويق</small></span><span class="set-chev">‹</span></a>
-      <button type="button" class="set-row2" id="setLogoutBtn"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b></span><span class="set-chev">‹</span></button>
     </div>
   </div>
 </section>
@@ -5182,11 +5193,7 @@ input::placeholder,textarea::placeholder{opacity:1}
   if (lo) lo.addEventListener("click", function(){
     var b = document.getElementById("accLogoutBtn"); if(b) b.click();
   });
-  var del = document.getElementById("accDeleteBtn2");
-  if (del) del.addEventListener("click", function(){
-    var b = document.getElementById("accDeleteBtn"); if(b) b.click();
-  });
-  var pass = document.getElementById("accPassBtn");
+  var pass = document.getElementById("setPassBtn");
   if (pass) pass.addEventListener("click", function(){
     var msg = document.getElementById("accPassMsg"); msg.hidden = false;
     if (!acc || !acc.user || !acc.user.email){ msg.textContent = "سجّل دخولك أولاً."; return; }
@@ -5246,7 +5253,7 @@ input::placeholder,textarea::placeholder{opacity:1}
   });
   function wire(id,target){ var el=document.getElementById(id); if(el) el.addEventListener("click",function(){
     var b=document.getElementById(target); if(b) b.click(); }); }
-  wire("setPassBtn","accPassBtn"); wire("setDeleteBtn","accDeleteBtn2"); wire("setLogoutBtn","accLogoutBtn2");
+  wire("setDeleteBtn","accDeleteBtn");
 })();
 </script>
 <!-- rawaj-clarity-account-2026-12 --></body>
