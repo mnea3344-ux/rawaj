@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://rawaj-api.mnea2026.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://rawaj-api.mnea2026.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="theme-color" content="#f3efe6" />
+<script>/* حماية clickjacking حتى تتوفر هيدرات HTTP حقيقية: لا تُعرض المنصة داخل إطار موقع آخر */
+try{if(window.top!==window.self){try{window.top.location.replace(window.self.location.href);}catch(e){document.documentElement.style.display="none";}}}catch(e){}</script>
 <script>try{var __l=localStorage.getItem("rawaj-lang")||"ar";var __rtl=(__l==="ar"||__l==="ur");document.documentElement.lang=__l;document.documentElement.dir=__rtl?"rtl":"ltr";}catch(e){}</script><script>try{var t=localStorage.getItem("rawaj-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=t;}catch(e){document.documentElement.dataset.theme="light"}</script>
 
 <link rel="icon" href="data:," />
@@ -5959,5 +5961,5 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --></body>
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --></body>
 </html>

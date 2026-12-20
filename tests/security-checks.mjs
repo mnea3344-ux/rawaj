@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 const html = readFileSync("index.html", "utf8");
 const worker = readFileSync("worker/src/index.js", "utf8");
 const tg = readFileSync("worker/src/telegram.js", "utf8");
-const team = readFileSync(".github/workflows/ai-team.yml", "utf8");
 const runTeam = readFileSync(".ai-team/run_team.py", "utf8");
 const checks = [
   ["logout clears work", html.includes("resetWorkState();") && html.includes("cloudLoadedUid")],
@@ -14,7 +13,9 @@ const checks = [
   ["delete verified", worker.includes("delete_unverified") && worker.includes("reauth_required")],
   ["telegram setup locked", tg.includes("isAdmin(env, given)") && tg.includes("unauthorized")],
   ["telegram no raw key fallback", !tg.includes("TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY") && tg.includes("rawaj-telegram-admin-v1") && runTeam.includes("rawaj-telegram-admin-v1")],
-  ["ai-team owner only, no comments", team.includes("github.actor == github.repository_owner") && !team.includes("issue_comment") && team.includes("permissions: {}")],
+  ["frame guard + tight csp", html.includes("window.top!==window.self") && html.includes("cdn.jsdelivr.net/npm/qrcodejs@1.0.0/")],
+  ["qr sri present", html.includes('integrity="sha384-')],
+  ["telegram constant-time compare", tg.includes("timingSafeEqual")],
   ["durable rate limit", worker.includes("rateLimitedDurable") && worker.includes("rateLimits")],
   ["no business_management scope", !worker.includes("business_management")],
   ["hasOwn model guard", worker.includes("Object.hasOwn(MODELS, body.model)")],

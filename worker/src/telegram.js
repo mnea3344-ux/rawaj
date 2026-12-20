@@ -86,9 +86,18 @@ async function adminToken(env) {
     "HMAC", key, new TextEncoder().encode("rawaj-telegram-admin-v1"));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+// مقارنة بزمن ثابت حتى لا يتسرب السر من توقيت الرد
+function timingSafeEqual(a, b) {
+  const enc = new TextEncoder();
+  const ba = enc.encode(String(a || "")), bb = enc.encode(String(b || ""));
+  let diff = ba.length ^ bb.length;
+  const len = Math.max(ba.length, bb.length);
+  for (let i = 0; i < len; i++) diff |= (ba[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
 async function isAdmin(env, given) {
   if (!given) return false;
-  return given === (await adminToken(env));
+  return timingSafeEqual(given, await adminToken(env));
 }
 
 function escapeRegExp(s) {
@@ -446,7 +455,7 @@ export async function telegramWebhook(env, request, ctx) {
   }
   const expectedSecret = await webhookSecret(env);
   const given = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
-  if (given !== expectedSecret) {
+  if (!timingSafeEqual(given, expectedSecret)) {
     return new Response(JSON.stringify({ ok: false }), {
       status: 401,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
