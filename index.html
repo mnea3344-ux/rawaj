@@ -1945,9 +1945,14 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 .side-nav .side-link{white-space:normal;max-width:100%}
 .side-nav .side-link>span:last-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.45}
 .plan-renew-note{color:var(--muted);font-size:.92rem;line-height:1.7;margin-top:2px}
+/* rawaj-logo-2026-12: شعار المنصة بدل حرف الراء المتكرر */
+.brand-mark,.ch-ava,.limit-mark,.empty .big{background:linear-gradient(145deg,#2e6b52,#173b2c)!important;color:#fff!important}
+.logo-svg{width:64%;height:64%;display:block}
+.avatar-dot .ava-svg{width:60%;height:60%;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 12.5C12 7.8 15 4.5 20 4.5c0 4.9-3.3 8-8 8z" fill="#e8c877"/><path d="M12 14.5c0-3.9-2.6-6.6-7-6.6 0 4.1 2.8 6.6 7 6.6z" fill="currentColor" opacity=".82"/><path d="M12 20.5v-7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.5 20.5h11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".55"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 10.5 8.5-7 8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M9.5 20v-6h5v6"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -2002,7 +2007,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 </defs></svg>
 
 <aside class="sidebar" aria-label="التنقل الرئيسي">
-  <a class="side-brand" href="#dashboard"><span class="brand-mark">ر</span><span>رواج<small>RAWAJ</small></span></a>
+  <a class="side-brand" href="#dashboard"><span class="brand-mark"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span><span>رواج<small>RAWAJ</small></span></a>
   <button type="button" class="side-search" data-open-search><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg><span>ابحث في رواج…</span><kbd>⌘K</kbd></button>
   <nav class="nav-links side-nav">
     <div class="side-group">الرئيسية</div>
@@ -2029,11 +2034,11 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
   </nav>
   <div class="side-foot">
     <span class="plan-badge" id="planBadge">الخطة المجانية</span>
-    <button type="button" class="account-btn side-account" id="accountBtn"><span class="avatar-dot" id="accountAvatar">ر</span><span id="accountBtnTxt">تسجيل الدخول</span></button>
+    <button type="button" class="account-btn side-account" id="accountBtn"><span class="avatar-dot" id="accountAvatar"><svg class="ava-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span id="accountBtnTxt">تسجيل الدخول</span></button>
   </div>
 </aside>
 <header class="appbar">
-  <a class="appbar-brand" href="#dashboard"><span class="brand-mark">ر</span><span>رواج</span></a>
+  <a class="appbar-brand" href="#dashboard"><span class="brand-mark"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span><span>رواج</span></a>
   <div class="appbar-actions"><select id="langSelect" class="lang-select" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="ur">اردو</option><option value="hi">हिन्दी</option><option value="pt">Português</option><option value="id">Bahasa Indonesia</option></select>
     <button type="button" class="icon-btn" data-open-search aria-label="بحث"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></button>
     <div class="dd">
@@ -2042,7 +2047,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
         <div class="dd-groups"><div class="dd-group"><h4>الشغل اليومي</h4><a class="dd-item" href="#dashboard"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gauge"></use></svg></span><span><b>لوحتك</b><small>الاستخدام وحدود الخطة</small></span></a><a class="dd-item" href="#brand"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-gem"></use></svg></span><span><b>ذاكرة علامتك</b><small>بيانات العلامة</small></span></a><a class="dd-item" href="#templates"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-layout"></use></svg></span><span><b>قوالب حسب مجالك</b><small>قوالب جاهزة حسب المجال</small></span></a></div><div class="dd-group"><h4>صناعة المحتوى</h4><a class="dd-item" href="#studio"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-pen"></use></svg></span><span><b>استوديو رواج</b><small>21 أداة محتوى باللهجات</small></span></a><a class="dd-item" href="#check"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span><b>فحص قبل النشر</b><small>فحص النص قبل النشر</small></span></a><a class="dd-item" href="#design"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-palette"></use></svg></span><span><b>استوديو التصميم</b><small>تصاميم PNG</small></span></a></div><div class="dd-group"><h4>البيع والنمو</h4><a class="dd-item" href="#products"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-package"></use></svg></span><span><b>كتالوج منتجاتك</b><small>المنتجات والأسعار</small></span></a><a class="dd-item" href="#sell"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-trending"></use></svg></span><span><b>أدوات البيع</b><small>أدوات مساعدة للبيع</small></span></a><a class="dd-item" href="#assistant"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></span><span><b>المساعد الشخصي</b><small>مساعد داخل المنصة</small></span></a><a class="dd-item" href="#calendar"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span><b>تقويم المحتوى</b><small>تقويم النشر</small></span></a><a class="dd-item" href="#social"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span><b>ربط الحسابات</b><small>فيسبوك وإنستغرام</small></span></a><a class="dd-item" href="#occasions"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-sparkles"></use></svg></span><span><b>المناسبات الموسمية</b><small>المناسبات الموسمية</small></span></a></div><div class="dd-group"><h4>رواج والاشتراك</h4><a class="dd-item" href="#plans"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-crown"></use></svg></span><span><b>خطط الاشتراك</b><small>Pro بـ9.99 وBusiness بـ24.99</small></span></a><a class="dd-item" href="#roadmap"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-route"></use></svg></span><span><b>حالة التطوير</b><small>حالة التطوير</small></span></a><a class="dd-item" href="#about"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-info"></use></svg></span><span><b>من نحن والدعم</b><small>عن المنصة والدعم</small></span></a><a class="dd-item" href="#faq"><span class="dd-ic"><svg class="ic-svg" aria-hidden="true"><use href="#i-help"></use></svg></span><span><b>أسئلة شائعة</b><small>أسئلة متكررة</small></span></a></div></div>
       </div>
     </div>
-    <a class="icon-btn avatar-link" href="#account" aria-label="حسابي"><span class="avatar-dot" id="accountAvatarM">ر</span></a>
+    <a class="icon-btn avatar-link" href="#account" aria-label="حسابي"><span class="avatar-dot" id="accountAvatarM"><svg class="ava-svg" aria-hidden="true"><use href="#i-user"></use></svg></span></a>
   </div>
 </header>
 
@@ -2056,7 +2061,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       <h2 class="home-greet" id="dashGreetName">أهلاً وسهلاً في رواج</h2>
       <p class="home-greet-sub" id="dashGreetSub"></p>
     </div>
-    <a class="home-avatar" href="#account" aria-label="حسابي"><span class="avatar-dot big" id="homeAvatar">ر</span></a>
+    <a class="home-avatar" href="#account" aria-label="حسابي"><span class="avatar-dot big" id="homeAvatar"><svg class="ava-svg" aria-hidden="true"><use href="#i-user"></use></svg></span></a>
   </div>
   <button type="button" class="home-search" data-open-search><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg><span>ابحث عن أداة أو قسم…</span></button>
   <div class="home-hero">
@@ -2272,7 +2277,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
         <button class="small-btn" id="downloadBtn" disabled>تنزيل الكل (.txt)</button>
       </div>
       <div id="outBody">
-        <div class="empty"><span class="big">ر</span>ستظهر النتائج هنا.</div>
+        <div class="empty"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>ستظهر النتائج هنا.</div>
       </div>
 
       <div class="list-box" id="projectsBox" hidden>
@@ -2313,7 +2318,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       <p class="note">يتم الفحص داخل الصفحة.</p>
     </div>
     <div class="split-out" id="checkOut">
-      <div class="empty"><span class="big">ر</span>ستظهر نتيجة الفحص هنا.</div>
+      <div class="empty"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>ستظهر نتيجة الفحص هنا.</div>
     </div>
   </div>
 </section>
@@ -2512,7 +2517,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
   </div>
   <div class="card chat-card">
     <div class="chat-head">
-      <span class="ch-ava" aria-hidden="true">ر</span>
+      <span class="ch-ava" aria-hidden="true"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>
       <div>
         <h3>مساعد رواج</h3>
         </div>
@@ -2553,7 +2558,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     </div>
     <div class="split-out">
       <div class="assistant-plan" id="assistantPlan">
-        <div class="empty"><span class="big">ر</span>ستظهر الخطة هنا.</div>
+        <div class="empty"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>ستظهر الخطة هنا.</div>
       </div>
     </div>
   </div>
@@ -2729,7 +2734,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
 <section class="wrap" id="account">
   <div class="profile-head">
-    <span class="avatar-dot xl" id="accAvatar">ر</span>
+    <span class="avatar-dot xl" id="accAvatar"><svg class="ava-svg" aria-hidden="true"><use href="#i-user"></use></svg></span>
     <div class="profile-txt">
       <div class="greet" id="accGreet">أهلاً وسهلاً</div>
       <h2 id="accWelcome">حسابك في رواج</h2>
@@ -2833,7 +2838,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
     <div id="authMainView">
       <div class="auth-brand">
-        <span class="brand-mark" aria-hidden="true">ر</span>
+        <span class="brand-mark" aria-hidden="true"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>
         <h3 id="authTitle">أهلاً بك في رواج</h3>
         <p>الدخول إلى الحساب يتطلب توثيق البريد الإلكتروني.</p>
       </div>
@@ -2863,7 +2868,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
     <div id="authVerifyView" hidden>
       <div class="auth-brand">
-        <span class="brand-mark" aria-hidden="true">ر</span>
+        <span class="brand-mark" aria-hidden="true"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>
         <h3>وصلك إيميل التوثيق ✉️</h3>
         <p>أرسلنا رابط التوثيق إلى <b dir="ltr" id="verifyEmailTxt"></b><br>اضغط رابط التوثيق في بريدك الإلكتروني، ثم ارجع إلى هنا.</p>
       </div>
@@ -2879,7 +2884,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
     <div id="authAccountView" hidden>
       <div class="auth-brand">
-        <span class="brand-mark" aria-hidden="true">ر</span>
+        <span class="brand-mark" aria-hidden="true"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>
         <h3>حسابك في رواج</h3>
         </div>
       <div class="acc-row"><span>البريد الإلكتروني<small>موثّق ✓</small></span><span class="acc-val" id="accEmailTxt"></span></div>
@@ -2894,7 +2899,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
     <div id="authDeleteView" hidden>
       <div class="auth-brand">
-        <span class="brand-mark" aria-hidden="true">ر</span>
+        <span class="brand-mark" aria-hidden="true"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>
         <h3>حذف حسابك نهائياً</h3>
         <p class="danger-note">تنبيه: حذف الحساب نهائي ولا يمكن التراجع عنه.</p>
         <p>للتأكيد اكتب كلمة «حذف» في الحقل التالي:</p>
@@ -2911,7 +2916,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
 <div class="limit-overlay" id="limitOverlay" hidden>
   <div class="limit-card" role="alertdialog" aria-modal="true" aria-labelledby="limitTitle" aria-describedby="limitText">
-    <span class="limit-mark" aria-hidden="true">ر</span>
+    <span class="limit-mark" aria-hidden="true"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>
     <h3 id="limitTitle">وصلت لحدّ خطتك</h3>
     <p id="limitText"></p>
     <div class="form-row">
@@ -3982,7 +3987,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     var grid = $("productGrid"); grid.innerHTML = "";
     var query = ($("pSearch") ? $("pSearch").value.trim() : "");
     if (!state.products.length){
-      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big">ر</span>كتالوجك فاضي بعد — أضف أول منتج من النموذج فوق.</div>';
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>كتالوجك فاضي بعد — أضف أول منتج من النموذج فوق.</div>';
       return;
     }
     var shown = 0;
@@ -4042,7 +4047,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       grid.appendChild(card);
     });
     if (!shown){
-      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big">ر</span>ما في منتج بيطابق بحثك — جرّب كلمة ثانية أو امسح البحث.</div>';
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>ما في منتج بيطابق بحثك — جرّب كلمة ثانية أو امسح البحث.</div>';
     }
   }
   $("pSearch").addEventListener("input", renderProducts);
@@ -4171,7 +4176,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     var platform = $("checkPlatform").value;
     var out = $("checkOut");
     if (!text){
-      out.innerHTML = '<div class="empty"><span class="big">ر</span>الصق منشورك أولاً، وبعدها افحصه.</div>';
+      out.innerHTML = '<div class="empty"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>الصق منشورك أولاً، وبعدها افحصه.</div>';
       return;
     }
     var chars = text.length;
@@ -5899,8 +5904,12 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
   };
   function txt(id, v){ var e = document.getElementById(id); if(e) e.textContent = v; }
   function setAvatars(name){
-    var ch = (name || "ر").trim().charAt(0) || "ر";
-    ["accountAvatar","accountAvatarM","homeAvatar","accAvatar"].forEach(function(id){ txt(id, ch); });
+    var ch = (name || "").trim().charAt(0);
+    ["accountAvatar","accountAvatarM","homeAvatar","accAvatar"].forEach(function(id){
+      var e = document.getElementById(id); if(!e) return;
+      if(ch) e.textContent = ch;
+      else e.innerHTML = '<svg class="ava-svg" aria-hidden="true"><use href="#i-user"></use></svg>';
+    });
   }
   function fillAccount(){
     var h = new Date().getHours();
@@ -5926,7 +5935,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       txt("accSaved2", acc.state.saved.length);
       txt("accProducts2", acc.state.products.length);
     } else {
-      setAvatars("ر");
+      setAvatars("");
       txt("accWelcome", "أهلاً وسهلاً في رواج");
       txt("dashGreetName", "أهلاً وسهلاً في رواج");
       txt("dashGreetSub", "سجّل دخولك بحسابك الموثّق.");
@@ -6100,6 +6109,6 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 -->
 </body>
 </html>
