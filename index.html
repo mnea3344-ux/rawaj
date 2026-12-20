@@ -1863,7 +1863,7 @@ html[data-theme="dark"] .danger,html[data-theme="dark"] .danger-note{color:#ffb4
 /* الشريط العلوي والجانبي والسفلي */
 .appbar,body>nav,.sidebar{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important;
  box-shadow:0 8px 28px rgba(18,41,31,.10)!important}
-.icon-btn,.lang-select,.home-search,.side-search{background:var(--surface2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.icon-btn,.home-search,.side-search{background:var(--surface2)!important;color:var(--ink)!important;border-color:var(--line)!important}
 .side-link{color:var(--ink)!important}.side-link.active{background:var(--gold-soft)!important;color:var(--gold-ink)!important}
 .side-group{color:var(--muted)!important}
 .bottom-nav{background:linear-gradient(165deg,rgba(43,94,72,.94),rgba(24,58,43,.96))!important;color:#f8f5ec!important}
@@ -1902,8 +1902,6 @@ table{display:block;max-width:100%;overflow-x:auto}
 :focus-visible{outline:3px solid #2e6b52!important;outline-offset:2px}
 </style>
 <style>/* rawaj-i18n-2026-12 */
-.lang-select{width:auto;min-height:40px;padding:6px 10px;border-radius:999px;font-size:.9rem;font-weight:700;max-width:132px}
-@media(max-width:480px){.lang-select{max-width:104px;font-size:.82rem;padding:6px 6px}}
 html[dir="ltr"] body{text-align:left}
 
 /* rawaj-audit-fixes-2026-12: حبس تركيز النوافذ، ألوان تصميم مطابقة، أرقام عربية، وضوح */
@@ -1931,12 +1929,10 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
  .appbar-brand .brand-mark{width:38px;height:38px;flex:none}
  .appbar-actions{gap:6px;min-width:0}
  .appbar .icon-btn{width:40px;height:40px;flex:none}
- .appbar .lang-select{max-width:92px;min-width:0;padding-inline:8px}
  .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
 }
 @media(max-width:380px){
  .appbar-brand{font-size:1.15rem}
- .appbar .lang-select{max-width:78px;font-size:.78rem}
 }
 /* rawaj-qa-fixes-2026-12 + rawaj-security2-2026-12: أسماء الأقسام
    الطويلة تنزل على سطر ثاني بدل ما تنقص — محدد أقوى من
@@ -1949,6 +1945,30 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 .brand-mark,.ch-ava,.limit-mark,.empty .big{background:linear-gradient(145deg,#2e6b52,#173b2c)!important;color:#fff!important}
 .logo-svg{width:64%;height:64%;display:block}
 .avatar-dot .ava-svg{width:60%;height:60%;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* rawaj-lang-settings-2026-12: لغة الواجهة من إعدادات حسابي بقائمة مصممة */
+.lang-dd{position:relative;flex:none}
+.lang-dd-btn{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 18px;border-radius:999px;
+ border:1px solid rgba(185,138,36,.5);background:linear-gradient(145deg,var(--surface),var(--surface2));
+ color:var(--ink);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(20,38,29,.10);
+ transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.lang-dd-btn:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 14px 30px rgba(20,38,29,.14)}
+.lang-dd-chev{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.lang-dd.open .lang-dd-chev{transform:rotate(180deg)}
+.lang-dd-panel{position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:120;
+ width:min(284px,calc(100vw - 48px));max-height:min(62dvh,430px);overflow:auto;overscroll-behavior:contain;
+ background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;
+ box-shadow:var(--shadow-lg);padding:8px;animation:ddIn .18s ease}
+.lang-dd-panel[hidden]{display:none}
+.lang-dd-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+ padding:12px 14px;border:0;border-radius:15px;background:transparent;color:var(--ink);
+ font:inherit;font-weight:650;cursor:pointer;text-align:start;min-height:48px}
+.lang-dd-opt:hover,.lang-dd-opt:focus-visible{background:var(--gold-soft)}
+.lang-dd-opt[aria-selected="true"]{background:linear-gradient(145deg,#2e6b52,#173b2c);color:#f8f3e4}
+.lang-dd-check{width:19px;height:19px;flex:none;fill:none;stroke:var(--gold-2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.lang-dd-opt[aria-selected="true"] .lang-dd-check{opacity:1}
+.set-list.lang-open{overflow:visible;position:relative;z-index:80}
+@media(max-width:560px){.lang-dd{width:100%}.lang-dd-btn{width:100%;justify-content:space-between}
+ .lang-dd-panel{inset-inline:0;width:auto}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -2039,7 +2059,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 </aside>
 <header class="appbar">
   <a class="appbar-brand" href="#dashboard"><span class="brand-mark"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span><span>رواج</span></a>
-  <div class="appbar-actions"><select id="langSelect" class="lang-select" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="ur">اردو</option><option value="hi">हिन्दी</option><option value="pt">Português</option><option value="id">Bahasa Indonesia</option></select>
+  <div class="appbar-actions">
     <button type="button" class="icon-btn" data-open-search aria-label="بحث"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></button>
     <div class="dd">
       <button type="button" class="icon-btn" id="sectionsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sectionsPanel" aria-label="كل الأقسام"><svg class="ic-svg" aria-hidden="true"><use href="#i-grid"></use></svg></button>
@@ -2783,7 +2803,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
         </span></div>
       <div class="set-row2"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-type"></use></svg></span>
         <span class="set-txt"><b>لغة الواجهة</b><small></small></span>
-        <select id="setLang" aria-label="لغة الواجهة" style="width:auto"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="ur">اردو</option><option value="hi">हिन्दी</option><option value="pt">Português</option><option value="id">Bahasa Indonesia</option></select></div>
+        <div class="lang-dd" id="langDd"><button type="button" class="lang-dd-btn" id="langDdBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langDdPanel" aria-label="لغة الواجهة"><span id="langDdName">العربية</span><svg class="lang-dd-chev" aria-hidden="true"><use href="#i-chevron"></use></svg></button><div class="lang-dd-panel" id="langDdPanel" role="listbox" aria-label="لغة الواجهة" hidden><button type="button" class="lang-dd-opt" role="option" data-lang="ar" aria-selected="true"><span>العربية</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="en" aria-selected="false"><span>English</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="fr" aria-selected="false"><span>Français</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="es" aria-selected="false"><span>Español</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="tr" aria-selected="false"><span>Türkçe</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="ur" aria-selected="false"><span>اردو</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="hi" aria-selected="false"><span>हिन्दी</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="pt" aria-selected="false"><span>Português</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button><button type="button" class="lang-dd-opt" role="option" data-lang="id" aria-selected="false"><span>Bahasa Indonesia</span><svg class="lang-dd-check" aria-hidden="true"><use href="#i-check"></use></svg></button></div></div></div>
     </div>
 
     <h3 class="set-title">الإشعارات</h3>
@@ -4078,9 +4098,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     resetProductForm(); renderProducts(); refreshDash();
     toast("انضاف «" + name + "» لكتالوجك ✓");
   });
-  ["langSelect","setLang"].forEach(function(id){
-    var el = $(id); if (el) el.addEventListener("change", function(){ setTimeout(renderProducts, 0); });
-  });
+  document.addEventListener("rawaj-lang-change", function(){ setTimeout(renderProducts, 0); });
   function csvCell(v){ return '"' + String(v || "").replace(/"/g, '""') + '"'; }
   $("exportCsvBtn").addEventListener("click", function(){
     if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل قبل التصدير"); return; }
@@ -6051,7 +6069,7 @@ function trString(key){
   return out;
 }
 var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1};
-var skipIds={chatMsgs:1,outBody:1,checkOut:1,replyOut:1,calGrid:1,historyList:1,savedList:1,projectsList:1,productGrid:1,searchResults:1,occGrid:1,tplGrid:1,ideaTitle:1,ideaDesc:1,waLinkOut:1};
+var skipIds={langDd:1,chatMsgs:1,outBody:1,checkOut:1,replyOut:1,calGrid:1,historyList:1,savedList:1,projectsList:1,productGrid:1,searchResults:1,occGrid:1,tplGrid:1,ideaTitle:1,ideaDesc:1,waLinkOut:1};
 function skipped(node){ var el=node.parentElement; while(el){ if(SKIP[el.tagName])return true; if(el.id&&skipIds[el.id])return true; if(el.isContentEditable)return true; el=el.parentElement; } return false; }
 function trText(node){
   if(skipped(node))return;
@@ -6082,17 +6100,65 @@ function walk(root){
   if(root.querySelectorAll)root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(trAttrs);
   if(root.nodeType===1)trAttrs(root);
 }
+var LANG_NAMES={ar:"العربية",en:"English",fr:"Français",es:"Español",tr:"Türkçe",ur:"اردو",hi:"हिन्दी",pt:"Português",id:"Bahasa Indonesia"};
+function syncLangDd(lang){
+  var name=document.getElementById("langDdName");
+  if(name)name.textContent=LANG_NAMES[lang]||LANG_NAMES.ar;
+  document.querySelectorAll(".lang-dd-opt").forEach(function(o){
+    o.setAttribute("aria-selected",o.getAttribute("data-lang")===lang?"true":"false");
+  });
+}
 function apply(lang){
+  var changed=cur!==lang;
   cur=lang;
   try{localStorage.setItem("rawaj-lang",lang)}catch(e){}
   try{var p=JSON.parse(localStorage.getItem("rawaj-prefs")||"{}");p.lang=lang;localStorage.setItem("rawaj-prefs",JSON.stringify(p));}catch(e){}
   document.documentElement.lang=lang;
   document.documentElement.dir=RTL[lang]?"rtl":"ltr";
   document.title=(lang==="ar")?D.ar[0]:((maps[lang]&&maps[lang][D.ar[0]])||D.ar[0]);
-  ["langSelect","setLang"].forEach(function(id){var s=document.getElementById(id); if(s&&s.value!==lang)s.value=lang;});
+  syncLangDd(lang);
   walk(document.body);
+  if(changed)document.dispatchEvent(new CustomEvent("rawaj-lang-change",{detail:{lang:lang}}));
 }
-["langSelect","setLang"].forEach(function(id){var s=document.getElementById(id); if(s)s.addEventListener("change",function(){apply(s.value)});});
+(function(){
+  var dd=document.getElementById("langDd"),btn=document.getElementById("langDdBtn"),
+      panel=document.getElementById("langDdPanel");
+  if(!dd||!btn||!panel)return;
+  var opts=Array.prototype.slice.call(panel.querySelectorAll(".lang-dd-opt"));
+  var list=dd.closest(".set-list");
+  function isOpen(){return !panel.hidden;}
+  function close(focusBtn){
+    panel.hidden=true;btn.setAttribute("aria-expanded","false");
+    dd.classList.remove("open");if(list)list.classList.remove("lang-open");
+    if(focusBtn)btn.focus();
+  }
+  function open(focusOpt){
+    panel.hidden=false;btn.setAttribute("aria-expanded","true");
+    dd.classList.add("open");if(list)list.classList.add("lang-open");
+    if(focusOpt){
+      var sel=opts.filter(function(o){return o.getAttribute("aria-selected")==="true";})[0]||opts[0];
+      if(sel)sel.focus();
+    }
+  }
+  btn.addEventListener("click",function(){isOpen()?close(false):open(false);});
+  opts.forEach(function(o){
+    o.addEventListener("click",function(){apply(o.getAttribute("data-lang"));close(true);});
+  });
+  document.addEventListener("click",function(e){if(isOpen()&&!dd.contains(e.target))close(false);});
+  dd.addEventListener("keydown",function(e){
+    var i=opts.indexOf(document.activeElement);
+    if(e.key==="Escape"&&isOpen()){e.preventDefault();close(true);}
+    else if(e.key==="Tab"&&isOpen()){close(false);}
+    else if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+      e.preventDefault();
+      if(!isOpen()){open(true);return;}
+      var n=e.key==="ArrowDown"?(i+1)%opts.length:(i-1+opts.length)%opts.length;
+      opts[n].focus();
+    }
+    else if(e.key==="Home"&&isOpen()){e.preventDefault();opts[0].focus();}
+    else if(e.key==="End"&&isOpen()){e.preventDefault();opts[opts.length-1].focus();}
+  });
+})();
 var pending=false;
 new MutationObserver(function(muts){
   if(cur==="ar"||pending)return; pending=true;
@@ -6109,6 +6175,6 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 -->
 </body>
 </html>
