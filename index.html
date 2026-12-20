@@ -33,7 +33,7 @@ window.addEventListener("error",function(e){report(e.message,e.filename,e.lineno
 window.addEventListener("unhandledrejection",function(e){report((e.reason&&e.reason.message)||e.reason,"promise",0);});})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ===== رواج — نظام تصميم كحلي وذهبي متجاوب =====
    سطح مكتب واسع (ماك بوك / ويندوز) · تابلت · جوال (آيفون / أندرويد) */
@@ -1921,6 +1921,12 @@ table{display:block;max-width:100%;overflow-x:auto}
  label{margin-top:16px}
 }
 :focus-visible{outline:3px solid #2e6b52!important;outline-offset:2px}
+.skl-row{height:58px;border-radius:15px;margin-bottom:10px;background:linear-gradient(100deg,var(--surface2) 40%,var(--line) 50%,var(--surface2) 60%);background-size:200% 100%;animation:sklPulse 1.2s ease-in-out infinite}
+.skl-card{height:150px;border-radius:17px;background:linear-gradient(100deg,var(--surface2) 40%,var(--line) 50%,var(--surface2) 60%);background-size:200% 100%;animation:sklPulse 1.2s ease-in-out infinite}
+body.cloud-loading #dMade,body.cloud-loading #dSaved,body.cloud-loading #dProjects,body.cloud-loading #dCredits{color:transparent;border-radius:8px;background:linear-gradient(100deg,var(--surface2) 40%,var(--line) 50%,var(--surface2) 60%);background-size:200% 100%;animation:sklPulse 1.2s ease-in-out infinite}
+@keyframes sklPulse{0%{background-position:120% 0}100%{background-position:-80% 0}}
+.more-wrap{grid-column:1/-1;text-align:center;padding:6px 0 2px}
+.list-more{display:block;margin:4px auto 10px}
 </style>
 <style>/* rawaj-i18n-2026-12 */
 html[dir="ltr"] body{text-align:left}
@@ -3056,7 +3062,6 @@ html[data-theme="light"] .side-group{color:#43534a!important}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <script>
 (function(){
   "use strict";
@@ -3143,6 +3148,12 @@ html[data-theme="light"] .side-group{color:#43534a!important}
                 creditLimit:FREE_CREDITS, billing:"monthly", made:0, last:[], history:[],
                 projects:[], saved:[], products:[], designs:0, calDays:7, calText:"",
                 calItems:[], brandApplied:false, brand:{name:"", audience:"", edge:"", dialect:"شامية", avoid:""} };
+  /* علم تغيير الشغل: الحفظ الدوري ما بيشتغل إلا إذا تغيّر شي فعلاً */
+  var workDirty = true, workDirtySeq = 0;
+  function markWorkDirty(){ workDirty = true; workDirtySeq++; }
+  window.__rawajMarkDirty = markWorkDirty;
+  document.addEventListener("input", markWorkDirty, true);
+  document.addEventListener("change", markWorkDirty, true);
 
 
   /* ---------- unified icons + dropdown menus ---------- */
@@ -3243,6 +3254,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
 
   /* ---------- dashboard + credits ---------- */
   function refreshDash(){
+    markWorkDirty();
     $("dMade").textContent = state.made;
     $("dSaved").textContent = state.saved.length;
     $("dSavedSub").textContent = "حدّ خطتك: " + planLimits().saved + " منشورات محفوظة";
@@ -3661,11 +3673,32 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     });
   }
 
+  /* ---------- pagination: عرض دفعات للقوائم الطويلة ---------- */
+  var LIST_PAGE = 40;
+  var listLimits = { saved:LIST_PAGE, projects:LIST_PAGE, products:LIST_PAGE };
+  var MORE_LABELS = {ar:"عرض المزيد", en:"Show more", fr:"Afficher plus", es:"Mostrar más",
+    tr:"Daha fazla göster", ur:"مزید دکھائیں", hi:"और दिखाएं", pt:"Mostrar mais", id:"Tampilkan lebih banyak"};
+  function moreLabel(){
+    var l = "ar"; try { l = localStorage.getItem("rawaj-lang") || "ar"; } catch(e){}
+    return MORE_LABELS[l] || MORE_LABELS.ar;
+  }
+  function appendMoreBtn(parent, total, key, rerender, wrapClass){
+    if (total <= listLimits[key]) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "small-btn" + (wrapClass ? "" : " list-more");
+    btn.textContent = moreLabel();
+    btn.addEventListener("click", function(){ listLimits[key] += LIST_PAGE; rerender(); });
+    if (wrapClass){
+      var wrap = document.createElement("div"); wrap.className = wrapClass;
+      wrap.appendChild(btn); parent.appendChild(wrap);
+    } else parent.appendChild(btn);
+  }
+
   function renderSaved(){
     var box = $("savedBox"), list = $("savedList");
     box.hidden = state.saved.length === 0;
     list.innerHTML = "";
-    state.saved.forEach(function(s, idx){
+    state.saved.slice(0, listLimits.saved).forEach(function(s, idx){
       var row = document.createElement("div"); row.className = "item";
       var grow = document.createElement("div"); grow.className = "grow";
       var b = document.createElement("b"); b.textContent = s.text.split("\n")[0];
@@ -3684,6 +3717,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
       row.appendChild(grow); row.appendChild(copy); row.appendChild(del);
       list.appendChild(row);
     });
+    appendMoreBtn(list, state.saved.length, "saved", renderSaved);
   }
 
   /* ---------- projects ---------- */
@@ -3722,7 +3756,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     var box = $("projectsBox"), list = $("projectsList");
     box.hidden = state.projects.length === 0;
     list.innerHTML = "";
-    state.projects.forEach(function(p, idx){
+    state.projects.slice(0, listLimits.projects).forEach(function(p, idx){
       var row = document.createElement("div"); row.className = "item";
       var grow = document.createElement("div"); grow.className = "grow";
       var b = document.createElement("b"); b.textContent = p.name;
@@ -3741,6 +3775,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
       row.appendChild(grow); row.appendChild(load); row.appendChild(del);
       list.appendChild(row);
     });
+    appendMoreBtn(list, state.projects.length, "projects", renderProjects);
   }
 
   $("downloadBtn").addEventListener("click", function(){
@@ -4127,10 +4162,14 @@ html[data-theme="light"] .side-group{color:#43534a!important}
       grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>كتالوجك فاضي بعد — أضف أول منتج من النموذج فوق.</div>';
       return;
     }
-    var shown = 0;
+    var matches = [];
     state.products.forEach(function(prod, idx){
       if (query && (prod.name + " " + prod.desc).indexOf(query) === -1) return;
-      shown++;
+      matches.push({prod:prod, idx:idx});
+    });
+    var shown = matches.length;
+    matches.slice(0, listLimits.products).forEach(function(m){
+      var prod = m.prod, idx = m.idx;
       var card = document.createElement("div"); card.className = "card product";
       var h = document.createElement("h3"); h.textContent = prod.name;
       var price = document.createElement("div"); price.className = "price-line";
@@ -4190,9 +4229,15 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     });
     if (!shown){
       grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="big"><svg class="logo-svg" aria-hidden="true"><use href="#i-logo"></use></svg></span>ما في منتج بيطابق بحثك — جرّب كلمة ثانية أو امسح البحث.</div>';
+    } else {
+      appendMoreBtn(grid, shown, "products", renderProducts, "more-wrap");
     }
   }
-  $("pSearch").addEventListener("input", renderProducts);
+  var pSearchTimer = null;
+  $("pSearch").addEventListener("input", function(){
+    clearTimeout(pSearchTimer);
+    pSearchTimer = setTimeout(function(){ listLimits.products = LIST_PAGE; renderProducts(); }, 150);
+  });
   $("waListBtn").addEventListener("click", function(){
     if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل أولاً"); return; }
     var brandName = state.brand.name || $("fName").value.trim() || "كتالوجنا";
@@ -4220,7 +4265,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     resetProductForm(); renderProducts(); refreshDash();
     toast("انضاف «" + name + "» لكتالوجك ✓");
   });
-  document.addEventListener("rawaj-lang-change", function(){ setTimeout(renderProducts, 0); });
+  document.addEventListener("rawaj-lang-change", function(){ setTimeout(function(){ renderProducts(); renderSaved(); renderProjects(); }, 0); });
   function csvCell(v){ return '"' + String(v || "").replace(/"/g, '""') + '"'; }
   $("exportCsvBtn").addEventListener("click", function(){
     if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل قبل التصدير"); return; }
@@ -4552,6 +4597,20 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     var msg = $("waMsg").value.trim() || ("أهلاً، بدي أطلب من " + brandLabel());
     return "https://wa.me/" + digits + "?text=" + encodeURIComponent(msg);
   }
+  var qrLibState = ""; /* "" لم يُطلب، "loading"، "ready"، "failed" */
+  function ensureQrLib(done){
+    if (window.QRCode){ qrLibState = "ready"; done(true); return; }
+    if (qrLibState === "loading") return;
+    if (qrLibState === "failed"){ done(false); return; }
+    qrLibState = "loading";
+    var sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+    sc.integrity = "sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU";
+    sc.crossOrigin = "anonymous";
+    sc.onload = function(){ qrLibState = window.QRCode ? "ready" : "failed"; done(!!window.QRCode); };
+    sc.onerror = function(){ qrLibState = "failed"; done(false); };
+    document.head.appendChild(sc);
+  }
   function updateWa(){
     var link = waLink();
     var frame = $("qrFrame");
@@ -4575,8 +4634,14 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     if (window.QRCode){
       new window.QRCode(frame, { text:link, width:152, height:152,
         correctLevel: window.QRCode.CorrectLevel.M });
-    } else {
+    } else if (qrLibState === "failed"){
       frame.textContent = "تعذّر تحميل مولّد QR — الرابط فوق شغال، انسخه واستخدمه";
+    } else {
+      frame.setAttribute("aria-busy", "true");
+      ensureQrLib(function(ok){
+        frame.removeAttribute("aria-busy");
+        if (waLink() === link) updateWa();
+      });
     }
   }
   function scheduleWa(){ clearTimeout(waTimer); waTimer = setTimeout(updateWa, 250); }
@@ -5533,11 +5598,12 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     return true;
   }
   var cloudSavingTag = null;
-  function saveCloud(){
+  function saveCloud(force){
     if (!authUser || !authUser.verified || cloudSaving || cloudLoadedUid !== authUser.uid) return Promise.resolve(false);
-    var tag = sessionTag(), user = authUser;
+    if (!force && !workDirty && lastSavedJson) return Promise.resolve(true);
+    var tag = sessionTag(), user = authUser, seqAtSave = workDirtySeq;
     var json = JSON.stringify(serializeWork());
-    if (json === lastSavedJson) return Promise.resolve(true);
+    if (json === lastSavedJson){ if (workDirtySeq === seqAtSave) workDirty = false; return Promise.resolve(true); }
     cloudSaving = true; cloudSavingTag = tag;
     updateSyncStatus("", "جارٍ حفظ شغلك على حسابك…");
     function finishSave(){
@@ -5560,6 +5626,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
       if (!sessionAlive(tag)) return false; /* نتيجة قديمة: لا حالة ولا lastSavedJson للجلسة الجديدة */
       if (!res.ok) throw new Error("firestore " + res.status);
       lastSavedJson = json;
+      if (workDirtySeq === seqAtSave) workDirty = false;
       var now = new Date();
       var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
       updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + user.email);
@@ -5571,7 +5638,38 @@ html[data-theme="light"] .side-group{color:#43534a!important}
       return false;
     });
   }
+  function showCloudSkeleton(){
+    document.body.classList.add("cloud-loading");
+    [["savedBox","savedList","skl-row"],["projectsBox","projectsList","skl-row"]].forEach(function(cfg){
+      var box = $(cfg[0]), list = $(cfg[1]);
+      if (box && list && !list.children.length){
+        box.hidden = false;
+        list.innerHTML = '<div class="' + cfg[2] + '" aria-hidden="true"></div><div class="' + cfg[2] + '" aria-hidden="true"></div>';
+      }
+    });
+    var grid = $("productGrid");
+    if (grid && !state.products.length)
+      grid.innerHTML = '<div class="skl-card" aria-hidden="true"></div><div class="skl-card" aria-hidden="true"></div><div class="skl-card" aria-hidden="true"></div>';
+  }
+  function hideCloudSkeleton(){
+    document.body.classList.remove("cloud-loading");
+    ["savedList","projectsList"].forEach(function(id){
+      var list = $(id);
+      if (list && list.querySelector(".skl-row")){ list.innerHTML = ""; }
+    });
+    var grid = $("productGrid");
+    if (grid && grid.querySelector(".skl-card")) renderProducts();
+    var sb = $("savedBox"), pb = $("projectsBox");
+    if (sb) sb.hidden = state.saved.length === 0;
+    if (pb) pb.hidden = state.projects.length === 0;
+  }
   function loadCloud(){
+    if (!authUser || !authUser.verified) return Promise.resolve(false);
+    showCloudSkeleton();
+    return loadCloudInner().then(function(r){ hideCloudSkeleton(); return r; },
+      function(e){ hideCloudSkeleton(); throw e; });
+  }
+  function loadCloudInner(){
     if (!authUser || !authUser.verified) return Promise.resolve(false);
     var tag = sessionTag(), user = authUser, uidAtStart = authUser.uid;
     updateSyncStatus("", "جارٍ جلب شغلك من حسابك…");
@@ -5592,6 +5690,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
         if (applyWork(data)){
           workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
           lastSavedJson = JSON.stringify(serializeWork());
+          workDirty = false;
           updateSyncStatus("on", "رجع شغلك من حسابك ✓ — " + user.email);
           updateChatContext();
           return true;
@@ -5604,6 +5703,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
         return saveCloud();
       };
       if (!workOwnerUid && (state.projects.length || state.products.length || state.saved.length)){
+        hideCloudSkeleton();
         return rawajConfirm("ننقل شغلك لحسابك؟",
           "عندك شغل عملته قبل تسجيل الدخول. ننقله لحسابك ونحفظه فيه؟",
           "نعم، انقله").then(function(ok){
@@ -5625,7 +5725,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
     updateChatContext();
   }, 3000);
   document.addEventListener("visibilitychange", function(){
-    if (document.visibilityState === "hidden" && authUser && authUser.verified) saveCloud();
+    if (document.visibilityState === "hidden" && authUser && authUser.verified) saveCloud(true);
   });
 
   /* ============================================================
@@ -5643,7 +5743,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
         name:$("bName").value.trim(), audience:$("bAudience").value.trim(),
         edge:$("bEdge").value.trim(), dialect:$("bDialect").value, avoid:$("bAvoid").value.trim()
       },
-      products: state.products,
+      products: state.products.slice(0, 20),
       calendar: state.calItems,
       plan: state.plan
     };
@@ -6170,7 +6270,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
 (function(){
   "use strict";
   function prefs(){ try{return JSON.parse(localStorage.getItem("rawaj-prefs")||"{}")}catch(e){return{}} }
-  function savePrefs(p){ try{localStorage.setItem("rawaj-prefs",JSON.stringify(p))}catch(e){} }
+  function savePrefs(p){ try{localStorage.setItem("rawaj-prefs",JSON.stringify(p))}catch(e){} if(window.__rawajMarkDirty)window.__rawajMarkDirty(); }
   function applyTheme(pref){
     var dark = pref==="dark" || (pref==="auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -6311,6 +6411,7 @@ function apply(lang){
   cur=lang;
   try{localStorage.setItem("rawaj-lang",lang)}catch(e){}
   try{var p=JSON.parse(localStorage.getItem("rawaj-prefs")||"{}");p.lang=lang;localStorage.setItem("rawaj-prefs",JSON.stringify(p));}catch(e){}
+  if(window.__rawajMarkDirty)window.__rawajMarkDirty();
   document.documentElement.lang=lang;
   document.documentElement.dir=RTL[lang]?"rtl":"ltr";
   document.title=(lang==="ar")?D.ar[0]:((maps[lang]&&maps[lang][D.ar[0]])||D.ar[0]);
@@ -6373,6 +6474,6 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 -->
 </body>
 </html>
