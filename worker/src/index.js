@@ -539,6 +539,17 @@ async function deleteAccount(env, request) {
   if (!user.auth_time || Date.now() / 1000 - user.auth_time > 900)
     return json(env, request, 403, { error: "reauth_required" });
   const access = await googleAccessToken(env);
+  // سبب الحذف (اختياري): يُحفظ مجهولاً تماماً — سبب ووقت فقط، بدون اسم أو بريد أو معرف حساب، ولا يمنع الحذف أبداً.
+  const REASONS = ["no_longer_needed", "price", "alternative", "technical", "other"];
+  if (REASONS.includes(body.reason)) {
+    try {
+      const rid = crypto.randomUUID();
+      await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/deletionReasons?documentId=${rid}`, {
+        method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: { reason: { stringValue: body.reason }, at: { timestampValue: new Date().toISOString() } } }),
+      });
+    } catch { /* السبب اختياري ولا يعطّل الحذف */ }
+  }
   // 1) Delete the user's Firestore document (all saved work + plan).
   const delDoc = await fetch(firestoreDocUrl(user.sub), {
     method: "DELETE", headers: { Authorization: `Bearer ${access}` },
