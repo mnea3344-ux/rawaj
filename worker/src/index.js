@@ -62,17 +62,110 @@ async function sendOwnerAlert(env, text) {
       signal: AbortSignal.timeout(8000),
     });
     return res.ok;
-  } catch { return false; }
+  } catch { logEvent("owner_alert_send_failed", {}); return false; }
 }
 function alertServerError(env, ctx, path, requestId) {
   const now = Date.now();
   if (now - (alertSeen.get(path) || 0) < 600_000) return; // تنبيه واحد لكل مسار كل 10 دقائق
   alertSeen.set(path, now);
   const text = `تنبيه رواج: خطأ خادم في ${path}\nرقم الطلب: ${requestId}\nالوقت: ${new Date().toISOString()}`;
-  const job = sendOwnerAlert(env, text).then((ok) => {
-    if (!ok) logEvent("owner_alert_failed", { path, requestId });
+  const job = sendOwnerAlert(env, text).then(async (ok) => {
+    if (!ok) { logEvent("owner_alert_failed", { path, requestId });
+      await enqueueOpsJob(env, "owner_alert", { text }); }
   }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(job); else job;
+}
+
+
+// ---------- طابور مهام دائم (opsJobs في Firestore، لا يقرأه العميل) ----------
+// بديل مجاني آمن عن طابور مدفوع: مهام داخلية صغيرة فقط (تنبيه مالك فشل إرساله)،
+// إعادة محاولة بتراجع زمني، وسقف محاولات ثم حالة dead للمراجعة اليدوية.
+// المعالجة: Cron إن فُعّل، وانتهازياً عند /health بحد مرة كل 5 دقائق لكل نسخة.
+async function enqueueOpsJob(env, type, payload) {
+  try {
+    const access = await googleAccessToken(env);
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/opsJobs?documentId=${id}`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ fields: {
+          type: { stringValue: String(type).slice(0, 40) },
+          status: { stringValue: "pending" },
+          attempts: { integerValue: "0" },
+          payloadJson: { stringValue: JSON.stringify(payload || {}).slice(0, 900) },
+          nextAt: { timestampValue: now },
+          createdAt: { timestampValue: now },
+        } }) });
+    logEvent("ops_job_enqueued", { type, ok: res.ok });
+    return res.ok;
+  } catch (e) { logEvent("ops_job_enqueue_failed", { type }); return false; }
+}
+
+let opsJobsLastRun = 0;
+async function processOpsJobs(env, force = false) {
+  const nowMs = Date.now();
+  if (!force && nowMs - opsJobsLastRun < 300_000) return { skipped: true };
+  opsJobsLastRun = nowMs;
+  let processed = 0;
+  try {
+    const access = await googleAccessToken(env);
+    const q = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ structuredQuery: {
+          from: [{ collectionId: "opsJobs" }],
+          where: { fieldFilter: { field: { fieldPath: "nextAt" }, op: "LESS_THAN_OR_EQUAL",
+            value: { timestampValue: new Date(nowMs).toISOString() } } },
+          orderBy: [{ field: { fieldPath: "nextAt" } }],
+          limit: 5,
+        } }) });
+    if (!q.ok) { logEvent("ops_jobs_query_failed", { status: q.status }); return { processed }; }
+    const rows = await q.json();
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const doc = row.document;
+      if (!doc || doc.fields?.status?.stringValue !== "pending") continue;
+      const attempts = Number(doc.fields?.attempts?.integerValue || 0);
+      const type = doc.fields?.type?.stringValue || "";
+      let payload = {};
+      try { payload = JSON.parse(doc.fields?.payloadJson?.stringValue || "{}"); } catch {}
+      // مطالبة ذرية: pending -> processing بشرط updateTime، حتى لا تعالج نسختان نفس المهمة
+      const claim = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+        { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ writes: [{ update: {
+              name: doc.name,
+              fields: { status: { stringValue: "processing" },
+                attempts: { integerValue: String(attempts + 1) } } },
+            updateMask: { fieldPaths: ["status", "attempts"] },
+            currentDocument: { updateTime: doc.updateTime } }] }) });
+      if (!claim.ok) continue;
+      processed++;
+      let ok = false;
+      if (type === "owner_alert") ok = await sendOwnerAlert(env, String(payload.text || "تنبيه رواج"));
+      const docUrl = `https://firestore.googleapis.com/v1/${doc.name}`;
+      if (ok) {
+        await fetch(docUrl, { method: "DELETE", headers: { Authorization: `Bearer ${access}` },
+          signal: AbortSignal.timeout(8000) });
+        logEvent("ops_job_done", { type, attempts: attempts + 1 });
+      } else {
+        const dead = attempts + 1 >= 5;
+        const nextAt = new Date(nowMs + Math.min(3600_000, 60_000 * 2 ** attempts)).toISOString();
+        await fetch(docUrl + "?updateMask.fieldPaths=status&updateMask.fieldPaths=nextAt", {
+          method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ fields: {
+            status: { stringValue: dead ? "dead" : "pending" },
+            nextAt: { timestampValue: dead ? new Date(nowMs + 86400_000).toISOString() : nextAt },
+          } }) });
+        logEvent("ops_job_retry", { type, attempts: attempts + 1, dead });
+      }
+    }
+  } catch (e) { logEvent("ops_jobs_failed", {}); }
+  return { processed };
 }
 
 // فحص جاهزية عميق آمن: حالات مكوّنات فقط، بلا قيم أسرار، مع تخزين مؤقت دقيقة
@@ -1054,7 +1147,10 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/telegram/setup" && request.method === "POST") return await telegramSetup(env, request);
       if (url.pathname === "/telegram/notify" && request.method === "POST") return await telegramNotify(env, request);
       if (url.pathname === "/client-error" && request.method === "POST") return await clientError(env, request);
-      if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
+      if (url.pathname === "/health") {
+        if (ctx && ctx.waitUntil) ctx.waitUntil(processOpsJobs(env));
+        return json(env, request, 200, { ok: true, service: "rawaj-api" });
+      }
       if (url.pathname === "/ready") return await readyCheck(env, request);
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
@@ -1106,5 +1202,9 @@ export default {
     });
     if (response.status >= 500) alertServerError(env, ctx, path, requestId);
     return new Response(response.body, { status: response.status, headers });
+  },
+  // يعمل إذا فُعّل Cron Trigger في Cloudflare؛ بدونه تغطي المعالجة الانتهازية عند /health.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(processOpsJobs(env, true));
   },
 };

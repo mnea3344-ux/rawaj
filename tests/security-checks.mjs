@@ -40,6 +40,8 @@ const checks = [
   ["request id + structured log", worker.includes("X-Request-Id") && worker.includes('logEvent("request"')],
   ["deep ready check no secrets", worker.includes('url.pathname === "/ready"') && worker.includes("opsHealth/ping") && !worker.includes("checks.firebase = env.")],
   ["owner alert deduped", worker.includes("alertServerError") && worker.includes("600_000")],
+  ["durable ops queue retry", worker.includes("enqueueOpsJob") && worker.includes("processOpsJobs") && worker.includes('"dead"')],
+  ["ops queue atomic claim", worker.includes("pending -> processing") && worker.includes("currentDocument: { updateTime: doc.updateTime }")],
   ["sidebar labels wrap", html.includes(".side-nav .side-link{white-space:normal")],
 ];
 let fail = 0;
