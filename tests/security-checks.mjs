@@ -22,6 +22,7 @@ const checks = [
   ["no owner email hash in code", !worker.includes("OWNER_BUSINESS_EMAIL_HASHES") && worker.includes("OWNER_BUSINESS_EMAILS")],
   ["pending refund period+claim", worker.includes("period !== currentPeriod") && worker.includes("مطالبة ذرية")],
   ["no cloud-platform scope", !worker.includes("auth/cloud-platform")],
+  ["identitytoolkit scope for designed email", worker.includes("auth/identitytoolkit")],
   ["social session guard", html.includes("رد متأخر من جلسة سابقة: لا يلمس حساباً آخر")],
   ["whatsapp arabic digits", html.includes("٠١٢٣٤٥٦٧٨٩") && html.includes("waPhoneError")],
   ["design blue purple distinct", html.includes('data-color="#2563eb"') && html.includes('data-color="#7c3aed"')],

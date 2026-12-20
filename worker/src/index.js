@@ -108,7 +108,7 @@ async function googleAccessToken(env) {
   const enc = (o) => bytesToB64url(new TextEncoder().encode(JSON.stringify(o)));
   const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
     iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore",
+    scope: "https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit" /* identitytoolkit: لازم لتوليد رابط التوثيق المصمم (sendOobCode returnOobLink) وحذف الحساب */,
     aud: "https://oauth2.googleapis.com/token",
     iat: now, exp: now + 3600,
   })}`;
@@ -179,7 +179,7 @@ async function sendVerification(env, request) {
     }),
   });
   const linkData = await linkRes.json();
-  if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
+  if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed", detail: String(linkData?.error?.message || linkRes.status).slice(0, 120) });
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
   const html = verificationEmailHtml(linkData.oobLink);
   const text = `أهلاً بك في رواج. لتفعيل حسابك وتأكيد بريدك الإلكتروني افتح الرابط التالي:\n${linkData.oobLink}\nإذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.`;
@@ -215,7 +215,7 @@ async function sendVerification(env, request) {
     });
   }
   if (!mailRes.ok) {
-    return json(env, request, 502, { error: "mail_failed" });
+    return json(env, request, 502, { error: "mail_failed", detail: String(mailRes.status) });
   }
   return json(env, request, 200, { ok: true });
 }
