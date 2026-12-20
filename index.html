@@ -1969,6 +1969,12 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 .set-list.lang-open{overflow:visible;position:relative;z-index:80}
 @media(max-width:560px){.lang-dd{width:100%}.lang-dd-btn{width:100%;justify-content:space-between}
  .lang-dd-panel{inset-inline:0;width:auto}}
+/* rawaj-create-bar-2026-12: زر إنشاء بارز شوية بس، وخلفية ثابتة مع الورقة */
+.bn-create{justify-content:flex-end!important;padding-bottom:5px!important}
+.bn-create-ic{margin-top:-9px!important}
+.sheet{overscroll-behavior:contain}
+html.sheet-lock,html.sheet-lock body{overflow:hidden!important;overscroll-behavior:none}
+body.sheet-locked{position:fixed;inset-inline:0;width:100%}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -5814,15 +5820,33 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 
   /* الأوراق: إنشاء + بحث — حبس التركيز داخل النافذة وإرجاعه لزر الفتح */
   var sheetReturnFocus = null;
+  var sheetScrollY = null;
+  function lockSheetScroll(){
+    if (sheetScrollY !== null) return;
+    sheetScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    var barW = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.classList.add("sheet-lock");
+    document.body.classList.add("sheet-locked");
+    document.body.style.top = (-sheetScrollY) + "px";
+    if (barW > 0) document.body.style.paddingRight = barW + "px";
+  }
+  function unlockSheetScroll(){
+    if (sheetScrollY === null) return;
+    var y = sheetScrollY; sheetScrollY = null;
+    document.documentElement.classList.remove("sheet-lock");
+    document.body.classList.remove("sheet-locked");
+    document.body.style.top = ""; document.body.style.paddingRight = "";
+    window.scrollTo(0, y);
+  }
   function openSheet(id){
     var el = document.getElementById(id); if(!el) return;
     if (el.hidden && document.activeElement && document.activeElement !== document.body)
       sheetReturnFocus = document.activeElement;
-    el.hidden = false; document.body.style.overflow = "hidden";
+    lockSheetScroll(); el.hidden = false;
     var inp = el.querySelector("input");
     setTimeout(function(){
-      if (inp) inp.focus();
-      else { var f = el.querySelector("a[href],button"); if(f) f.focus(); }
+      if (inp) inp.focus({preventScroll:true});
+      else { var f = el.querySelector("a[href],button"); if(f) f.focus({preventScroll:true}); }
     }, 60);
   }
   function closeSheets(){
@@ -5832,8 +5856,8 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     ["createSheet","searchSheet"].forEach(function(id){
       var el = document.getElementById(id); if(el) el.hidden = true;
     });
-    document.body.style.overflow = "";
-    if (wasOpen && sheetReturnFocus && sheetReturnFocus.focus) sheetReturnFocus.focus();
+    unlockSheetScroll();
+    if (wasOpen && sheetReturnFocus && sheetReturnFocus.focus) sheetReturnFocus.focus({preventScroll:true});
     if (wasOpen) sheetReturnFocus = null;
   }
   function trapSheetTab(ev){
