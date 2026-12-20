@@ -1938,10 +1938,12 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
  .appbar-brand{font-size:1.15rem}
  .appbar .lang-select{max-width:78px;font-size:.78rem}
 }
-/* rawaj-qa-fixes-2026-12: أسماء الأقسام الطويلة تنزل على سطر ثاني بدل ما تنقص */
+/* rawaj-qa-fixes-2026-12 + rawaj-security2-2026-12: أسماء الأقسام
+   الطويلة تنزل على سطر ثاني بدل ما تنقص — محدد أقوى من
+   .nav-links a{white-space:nowrap} القديم الذي كان يسبب القص */
 .side-nav{overflow-x:hidden}
-.side-link{white-space:normal}
-.side-link>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.side-nav .side-link{white-space:normal;max-width:100%}
+.side-nav .side-link>span:last-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.45}
 .plan-renew-note{color:var(--muted);font-size:.92rem;line-height:1.7;margin-top:2px}
 </style></head>
 <body>
@@ -2387,15 +2389,15 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
   <div class="card split" style="margin-bottom:18px">
     <div class="split-form">
       <label for="pName">اسم المنتج</label>
-      <input type="text" id="pName" placeholder="مثال: عطر العود الملكي 100مل">
+      <input type="text" id="pName" maxlength="120" placeholder="مثال: عطر العود الملكي 100مل">
       <div class="row2">
-        <div><label for="pPrice">السعر</label><input type="text" id="pPrice" placeholder="مثال: 45$"></div>
+        <div><label for="pPrice">السعر</label><input type="text" id="pPrice" maxlength="40" placeholder="مثال: 45$"></div>
         <div><label for="pStock">الحالة</label>
           <select id="pStock"><option>متوفر</option><option>كمية محدودة</option><option>نفد مؤقتاً</option></select>
         </div>
       </div>
       <label for="pDesc">أهم مزايا المنتج</label>
-      <textarea id="pDesc" placeholder="مثال: ثبات 12 ساعة، تغليف هدايا، توصيل سريع"></textarea>
+      <textarea id="pDesc" maxlength="500" placeholder="مثال: ثبات 12 ساعة، تغليف هدايا، توصيل سريع"></textarea>
       <button class="btn btn-primary gen-btn" id="addProductBtn">أضف إلى الكتالوج</button>
     </div>
     <div class="split-out">
@@ -2412,7 +2414,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     </div>
   </div>
   <label for="pSearch" style="margin-top:0">ابحث في كتالوجك</label>
-  <input type="search" id="pSearch" placeholder="اكتب اسم منتج لتصفية الكتالوج" style="margin-bottom:16px">
+  <input type="search" id="pSearch" maxlength="120" placeholder="اكتب اسم منتج لتصفية الكتالوج" style="margin-bottom:16px">
   <div class="product-grid" id="productGrid"></div>
 </section>
 
@@ -2848,7 +2850,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
         <input type="email" id="authEmail" autocomplete="email" inputmode="email" dir="ltr" style="text-align:right" placeholder="name@example.com" required>
         <label for="authPassword">كلمة المرور</label>
         <div class="pass-wrap">
-          <input type="password" id="authPassword" autocomplete="current-password" dir="ltr" style="text-align:right" placeholder="••••••••" required>
+          <input type="password" id="authPassword" autocomplete="current-password" dir="ltr" style="text-align:right" placeholder="••••••••" maxlength="128" required>
           <button type="button" class="pass-toggle" id="passToggleBtn">إظهار</button>
         </div>
         <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="authRemember" checked style="width:22px;height:22px;accent-color:#7c5cff"> تذكّرني — ابقَ مسجلاً دخولي على هذا الجهاز</label>
@@ -3961,6 +3963,16 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     var l = "ar"; try { l = localStorage.getItem("rawaj-lang") || "ar"; } catch(e){}
     return EDIT_LABELS[l] || EDIT_LABELS.ar;
   }
+  var STOCK_OPTIONS = ["متوفر","كمية محدودة","نفد مؤقتاً"];
+  function cleanProduct(prod){
+    prod = prod || {};
+    return {
+      name:String(prod.name || "").slice(0,120),
+      price:String(prod.price || "").slice(0,40),
+      stock:STOCK_OPTIONS.indexOf(prod.stock) >= 0 ? prod.stock : "متوفر",
+      desc:String(prod.desc || "").slice(0,500)
+    };
+  }
   function resetProductForm(){
     editingProductIndex = -1;
     $("pName").value = ""; $("pPrice").value = ""; $("pDesc").value = "";
@@ -4021,7 +4033,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       var dup = document.createElement("button"); dup.className = "small-btn"; dup.textContent = "نسخ المنتج";
       dup.addEventListener("click", function(){
         if (quotaReached("products")) return;
-        state.products.splice(idx + 1, 0, {name:prod.name + " (نسخة)", price:prod.price, stock:prod.stock, desc:prod.desc});
+        state.products.splice(idx + 1, 0, cleanProduct({name:prod.name + " (نسخة)", price:prod.price, stock:prod.stock, desc:prod.desc}));
         renderProducts(); refreshDash();
         toast("انعملت نسخة من «" + prod.name + "» — عدّلها بزر تعديل عند الحاجة");
       });
@@ -4049,15 +4061,15 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     var name = $("pName").value.trim();
     if (!name){ toast("اكتب اسم المنتج أولاً"); $("pName").focus(); return; }
     if (editingProductIndex >= 0 && state.products[editingProductIndex]){
-      state.products[editingProductIndex] = { name:name, price:$("pPrice").value.trim(),
-        stock:$("pStock").value, desc:$("pDesc").value.trim() };
+      state.products[editingProductIndex] = cleanProduct({ name:name, price:$("pPrice").value.trim(),
+        stock:$("pStock").value, desc:$("pDesc").value.trim() });
       resetProductForm(); renderProducts(); refreshDash();
       toast("انحفظ تعديل «" + name + "» ✓");
       return;
     }
     if (quotaReached("products")) return;
-    state.products.unshift({ name:name, price:$("pPrice").value.trim(),
-      stock:$("pStock").value, desc:$("pDesc").value.trim() });
+    state.products.unshift(cleanProduct({ name:name, price:$("pPrice").value.trim(),
+      stock:$("pStock").value, desc:$("pDesc").value.trim() }));
     resetProductForm(); renderProducts(); refreshDash();
     toast("انضاف «" + name + "» لكتالوجك ✓");
   });
@@ -4091,15 +4103,20 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       ev.target.value = "";
       return;
     }
+    if (file.size > 512 * 1024){
+      toast("ملف CSV أكبر من الحد المسموح (512KB) — قسّمه لملفات أصغر");
+      ev.target.value = "";
+      return;
+    }
     file.text().then(function(text){
-      var lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(function(l){ return l.trim(); });
+      var lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(function(l){ return l.trim(); }).slice(0, 1001);
       var added = 0, skipped = 0;
       lines.slice(1).forEach(function(line){
-        var cells = line.split(",").map(function(c){ return c.replace(/^"|"$/g, "").replace(/""/g, '"').trim(); });
+        var cells = line.split(",").map(function(c){ return c.replace(/^"|"$/g, "").replace(/""/g, '"').trim().slice(0,500); });
         if (cells[0]){
           if (state.products.length >= planLimits().products){ skipped++; return; }
-          state.products.unshift({ name:cells[0], price:cells[1] || "",
-            stock:cells[2] || "متوفر", desc:cells[3] || "" });
+          state.products.unshift(cleanProduct({ name:cells[0], price:cells[1] || "",
+            stock:cells[2] || "متوفر", desc:cells[3] || "" }));
           added++;
         }
       });
@@ -4305,6 +4322,11 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
   $("importBackupInput").addEventListener("change", function(ev){
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024){
+      toast("ملف النسخة الاحتياطية أكبر من الحد المسموح (2MB)");
+      ev.target.value = "";
+      return;
+    }
     file.text().then(function(text){
       var data = JSON.parse(text);
       if (!data || data.app !== "rawaj") throw new Error("not rawaj");
@@ -4341,14 +4363,16 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       }
       state.projects = Array.isArray(data.projects) ? data.projects : [];
       state.saved = Array.isArray(data.saved) ? data.saved : [];
-      state.products = Array.isArray(data.products) ? data.products : [];
+      state.products = (Array.isArray(data.products) ? data.products : []).slice(0,500).map(cleanProduct);
       if (data.calendar){
         if (data.calendar.field) $("calField").value = data.calendar.field;
         state.calDays = data.calendar.days === 30 ? 30 : 7;
         $("calWeek").setAttribute("aria-pressed", state.calDays === 7 ? "true" : "false");
         $("calMonth").setAttribute("aria-pressed", state.calDays === 30 ? "true" : "false");
         state.calItems = (Array.isArray(data.calendar.statuses) ? data.calendar.statuses : [])
-          .map(function(st){ return {status:st}; });
+          .slice(0,30).map(function(st){
+            return {status:["مسودة","جاهز","مجدول يدوياً","تم نشره"].indexOf(st) >= 0 ? st : "مسودة"};
+          });
         renderCalendar();
       }
       renderProjects(); renderSaved(); renderProducts(); refreshDash();
@@ -4837,6 +4861,7 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     $("authNameRow").hidden = mode !== "register";
     $("authSubmitBtn").textContent = mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول";
     $("authPassword").setAttribute("autocomplete", mode === "register" ? "new-password" : "current-password");
+    $("authPassword").setAttribute("minlength", mode === "register" ? "8" : "6");
     setAuthMsg("authMsg", "");
   }
   function updateAccountUI(){
@@ -5042,8 +5067,9 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       setAuthMsg("authMsg", "اكتب بريداً إلكترونياً صحيحاً — مثال: name@example.com"); return;
     }
-    if (password.length < 6){
-      setAuthMsg("authMsg", "كلمة المرور لازم تكون 6 أحرف على الأقل."); return;
+    var minPass = authMode === "register" ? 8 : 6;
+    if (password.length < minPass){
+      setAuthMsg("authMsg", "كلمة المرور لازم تكون " + minPass + " أحرف على الأقل."); return;
     }
     var btn = $("authSubmitBtn");
     btn.disabled = true;
@@ -5273,9 +5299,9 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
       brandApplied:state.brandApplied,
       studio:formData(),
       sell:{ waPhone:$("waPhone").value, waMsg:$("waMsg").value },
-      projects:state.projects, saved:state.saved, products:state.products,
+      projects:state.projects, saved:state.saved, products:state.products.slice(0,500).map(cleanProduct),
       history:state.history,
-      calendar:{ field:$("calField").value, days:state.calDays, items:state.calItems },
+      calendar:{ field:$("calField").value, days:state.calDays, items:state.calItems.slice(0,30) },
 
       made:state.made, designs:state.designs,
       prefs:(function(){try{return JSON.parse(localStorage.getItem("rawaj-prefs")||"{}")}catch(e){return{}}})()
@@ -5300,14 +5326,20 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     }
     state.projects = Array.isArray(data.projects) ? data.projects : [];
     state.saved = Array.isArray(data.saved) ? data.saved : [];
-    state.products = Array.isArray(data.products) ? data.products : [];
+    state.products = (Array.isArray(data.products) ? data.products : []).slice(0,500).map(cleanProduct);
     state.history = Array.isArray(data.history) ? data.history : [];
     if (data.calendar){
       if (data.calendar.field) $("calField").value = data.calendar.field;
       state.calDays = data.calendar.days === 30 ? 30 : 7;
       $("calWeek").setAttribute("aria-pressed", state.calDays === 7 ? "true" : "false");
       $("calMonth").setAttribute("aria-pressed", state.calDays === 30 ? "true" : "false");
-      state.calItems = Array.isArray(data.calendar.items) ? data.calendar.items : [];
+      state.calItems = (Array.isArray(data.calendar.items) ? data.calendar.items : [])
+        .slice(0,30).map(function(it){
+          it = it || {};
+          return { dow:String(it.dow || "").slice(0,80), title:String(it.title || "").slice(0,120),
+            desc:String(it.desc || "").slice(0,300), kind:String(it.kind || "").slice(0,40),
+            status:["مسودة","جاهز","مجدول يدوياً","تم نشره"].indexOf(it.status) >= 0 ? it.status : "مسودة" };
+        });
       renderCalendar();
     }
     /* الخطة والرصيد من الخادم فقط (entitlements) — لا نثق بنسخة المتصفح */
@@ -5611,7 +5643,13 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     var oldText=btn ? btn.textContent : "";
     if(btn){ btn.disabled=true; btn.textContent="جارٍ بدء الربط الرسمي…"; }
     var tag = sessionTag();
-    socialApi("/auth/" + provider + "/start").then(function(r){
+    var nonceBytes = new Uint8Array(16);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(nonceBytes)
+      : nonceBytes.forEach(function(_, i){ nonceBytes[i] = Math.floor(Math.random() * 256); });
+    var nonce = Array.prototype.map.call(nonceBytes, function(b){
+      return ("0" + b.toString(16)).slice(-2); }).join("");
+    try { sessionStorage.setItem("rawaj-social-nonce-" + provider, nonce); } catch(e){}
+    socialApi("/auth/" + provider + "/start", {nonce:nonce}).then(function(r){
       if(!sessionAlive(tag)) return;
       if(r.status===200 && r.data.url){ location.href=r.data.url; return; }
       var msg=r.data.message || "الربط قيد التفعيل — التفعيل الكامل بعد مراجعة Meta. تأكد إن حساب إنستغرام مهني ومرتبط بصفحة فيسبوك، وبعدين جرّب تاني.";
@@ -5639,9 +5677,33 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
     var socialParams=new URLSearchParams(location.search);
     if(socialParams.get("social")){
       var okSocial=socialParams.get("social")==="connected";
-      setTimeout(function(){ toast(okSocial ? "تم ربط حسابك بنجاح ✓" : "ما تم الربط، جرّب تاني"); }, 600);
+      var socialProvider=socialParams.get("provider")==="instagram" ? "instagram" : "facebook";
       socialParams.delete("social"); socialParams.delete("provider");
       history.replaceState(null,"",location.pathname+(socialParams.toString()?"?"+socialParams.toString():"")+"#social");
+      if(okSocial){
+        // التفعيل من نفس جلسة المتصفح التي بدأت الربط (nonce محفوظ عندها)
+        var savedNonce="";
+        try {
+          savedNonce=sessionStorage.getItem("rawaj-social-nonce-" + socialProvider) || "";
+          sessionStorage.removeItem("rawaj-social-nonce-" + socialProvider);
+        } catch(e){}
+        var confirmTag=sessionTag();
+        var tryConfirm=function(attempt){
+          if(!authUser || !authUser.verified){
+            if(attempt < 10){ setTimeout(function(){ tryConfirm(attempt + 1); }, 800); }
+            else toast("ما اكتمل الربط — سجّل دخولك وابدأ الربط من جديد من نفس المتصفح");
+            return;
+          }
+          socialApi("/social/confirm", {provider:socialProvider, nonce:savedNonce}).then(function(r){
+            if(!sessionAlive(confirmTag)) return;
+            if(r.status===200){ renderSocial(r.data); toast("تم ربط حسابك بنجاح ✓"); }
+            else toast((r.data && r.data.message) || "ما تم الربط، جرّب تاني");
+          }).catch(function(){ if(sessionAlive(confirmTag)) toast("ما تم الربط، جرّب تاني"); });
+        };
+        setTimeout(function(){ tryConfirm(0); }, 600);
+      } else {
+        setTimeout(function(){ toast("ما تم الربط، جرّب تاني"); }, 600);
+      }
     }
     setInterval(refreshSocial, 30000);
     setTimeout(refreshSocial, 2500);
@@ -6037,6 +6099,6 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 -->
 </body>
 </html>

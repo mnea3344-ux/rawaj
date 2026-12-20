@@ -4,6 +4,8 @@ const html = readFileSync("index.html", "utf8");
 const worker = readFileSync("worker/src/index.js", "utf8");
 const tg = readFileSync("worker/src/telegram.js", "utf8");
 const runTeam = readFileSync(".ai-team/run_team.py", "utf8");
+const workflow = readFileSync(".github/workflows/ai-team.yml", "utf8");
+const rules = readFileSync("firestore.rules", "utf8");
 const checks = [
   ["logout clears work", html.includes("resetWorkState();") && html.includes("cloudLoadedUid")],
   ["no save before load", html.includes("cloudLoadedUid !== authUser.uid")],
@@ -28,6 +30,14 @@ const checks = [
   ["design blue purple distinct", html.includes('data-color="#2563eb"') && html.includes('data-color="#7c3aed"')],
   ["focus trap sheets+auth", html.includes("trapSheetTab") && html.includes("authReturnFocus")],
   ["pending refund recorded", worker.includes("recordPendingRefund") && worker.includes("reconcilePendingRefunds")],
+  ["meta link session nonce", worker.includes("socialConfirm") && worker.includes("data.pending") && html.includes("rawaj-social-nonce-") && html.includes("/social/confirm")],
+  ["telegram owner lock", tg.includes("fail-closed") && tg.includes("ownerCache") && !tg.includes("edited_message")],
+  ["ai-team workflow restricted", workflow.includes("github.actor == github.repository_owner") && !workflow.includes("issue_comment") && workflow.includes("default_branch")],
+  ["rate limit fail closed", worker.includes("fail-closed عند عطل Firestore") && !worker.includes("catch { return false; }")],
+  ["client errors capped+deduped", worker.includes("clienterr-global") && worker.includes("clientErrors/${fp}")],
+  ["catalog/calendar/password limits", html.includes('id="pName" maxlength="120"') && html.includes("512 * 1024") && html.includes("slice(0,30)") && html.includes('authMode === "register" ? 8 : 6')],
+  ["firestore doc size cap", rules.includes("request.resource.data.data.size() < 900000")],
+  ["sidebar labels wrap", html.includes(".side-nav .side-link{white-space:normal")],
 ];
 let fail = 0;
 for (const [name, ok] of checks) { console.log(ok ? "PASS" : "FAIL", name); if (!ok) fail++; }

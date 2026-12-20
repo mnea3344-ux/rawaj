@@ -277,23 +277,54 @@ async function clientError(env, request) {
   if (!allowed.includes(origin)) return json(env, request, 403, { error: "bad_origin" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (await rateLimitedDurable(env, "clienterr:" + ip, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  // سقف عالمي يومي لكل الأخطاء مجتمعة، حتى لا يغرق أي توزيع IP المجموعة
+  if (await rateLimitedDurable(env, "clienterr-global", 500, 86400_000)) return json(env, request, 429, { error: "rate_limited" });
   let body = {};
   try { body = JSON.parse((await request.text()).slice(0, 2048)); } catch { return json(env, request, 400, { error: "bad_body" }); }
   const clean = (s, n) => String(s || "").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").slice(0, n);
+  const message = clean(body.message, 300);
+  const source = clean(String(body.source || "").split("?")[0], 200);
+  const line = Math.max(0, Math.min(1000000, body.line | 0));
+  const ua = clean(request.headers.get("User-Agent"), 160);
   const access = await googleAccessToken(env);
-  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/clientErrors`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ fields: {
-      message: { stringValue: clean(body.message, 300) },
-      source: { stringValue: clean(String(body.source || "").split("?")[0], 200) },
-      line: { integerValue: String(Math.max(0, Math.min(1000000, body.line | 0))) },
-      ua: { stringValue: clean(request.headers.get("User-Agent"), 160) },
-      at: { timestampValue: new Date().toISOString() },
-    } }),
-  });
-  if (!res.ok) return json(env, request, 502, { error: "store_failed" });
-  return json(env, request, 200, { ok: true });
+  // إزالة التكرار: نفس الخطأ (رسالة+مصدر+سطر) مستند واحد بعدّاد،
+  // معرفه بصمة SHA-256، والكتابة مشروطة بـupdateTime عند التزامن.
+  const digest = await crypto.subtle.digest("SHA-256",
+    new TextEncoder().encode(message + "|" + source + "|" + line));
+  const fp = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
+  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/clientErrors/${fp}`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const existing = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+    let count = 0, updateTime = null, firstAt = new Date().toISOString();
+    if (existing.ok) {
+      const doc = await existing.json();
+      updateTime = doc.updateTime;
+      count = Number(doc.fields?.count?.integerValue || 0);
+      firstAt = doc.fields?.firstAt?.timestampValue || doc.fields?.at?.timestampValue || firstAt;
+    } else if (existing.status !== 404) return json(env, request, 502, { error: "store_failed" });
+    const nowIso = new Date().toISOString();
+    const write = { update: {
+        name: `projects/${PROJECT_ID}/databases/(default)/documents/clientErrors/${fp}`,
+        fields: {
+          message: { stringValue: message },
+          source: { stringValue: source },
+          line: { integerValue: String(line) },
+          ua: { stringValue: ua },
+          count: { integerValue: String(count + 1) },
+          firstAt: { timestampValue: firstAt },
+          lastAt: { timestampValue: nowIso },
+          at: { timestampValue: nowIso },
+        } },
+      updateMask: { fieldPaths: ["message", "source", "line", "ua", "count", "firstAt", "lastAt", "at"] },
+      currentDocument: updateTime ? { updateTime } : { exists: false } };
+    const commit = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ writes: [write] }) });
+    if (commit.ok) return json(env, request, 200, { ok: true });
+    if (commit.status !== 409 && commit.status !== 400) return json(env, request, 502, { error: "store_failed" });
+  }
+  return json(env, request, 502, { error: "store_failed" });
 }
 
 // ---------- Plan limits enforced server-side ----------
@@ -565,8 +596,9 @@ function rateLimited(uid, limit = 30, windowMs = 3600_000) {
 // حد معدل دائم في Firestore (مجموعة rateLimits، لا يقرأها العميل):
 // عدّاد لكل مفتاح ونافذة زمنية، بكتابة مشروطة بـupdateTime حتى لا
 // تتجاوزه نسخ Worker المتزامنة. المفتاح يُخزَّن بصمة SHA-256 فقط
-// (لا إيميلات ولا عناوين IP صريحة). عند تعذر Firestore نعتمد طبقة
-// الذاكرة وحدها بدل تعطيل الخدمة كلياً.
+// (لا إيميلات ولا عناوين IP صريحة). عند تعذر Firestore نُغلق
+// (fail-closed): الطلب يُرفض كأنه تجاوز الحد ويُعاد لاحقاً، بدل فتح
+// الباب بلا حد أثناء العطل.
 async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
   if (rateLimited(key, limit, windowMs)) return true;
   try {
@@ -583,7 +615,7 @@ async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
         const doc = await res.json();
         updateTime = doc.updateTime;
         count = Number(doc.fields?.count?.integerValue || 0);
-      } else if (res.status !== 404) return false;
+      } else if (res.status !== 404) return true; // fail-closed عند عطل Firestore
       if (count >= limit) return true;
       const name = `projects/${PROJECT_ID}/databases/(default)/documents/rateLimits/${docId}`;
       const write = { update: { name, fields: {
@@ -596,10 +628,10 @@ async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
           body: JSON.stringify({ writes: [write] }) });
       if (commit.ok) return false;
-      if (commit.status !== 409 && commit.status !== 400) return false;
+      if (commit.status !== 409 && commit.status !== 400) return true; // fail-closed
     }
     return true; // تزامن شديد على نفس المفتاح: الأقرب أنه تجاوز
-  } catch { return false; }
+  } catch { return true; } // fail-closed: تعذر التحقق = رفض مؤقت
 }
 
 async function aiChat(env, request) {
@@ -744,11 +776,31 @@ async function verifyState(env, state) {
 function callbackUrl(request, provider) {
   return new URL(request.url).origin + `/auth/${provider}/callback`;
 }
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function timingSafeEqual(a, b) {
+  const ba = new TextEncoder().encode(String(a || "")), bb = new TextEncoder().encode(String(b || ""));
+  let diff = ba.length ^ bb.length;
+  const len = Math.max(ba.length, bb.length);
+  for (let i = 0; i < len; i++) diff |= (ba[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
 async function socialStart(env, request, provider) {
   const user = await verifyIdToken(request);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified", message: "وثّق إيميلك أولاً عشان تربط حساباتك." });
   if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
-  const state = await signState(env, { uid: user.sub, provider, exp: Math.floor(Date.now() / 1000) + 600 });
+  if (await rateLimitedDurable(env, "social-start:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  // ربط بجلسة المتصفح: المتصفح يولّد nonce ويحتفظ به عنده، وبصمته
+  // داخل state الموقّع. الربط لا يُفعَّل إلا بطلب موثّق من نفس الحساب
+  // يحمل نفس الـnonce (انظر socialConfirm) — رابط يبدأه مهاجم بحسابه
+  // ويكمله غيره لا يخزّن توكنات الغير عند المهاجم.
+  const body = await request.json().catch(() => ({}));
+  const nonce = typeof body.nonce === "string" ? body.nonce : "";
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) return json(env, request, 400, { error: "bad_nonce" });
+  const state = await signState(env, { uid: user.sub, provider, nh: await sha256Hex(nonce),
+    exp: Math.floor(Date.now() / 1000) + 600 });
   const params = new URLSearchParams({
     client_id: env.META_APP_ID,
     redirect_uri: callbackUrl(request, provider),
@@ -769,7 +821,7 @@ async function socialCallback(env, request, provider) {
   }
   const code = url.searchParams.get("code");
   const state = await verifyState(env, url.searchParams.get("state"));
-  if (!code || !state || state.provider !== provider) return socialRedirect(env, provider, "failed");
+  if (!code || !state || state.provider !== provider || !state.nh) return socialRedirect(env, provider, "failed");
   try {
     const tokenParams = new URLSearchParams({
       client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET,
@@ -798,9 +850,13 @@ async function socialCallback(env, request, provider) {
         : null,
     }));
     const { access, data } = await readSocial(env, state.uid);
-    data[provider] = {
-      userId: me.id || "", name: me.name || "", userToken, pages,
-      connectedAt: new Date().toISOString(),
+    // معلّق لا مفعّل: التفعيل فقط من جلسة المتصفح التي بدأت الربط
+    data.pending = {
+      provider, nh: state.nh, exp: Date.now() + 600_000,
+      entry: {
+        userId: me.id || "", name: me.name || "", userToken, pages,
+        connectedAt: new Date().toISOString(),
+      },
     };
     await writeSocial(env, access, state.uid, data);
     return socialRedirect(env, provider, "connected");
@@ -825,14 +881,38 @@ async function socialStatus(env, request) {
   return json(env, request, 200, { ok: true, configured: metaConfigured(env),
     message: metaConfigured(env) ? "" : LINKING_PENDING, ...publicSocial(data) });
 }
+async function socialConfirm(env, request) {
+  const user = await verifyIdToken(request);
+  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  const body = await request.json().catch(() => ({}));
+  const provider = body.provider === "instagram" ? "instagram" : "facebook";
+  const nonce = typeof body.nonce === "string" ? body.nonce : "";
+  const { access, data } = await readSocial(env, user.sub);
+  const pending = data.pending;
+  if (!pending || pending.provider !== provider || !pending.exp || pending.exp < Date.now() ||
+      !timingSafeEqual(await sha256Hex(nonce), pending.nh || "")) {
+    if (pending && pending.exp && pending.exp < Date.now()) {
+      delete data.pending;
+      await writeSocial(env, access, user.sub, data).catch(() => {});
+    }
+    return json(env, request, 409, { error: "confirm_failed",
+      message: "ما اكتمل الربط من نفس الجلسة. ابدأ الربط من جديد من نفس المتصفح." });
+  }
+  data[provider] = pending.entry;
+  delete data.pending;
+  await writeSocial(env, access, user.sub, data);
+  return json(env, request, 200, { ok: true, ...publicSocial(data) });
+}
 async function socialDisconnect(env, request) {
   const user = await verifyIdToken(request);
   const body = await request.json().catch(() => ({}));
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
   const { access, data } = await readSocial(env, user.sub);
   delete data[provider];
+  if (data.pending && data.pending.provider === provider) delete data.pending;
   if (!data.facebook && !data.instagram) {
-    await fetch(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    if (!data.pending) await fetch(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    else await writeSocial(env, access, user.sub, data);
   } else {
     await writeSocial(env, access, user.sub, data);
   }
@@ -917,6 +997,7 @@ export default {
       if (url.pathname === "/auth/facebook/callback" && request.method === "GET") return await socialCallback(env, request, "facebook");
       if (url.pathname === "/auth/instagram/callback" && request.method === "GET") return await socialCallback(env, request, "instagram");
       if (url.pathname === "/social/status" && request.method === "POST") return await socialStatus(env, request);
+      if (url.pathname === "/social/confirm" && request.method === "POST") return await socialConfirm(env, request);
       if (url.pathname === "/social/publish" && request.method === "POST") return await socialPublish(env, request);
       if (url.pathname === "/social/disconnect" && request.method === "POST") return await socialDisconnect(env, request);
       return json(env, request, 404, { error: "not_found" });

@@ -140,11 +140,25 @@ export function parseMessage(text) {
   return { kind: "none", question: "" };
 }
 
-function allowed(env, chatId, userId) {
+// قفل البوت على صاحبه: قوائم سماح صريحة إن ضُبطت، وإلا صاحب البوت
+// وحده (TELEGRAM_OWNER_USER_ID أو المحفوظ بإعدادات الإشعارات).
+// إذا لم يُعرف صاحب بعد، الرفض مغلق (fail-closed) حتى لا يحرق أي
+// غريب حصة OpenRouter المجانية.
+let ownerCache = { id: "", at: 0 };
+async function allowed(env, chatId, userId) {
   const chats = String(env.TELEGRAM_ALLOWED_CHAT_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const users = String(env.TELEGRAM_ALLOWED_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!chats.length && !users.length) return true;
-  return chats.includes(String(chatId)) || users.includes(String(userId));
+  if (chats.length || users.length) {
+    return chats.includes(String(chatId)) || users.includes(String(userId));
+  }
+  const given = validTelegramId(userId);
+  if (!given) return false;
+  if (validTelegramId(env.TELEGRAM_OWNER_USER_ID) === given) return true;
+  if (!ownerCache.id || Date.now() - ownerCache.at > 300_000) {
+    const config = await readNotifyConfig(env);
+    ownerCache = { id: validTelegramId(config?.ownerUserId), at: Date.now() };
+  }
+  return Boolean(ownerCache.id) && ownerCache.id === given;
 }
 
 async function telegram(env, method, payload) {
@@ -369,18 +383,17 @@ async function askModel(env, member, question) {
 }
 
 async function handleUpdate(env, update) {
-  const msg = update?.message || update?.edited_message;
+  const msg = update?.message; // الرسائل المعدّلة لا تحرّك البوت أبداً
   if (!msg || msg.from?.is_bot || typeof msg.text !== "string") return;
   const chatId = msg.chat?.id;
   if (!chatId) return;
 
   const parsed = parseMessage(msg.text);
-  if (parsed.kind === "none") {
-    if (msg.chat?.type === "private") await sendLong(env, chatId, HELP, msg.message_id);
-    return;
-  }
-  if (parsed.kind === "help") {
-    await sendLong(env, chatId, HELP, msg.message_id);
+  if (parsed.kind === "none" || parsed.kind === "help") {
+    // المساعدة للمالك فقط؛ الغريب لا يتلقى أي رد
+    if (await allowed(env, chatId, msg.from?.id)) {
+      await sendLong(env, chatId, HELP, msg.message_id);
+    }
     return;
   }
   if (parsed.kind === "id") {
@@ -414,7 +427,7 @@ async function handleUpdate(env, update) {
     );
     return;
   }
-  if (!allowed(env, chatId, msg.from?.id)) return;
+  if (!(await allowed(env, chatId, msg.from?.id))) return;
   if (!parsed.question) {
     await sendLong(env, chatId, "اكتب سؤالك بعد الأمر، مثلاً: /فريق شو أفضل طريقة نزيد المشتركين؟", msg.message_id);
     return;
@@ -507,7 +520,7 @@ export async function telegramSetup(env, request) {
     // إذا أُضيف سر الـwebhook لاحقاً، وإلا انكسر الربط عند إضافته.
     const payload = {
       url: WEBHOOK_URL,
-      allowed_updates: ["message", "edited_message"],
+      allowed_updates: ["message"],
       secret_token: await webhookSecret(env),
     };
     const setRes = await fetch(
