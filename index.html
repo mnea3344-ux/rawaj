@@ -1993,6 +1993,19 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 /* rawaj-darknav-greet-2026-12: أيقونة الشريط السفلي المختارة واضحة بالداكن */
 html[data-theme="dark"] .bottom-nav a.active{background:linear-gradient(160deg,#2e4a3a,#24352c)!important;color:#f2d27c!important}
 html[data-theme="dark"] .bottom-nav a.active .ic-svg{color:#f2d27c!important;stroke-width:2.1}
+
+/* rawaj-light-audit-2026-12: تباين النصوص على البطاقات الخضراء بالفاتح والداكن */
+html[data-theme] .plan.pop .desc,html[data-theme] .plan.pop li,html[data-theme] .plan.pop .plan-renew-note,html[data-theme] .plan.pop p{color:#f3efe0!important}
+html[data-theme] .plan.pop .price small,html[data-theme] .plan.pop .per{color:#e8dfc8!important}
+html[data-theme] .brand-preview small{color:#e8dfc8!important}
+html[data-theme] .brand-preview .brand-tags span{color:#f2d27c!important;border-color:rgba(242,210,124,.55)!important}
+html[data-theme] .idea-card .idea-kind{color:#d9f2e2!important}
+html[data-theme] .feature p,html[data-theme] .feature .feature-go{color:#fff!important}
+input[type="checkbox"],input[type="radio"]{accent-color:#1f4d3a}
+.side-group{font-size:.8rem!important}
+html[data-theme="light"] .side-group{color:#43534a!important}
+.billing-toggle button{font-size:.95rem;line-height:1.5;min-height:54px}
+@media(max-width:560px){.billing-toggle button{padding-inline:6px;font-size:.92rem}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -2902,7 +2915,7 @@ html[data-theme="dark"] .bottom-nav a.active .ic-svg{color:#f2d27c!important;str
           <input type="password" id="authPassword" autocomplete="current-password" dir="ltr" style="text-align:right" placeholder="••••••••" maxlength="128" required>
           <button type="button" class="pass-toggle" id="passToggleBtn">إظهار</button>
         </div>
-        <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="authRemember" checked style="width:22px;height:22px;accent-color:#7c5cff"> تذكّرني — ابقَ مسجلاً دخولي على هذا الجهاز</label>
+        <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="authRemember" checked style="width:22px;height:22px;accent-color:#1f4d3a"> تذكّرني — ابقَ مسجلاً دخولي على هذا الجهاز</label>
         <p class="auth-msg" id="authMsg" role="alert" hidden></p>
         <button type="submit" class="btn btn-primary gen-btn" id="authSubmitBtn">تسجيل الدخول</button>
       </form>
