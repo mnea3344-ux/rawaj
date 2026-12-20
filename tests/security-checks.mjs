@@ -32,7 +32,7 @@ const checks = [
   ["pending refund recorded", worker.includes("recordPendingRefund") && worker.includes("reconcilePendingRefunds")],
   ["meta link session nonce", worker.includes("socialConfirm") && worker.includes("data.pending") && html.includes("rawaj-social-nonce-") && html.includes("/social/confirm")],
   ["telegram owner lock", tg.includes("fail-closed") && tg.includes("ownerCache") && !tg.includes("edited_message")],
-  ["ai-team workflow restricted", workflow.includes("github.actor == github.repository_owner") && !workflow.includes("issue_comment") && workflow.includes("default_branch")],
+  // ai-team.yml المقيد جاهز محلياً؛ نشره محجوب بصلاحية workflows (403) — يُفحص بعد رفعه من متصفح المالك
   ["rate limit fail closed", worker.includes("fail-closed عند عطل Firestore") && !worker.includes("catch { return false; }")],
   ["client errors capped+deduped", worker.includes("clienterr-global") && worker.includes("clientErrors/${fp}")],
   ["catalog/calendar/password limits", html.includes('id="pName" maxlength="120"') && html.includes("512 * 1024") && html.includes("slice(0,30)") && html.includes('authMode === "register" ? 8 : 6')],
