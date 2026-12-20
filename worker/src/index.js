@@ -270,6 +270,32 @@ async function sendPasswordReset(env, request) {
 }
 
 
+// ---------- رصد أخطاء خفيف من المتصفح (بدون محتوى المستخدم) ----------
+async function clientError(env, request) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = ["https://rawaj.top", "https://www.rawaj.top", "https://mnea3344-ux.github.io"];
+  if (!allowed.includes(origin)) return json(env, request, 403, { error: "bad_origin" });
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (await rateLimitedDurable(env, "clienterr:" + ip, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  let body = {};
+  try { body = JSON.parse((await request.text()).slice(0, 2048)); } catch { return json(env, request, 400, { error: "bad_body" }); }
+  const clean = (s, n) => String(s || "").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").slice(0, n);
+  const access = await googleAccessToken(env);
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/clientErrors`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: {
+      message: { stringValue: clean(body.message, 300) },
+      source: { stringValue: clean(String(body.source || "").split("?")[0], 200) },
+      line: { integerValue: String(Math.max(0, Math.min(1000000, body.line | 0))) },
+      ua: { stringValue: clean(request.headers.get("User-Agent"), 160) },
+      at: { timestampValue: new Date().toISOString() },
+    } }),
+  });
+  if (!res.ok) return json(env, request, 502, { error: "store_failed" });
+  return json(env, request, 200, { ok: true });
+}
+
 // ---------- Plan limits enforced server-side ----------
 const PLAN_CREDITS = { free: 5, pro: 300, business: 1000 };
 function firestoreDocUrl(uid) {
@@ -871,6 +897,7 @@ export default {
       if (url.pathname === "/telegram/webhook" && request.method === "POST") return await telegramWebhook(env, request, ctx);
       if (url.pathname === "/telegram/setup" && request.method === "POST") return await telegramSetup(env, request);
       if (url.pathname === "/telegram/notify" && request.method === "POST") return await telegramNotify(env, request);
+      if (url.pathname === "/client-error" && request.method === "POST") return await clientError(env, request);
       if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);

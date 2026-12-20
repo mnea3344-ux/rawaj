@@ -1,0 +1,14 @@
+# GitHub Pages (Jekyll): انشر صفحات الموقع فقط، واخفِ ملفات المستودع عن الدومين
+exclude:
+  - worker
+  - apps
+  - database
+  - docs
+  - tests
+  - telegram-team
+  - .ai-team
+  - README.md
+  - PLAN.md
+  - BACKEND_PLAN.md
+  - firestore.rules
+  - email-verification.html

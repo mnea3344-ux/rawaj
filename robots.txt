@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /worker/
+Disallow: /apps/
+Disallow: /database/
+Disallow: /docs/
+Disallow: /tests/
+
+Sitemap: https://rawaj.top/sitemap.xml
