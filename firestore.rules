@@ -15,7 +15,8 @@ service cloud.firestore {
         && request.resource.data.data.size() < 900000;
       allow delete: if false; // الحذف من الخادم فقط (يتجاوز القواعد)
     }
-    // entitlements و socialAccounts و pendingRefunds وإعدادات تلغرام: خادم فقط، لا عميل أبداً
+    // entitlements و socialAccounts و pendingRefunds و rateLimits و clientErrors
+    // و opsJobs و opsHealth وإعدادات تلغرام: خادم فقط، لا عميل أبداً (قاعدة الرفض الشاملة أدناه)
     // ملاحظة: لا مجموعات فرعية تحت users/{uid} في التطبيق؛ مستند المالك فقط مقصود.
     match /{document=**} {
       allow read, write: if false;
