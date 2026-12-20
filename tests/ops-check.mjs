@@ -9,6 +9,7 @@ const targets = [
   ["robots", "https://rawaj.top/robots.txt", 200],
   ["sitemap", "https://rawaj.top/sitemap.xml", 200],
   ["api-health", "https://rawaj-api.mnea2026.workers.dev/health", 200],
+  ["api-ready", "https://rawaj-api.mnea2026.workers.dev/ready", 200],
 ];
 
 async function check(url) {
@@ -35,6 +36,12 @@ for (const [name, url, expected] of targets) {
   try {
     const result = await check(url);
     let ok = result.status === expected;
+    if (name === "api-ready") {
+      try {
+        const parsed = JSON.parse(result.body);
+        ok = ok && parsed.ok === true && parsed.checks && parsed.checks.firestore === "ok";
+      } catch { ok = false; }
+    }
     if (name === "api-health") {
       try {
         const parsed = JSON.parse(result.body);

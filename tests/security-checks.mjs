@@ -37,6 +37,9 @@ const checks = [
   ["client errors capped+deduped", worker.includes("clienterr-global") && worker.includes("clientErrors/${fp}")],
   ["catalog/calendar/password limits", html.includes('id="pName" maxlength="120"') && html.includes("512 * 1024") && html.includes("slice(0,30)") && html.includes('authMode === "register" ? 8 : 6')],
   ["firestore doc size cap", rules.includes("request.resource.data.data.size() < 900000")],
+  ["request id + structured log", worker.includes("X-Request-Id") && worker.includes('logEvent("request"')],
+  ["deep ready check no secrets", worker.includes('url.pathname === "/ready"') && worker.includes("opsHealth/ping") && !worker.includes("checks.firebase = env.")],
+  ["owner alert deduped", worker.includes("alertServerError") && worker.includes("600_000")],
   ["sidebar labels wrap", html.includes(".side-nav .side-link{white-space:normal")],
 ];
 let fail = 0;

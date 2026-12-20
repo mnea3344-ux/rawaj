@@ -43,6 +43,72 @@ function json(env, request, status, body) {
   });
 }
 
+
+// ---------- عمليات: سجلات منظمة، جاهزية عميقة، تنبيه مالك ----------
+// السجلات تحمل المسار والحالة والزمن ورقم الطلب فقط — لا بريد ولا محتوى ولا أسرار.
+function logEvent(event, fields = {}) {
+  try { console.log(JSON.stringify({ event, at: new Date().toISOString(), ...fields })); } catch {}
+}
+
+const alertSeen = new Map(); // مفتاح الخطأ -> آخر تنبيه (منع إغراق المالك)
+async function sendOwnerAlert(env, text) {
+  const chatId = env.TELEGRAM_NOTIFY_CHAT_ID || env.TELEGRAM_OWNER_USER_ID;
+  if (!env.TELEGRAM_BOT_TOKEN || !chatId) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: text.slice(0, 1000) }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok;
+  } catch { return false; }
+}
+function alertServerError(env, ctx, path, requestId) {
+  const now = Date.now();
+  if (now - (alertSeen.get(path) || 0) < 600_000) return; // تنبيه واحد لكل مسار كل 10 دقائق
+  alertSeen.set(path, now);
+  const text = `تنبيه رواج: خطأ خادم في ${path}\nرقم الطلب: ${requestId}\nالوقت: ${new Date().toISOString()}`;
+  const job = sendOwnerAlert(env, text).then((ok) => {
+    if (!ok) logEvent("owner_alert_failed", { path, requestId });
+  }).catch(() => {});
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job); else job;
+}
+
+// فحص جاهزية عميق آمن: حالات مكوّنات فقط، بلا قيم أسرار، مع تخزين مؤقت دقيقة
+// وحد معدل، حتى لا يتحول الفحص نفسه إلى عبء أو مصدر كشف.
+let readyCache = { at: 0, status: 503, body: null };
+async function readyCheck(env, request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (rateLimited("ready:" + ip, 30, 60_000)) return json(env, request, 429, { error: "rate_limited" });
+  if (readyCache.body && Date.now() - readyCache.at < 60_000) {
+    return json(env, request, readyCache.status, readyCache.body);
+  }
+  const checks = {
+    firebase: env.FIREBASE_SERVICE_ACCOUNT_JSON ? "configured" : "missing",
+    firestore: "down",
+    ai: env.AI ? "configured" : "missing",
+    mail: (env.MAILJET_API_KEY || env.BREVO_API_KEY) ? "configured" : "missing",
+    telegram: env.TELEGRAM_BOT_TOKEN ? "configured" : "missing",
+    meta: env.META_APP_SECRET ? "configured" : "missing",
+  };
+  if (checks.firebase === "configured") {
+    try {
+      const access = await googleAccessToken(env);
+      const res = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/opsHealth/ping`,
+        { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(5000) });
+      // 404 يعني Firestore يرد والمستند غير موجود — هذا وصول سليم
+      if (res.ok || res.status === 404) checks.firestore = "ok";
+    } catch { checks.firestore = "down"; }
+  }
+  const ok = checks.firestore === "ok" && checks.firebase === "configured";
+  const body = { ok, service: "rawaj-api", checks, time: new Date().toISOString() };
+  readyCache = { at: Date.now(), status: ok ? 200 : 503, body };
+  logEvent("ready_check", { ok, firestore: checks.firestore });
+  return json(env, request, readyCache.status, body);
+}
+
 // ---------- Firebase ID token verification ----------
 let jwksCache = { keys: null, at: 0 };
 async function getJwks() {
@@ -976,8 +1042,7 @@ async function socialPublish(env, request) {
   }
 }
 
-export default {
-  async fetch(request, env, ctx) {
+async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(env, request) });
@@ -990,6 +1055,7 @@ export default {
       if (url.pathname === "/telegram/notify" && request.method === "POST") return await telegramNotify(env, request);
       if (url.pathname === "/client-error" && request.method === "POST") return await clientError(env, request);
       if (url.pathname === "/health") return json(env, request, 200, { ok: true, service: "rawaj-api" });
+      if (url.pathname === "/ready") return await readyCheck(env, request);
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
@@ -1017,5 +1083,28 @@ export default {
       const status = /token|aud|iss|expired|kid|sig|alg/.test(msg) ? 401 : 500;
       return json(env, request, status, { error: status === 401 ? "unauthorized" : "server_error" });
     }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const started = Date.now();
+    const requestId = crypto.randomUUID();
+    const path = new URL(request.url).pathname;
+    let response;
+    try {
+      response = await routeRequest(request, env, ctx);
+    } catch (e) {
+      logEvent("unhandled_error", { requestId, path, method: request.method });
+      alertServerError(env, ctx, path, requestId);
+      response = json(env, request, 500, { error: "server_error", requestId });
+    }
+    const headers = new Headers(response.headers);
+    headers.set("X-Request-Id", requestId);
+    logEvent("request", {
+      requestId, path, method: request.method,
+      status: response.status, ms: Date.now() - started,
+    });
+    if (response.status >= 500) alertServerError(env, ctx, path, requestId);
+    return new Response(response.body, { status: response.status, headers });
   },
 };
