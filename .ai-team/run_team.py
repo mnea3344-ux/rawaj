@@ -22,6 +22,8 @@ Qwen (مهندس برمجة ثانٍ)، Grok (ناقد صريح وكاشف اف�
   AI_TEAM_FALLBACK_MODEL (اختياري، افتراضي openrouter/free عند تعذر النموذج الأساسي)
 """
 
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -193,13 +195,24 @@ def post_github_comment(text):
         print(f"تعذر نشر التعليق على GitHub: HTTP {exc.code}", file=sys.stderr)
 
 
+def telegram_admin_token(api_key):
+    """سر إداري منفصل إن وُجد، وإلا توكن HMAC مشتق لا يكشف المفتاح الخام."""
+    admin = os.environ.get("TELEGRAM_ADMIN_SECRET", "").strip()
+    if admin:
+        return admin
+    return hmac.new(
+        api_key.encode("utf-8"), b"rawaj-telegram-admin-v1", hashlib.sha256
+    ).hexdigest()
+
+
 def notify_telegram(api_key, summary):
     """يرسل ملخص النقاش إلى تلغرام عبر خادم رواج.
 
     الوجهة محفوظة عند الخادم نفسه (حفظها صاحب البوت تلقائياً بأمر /id)،
-    فلا نرسل أي معرف محادثة من هنا. التوثيق بنفس OPENROUTER_API_KEY
-    المحفوظ أصلاً في أسرار GitHub وأسرار الـWorker. أي فشل يُسجَّل فقط
-    ولا يوقف النقاش أو تعليق GitHub.
+    فلا نرسل أي معرف محادثة من هنا. التوثيق بسر إداري منفصل
+    (TELEGRAM_ADMIN_SECRET) إن ضُبط في GitHub والـWorker معاً، وإلا بتوكن
+    مشتق بـHMAC من مفتاح OpenRouter — المفتاح الخام نفسه لا يُرسل أبداً
+    ولا يقبله الخادم. أي فشل يُسجَّل فقط ولا يوقف النقاش أو تعليق GitHub.
     """
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     issue = os.environ.get("ISSUE_NUMBER", "").strip()
@@ -215,7 +228,7 @@ def notify_telegram(api_key, summary):
         result = http_json(
             TELEGRAM_NOTIFY_URL,
             {"text": text},
-            {"Authorization": f"Bearer {api_key}"},
+            {"Authorization": f"Bearer {telegram_admin_token(api_key)}"},
         )
         if result.get("ok"):
             print("أُرسل ملخص النقاش إلى تلغرام.")

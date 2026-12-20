@@ -5875,7 +5875,31 @@ var cur="ar"; try{cur=localStorage.getItem("rawaj-lang")||"ar"}catch(e){}
 if(!D[cur]&&cur!=="ar")cur="ar";
 var maps={};
 Object.keys(D).forEach(function(l){ if(l==="ar")return; var m={}; D.ar.forEach(function(s,i){ if(D[l][i]) m[s]=D[l][i]; }); maps[l]=m; });
-var origText=new WeakMap(), origAttr=new WeakMap();
+var origText=new WeakMap(), origAttr=new WeakMap(), lastVal=new WeakMap();
+/* أنماط الجمل الديناميكية (أرقام/أسماء داخل الجملة) لكل لغة */
+var PAT={
+ en:[[/^رصيدك (\d+) من (\d+)$/,"Your credits: $1 of $2"],[/^الخطة: (.+)$/,"Plan: $1"],[/^أهلاً وسهلاً، (.+)$/,"Welcome, $1"],[/^إعادة الإرسال بعد (\d+).*$/,"Resend in $1s"],[/^(\d+) من (\d+)$/,"$1 of $2"],[/^حدّ خطتك: (\d+) (.+)$/,"Your plan limit: $1 $2"]],
+ fr:[[/^رصيدك (\d+) من (\d+)$/,"Crédits : $1 sur $2"],[/^الخطة: (.+)$/,"Forfait : $1"],[/^أهلاً وسهلاً، (.+)$/,"Bienvenue, $1"],[/^إعادة الإرسال بعد (\d+).*$/,"Renvoyer dans $1 s"],[/^(\d+) من (\d+)$/,"$1 sur $2"]],
+ es:[[/^رصيدك (\d+) من (\d+)$/,"Tus créditos: $1 de $2"],[/^الخطة: (.+)$/,"Plan: $1"],[/^أهلاً وسهلاً، (.+)$/,"Bienvenido, $1"],[/^إعادة الإرسال بعد (\d+).*$/,"Reenviar en $1 s"],[/^(\d+) من (\d+)$/,"$1 de $2"]],
+ tr:[[/^رصيدك (\d+) من (\d+)$/,"Kredin: $2 üzerinden $1"],[/^الخطة: (.+)$/,"Plan: $1"],[/^أهلاً وسهلاً، (.+)$/,"Hoş geldin, $1"],[/^إعادة الإرسال بعد (\d+).*$/,"$1 sn sonra tekrar gönder"],[/^(\d+) من (\d+)$/,"$2 üzerinden $1"]],
+ ur:[[/^رصيدك (\d+) من (\d+)$/,"آپ کا کریڈٹ: $2 میں سے $1"],[/^الخطة: (.+)$/,"پلان: $1"],[/^أهلاً وسهلاً، (.+)$/,"خوش آمدید، $1"],[/^(\d+) من (\d+)$/,"$2 میں سے $1"]],
+ hi:[[/^رصيدك (\d+) من (\d+)$/,"आपका क्रेडिट: $2 में से $1"],[/^الخطة: (.+)$/,"प्लान: $1"],[/^أهلاً وسهلاً، (.+)$/,"स्वागत है, $1"],[/^(\d+) من (\d+)$/,"$2 में से $1"]],
+ pt:[[/^رصيدك (\d+) من (\d+)$/,"Seus créditos: $1 de $2"],[/^الخطة: (.+)$/,"Plano: $1"],[/^أهلاً وسهلاً، (.+)$/,"Bem-vindo, $1"],[/^إعادة الإرسال بعد (\d+).*$/,"Reenviar em $1 s"],[/^(\d+) من (\d+)$/,"$1 de $2"]],
+ id:[[/^رصيدك (\d+) من (\d+)$/,"Kredit Anda: $1 dari $2"],[/^الخطة: (.+)$/,"Paket: $1"],[/^أهلاً وسهلاً، (.+)$/,"Selamat datang, $1"],[/^إعادة الإرسال بعد (\d+).*$/,"Kirim ulang dalam $1 dtk"],[/^(\d+) من (\d+)$/,"$1 dari $2"]]
+};
+var sortedKeys={};
+Object.keys(maps).forEach(function(l){ sortedKeys[l]=Object.keys(maps[l]).filter(function(k){return k.length>=6;}).sort(function(a,b){return b.length-a.length;}); });
+function trString(key){
+  if(cur==="ar")return key;
+  var m=maps[cur]; if(!m)return key;
+  if(m[key])return m[key];
+  var pats=PAT[cur]||[];
+  for(var i=0;i<pats.length;i++){ if(pats[i][0].test(key))return key.replace(pats[i][0],pats[i][1]); }
+  /* جملة ديناميكية فيها عبارة معروفة: بدّل أطول العبارات المعروفة داخلها */
+  var out=key, keys=sortedKeys[cur]||[];
+  for(var j=0;j<keys.length;j++){ if(out.indexOf(keys[j])!==-1)out=out.split(keys[j]).join(m[keys[j]]); }
+  return out;
+}
 var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1};
 var skipIds={chatMsgs:1,outBody:1,checkOut:1,replyOut:1,calGrid:1,historyList:1,savedList:1,projectsList:1,productGrid:1,searchResults:1,occGrid:1,tplGrid:1,ideaTitle:1,ideaDesc:1,waLinkOut:1};
 function skipped(node){ var el=node.parentElement; while(el){ if(SKIP[el.tagName])return true; if(el.id&&skipIds[el.id])return true; if(el.isContentEditable)return true; el=el.parentElement; } return false; }
@@ -5885,8 +5909,9 @@ function trText(node){
   var orig=origText.get(node);
   if(orig===undefined){ orig=raw; origText.set(node,orig); }
   var key=orig.trim();
-  var val=(cur==="ar")?orig:((maps[cur]&&maps[cur][key])?orig.replace(key,maps[cur][key]):orig);
+  var val=(cur==="ar")?orig:orig.replace(key,trString(key));
   if(node.nodeValue!==val)node.nodeValue=val;
+  lastVal.set(node,node.nodeValue);
 }
 function trAttrs(el){
   ["placeholder","title","aria-label"].forEach(function(a){
@@ -5894,7 +5919,7 @@ function trAttrs(el){
     var store=origAttr.get(el); if(!store){store={};origAttr.set(el,store);}
     if(store[a]===undefined)store[a]=el.getAttribute(a);
     var key=(store[a]||"").trim();
-    var val=(cur==="ar")?store[a]:((maps[cur]&&maps[cur][key])||store[a]);
+    var val=(cur==="ar")?store[a]:trString(key);
     if(el.getAttribute(a)!==val)el.setAttribute(a,val);
   });
 }
@@ -5922,7 +5947,11 @@ var pending=false;
 new MutationObserver(function(muts){
   if(cur==="ar"||pending)return; pending=true;
   requestAnimationFrame(function(){pending=false; muts.forEach(function(m){
-    if(m.type==="characterData"){ if(!origText.has(m.target))trText(m.target); }
+    if(m.type==="characterData"){
+      /* نص تغيّر ديناميكياً بعد الترجمة: اعتبره أصلاً جديداً وترجمه */
+      if(lastVal.get(m.target)!==m.target.nodeValue)origText.delete(m.target);
+      trText(m.target);
+    }
     m.addedNodes&&m.addedNodes.forEach(function(n){walk(n)});
   });});
 }).observe(document.body,{childList:true,subtree:true,characterData:true});
@@ -5930,5 +5959,5 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --></body>
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --></body>
 </html>

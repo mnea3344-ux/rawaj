@@ -164,7 +164,7 @@ function verificationEmailHtml(link, opts = {}) {
 async function sendVerification(env, request) {
   const user = await verifyIdToken(request);
   if (!user.email) return json(env, request, 400, { error: "no_email" });
-  if (rateLimited("verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  if (await rateLimitedDurable(env, "verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (user.email_verified) return json(env, request, 200, { ok: true, already: true });
   const access = await googleAccessToken(env);
   const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
@@ -226,7 +226,7 @@ async function sendPasswordReset(env, request) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(env, request, 400, { error: "bad_email" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  if (rateLimited("reset:" + email, 3, 3600_000) || rateLimited("reset-ip:" + ip, 10, 3600_000)) return json(env, request, 200, { ok: true });
+  if (await rateLimitedDurable(env, "reset:" + email, 3, 3600_000) || await rateLimitedDurable(env, "reset-ip:" + ip, 10, 3600_000)) return json(env, request, 200, { ok: true });
   const access = await googleAccessToken(env);
   const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
     method: "POST",
@@ -326,21 +326,18 @@ async function writeEntitlement(access, uid, ent) {
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
-// حساب صاحب الموقع: بصمة SHA-256 لبريده فقط (لا بريد صريح في الكود)،
-// أو قائمة OWNER_BUSINESS_EMAILS السرية إن أُضيفت. لا توجد أي طريقة
-// تفعيل عامة، والتحقق يكون من بريد موثّق داخل توكن Firebase نفسه.
-const OWNER_BUSINESS_EMAIL_HASHES = [
-  "90dd69e14dae8a18334fe9a7fa148d9fd9348fa222e63d249233ae311acfc245",
-];
+// حساب صاحب الموقع: قائمة OWNER_BUSINESS_EMAILS السرية فقط (Worker secret،
+// لا بريد ولا بصمة بريد في الكود العام — البصمة بدون salt يقدر أي حدا
+// يتحقق منها بتخمين البريد). خطة Business المفعّلة أصلاً محفوظة في
+// مستند entitlements الخادمي وتتجدد شهرياً حتى بدون هذه القائمة؛
+// إضافتها كسرّ تتيح إعادة المنح لو حُذف المستند. لا طريقة تفعيل عامة،
+// والتحقق من بريد موثّق داخل توكن Firebase نفسه.
 async function isOwnerBusiness(env, user) {
   const email = String(user?.email || "").trim().toLowerCase();
   if (!email || !user?.email_verified) return false;
-  if (String(env.OWNER_BUSINESS_EMAILS || "")
+  return String(env.OWNER_BUSINESS_EMAILS || "")
     .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
-    .includes(email)) return true;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
-  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return OWNER_BUSINESS_EMAIL_HASHES.includes(hash);
+    .includes(email);
 }
 async function ensureOwnerEntitlement(env, user) {
   if (!(await isOwnerBusiness(env, user))) return null;
@@ -379,6 +376,10 @@ async function reserveCredit(env, uid) {
   throw new Error("credit_reserve_conflict");
 }
 async function refundCredit(env, uid, plan, period) {
+  // رصيد شهر قديم لا يُرد على شهر جديد: الخطط المدفوعة تتجدد كاملة،
+  // فالإرجاع المتأخر عن فترة سابقة يُعتبر مسوّى بدون إضافة.
+  const currentPeriod = new Date().toISOString().slice(0, 7);
+  if (period && plan !== "free" && period !== currentPeriod) return true;
   // إرجاع الرصيد بمعاملة مشروطة مع إعادة محاولة، حتى لا يضيع الإرجاع
   // عند تزامن الطلبات ولا يتجاوز الرصيد حد الخطة.
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -438,22 +439,32 @@ async function listPendingRefunds(env, uid) {
   const rows = await res.json().catch(() => []);
   return (Array.isArray(rows) ? rows : []).filter((r) => r.document).map((r) => r.document);
 }
+const lastReconcileByUid = new Map(); // تهدئة الاستعلام لكل حساب (أفضل جهد)
 async function reconcilePendingRefunds(env, uid) {
+  const now = Date.now();
+  if (now - (lastReconcileByUid.get(uid) || 0) < 600_000) return;
+  lastReconcileByUid.set(uid, now);
   try {
     const docs = await listPendingRefunds(env, uid);
     for (const doc of docs) {
       const f = doc.fields || {};
-      const ok = await refundCredit(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "");
-      if (!ok) continue;
+      // مطالبة ذرية بالمستند قبل الإرجاع: حذف مشروط بـupdateTime، فطلبان
+      // متزامنان لا يرجعان نفس الرصيد مرتين — واحد فقط ينجح بالمطالبة.
       const access = await googleAccessToken(env);
-      await fetch(`https://firestore.googleapis.com/v1/${doc.name}`,
-        { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+      const claim = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+        { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ writes: [{ delete: doc.name,
+            currentDocument: { updateTime: doc.updateTime } }] }) });
+      if (!claim.ok) continue;
+      const ok = await refundCredit(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "");
+      if (!ok) await recordPendingRefund(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "");
     }
   } catch (e) { console.error("pending_refund_reconcile_failed", String(e && e.message || e)); }
 }
 function planState(work) {
   // work here is the server-only entitlement, never client-writable data.
-  const plan = work && PLAN_CREDITS[work.plan] ? work.plan : "free";
+  const plan = work && Object.hasOwn(PLAN_CREDITS, work.plan) ? work.plan : "free";
   const limit = PLAN_CREDITS[plan];
   const period = new Date().toISOString().slice(0, 7);
   let credits = work && typeof work.credits === "number" ? work.credits : limit;
@@ -516,7 +527,7 @@ async function deleteAccount(env, request) {
 }
 
 // ---------- Personal assistant ----------
-const rate = new Map(); // uid -> [timestamps] (best-effort per isolate)
+const rate = new Map(); // طبقة ذاكرة سريعة (أفضل جهد لكل isolate)
 function rateLimited(uid, limit = 30, windowMs = 3600_000) {
   const now = Date.now();
   const arr = (rate.get(uid) || []).filter((t) => now - t < windowMs);
@@ -525,11 +536,50 @@ function rateLimited(uid, limit = 30, windowMs = 3600_000) {
   rate.set(uid, arr);
   return false;
 }
+// حد معدل دائم في Firestore (مجموعة rateLimits، لا يقرأها العميل):
+// عدّاد لكل مفتاح ونافذة زمنية، بكتابة مشروطة بـupdateTime حتى لا
+// تتجاوزه نسخ Worker المتزامنة. المفتاح يُخزَّن بصمة SHA-256 فقط
+// (لا إيميلات ولا عناوين IP صريحة). عند تعذر Firestore نعتمد طبقة
+// الذاكرة وحدها بدل تعطيل الخدمة كلياً.
+async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
+  if (rateLimited(key, limit, windowMs)) return true;
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+    const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const bucket = Math.floor(Date.now() / windowMs);
+    const docId = `${id}_${bucket}`;
+    const access = await googleAccessToken(env);
+    const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/rateLimits/${docId}`;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+      let count = 0, updateTime = null;
+      if (res.ok) {
+        const doc = await res.json();
+        updateTime = doc.updateTime;
+        count = Number(doc.fields?.count?.integerValue || 0);
+      } else if (res.status !== 404) return false;
+      if (count >= limit) return true;
+      const name = `projects/${PROJECT_ID}/databases/(default)/documents/rateLimits/${docId}`;
+      const write = { update: { name, fields: {
+          count: { integerValue: String(count + 1) },
+          expiresAt: { timestampValue: new Date((bucket + 2) * windowMs).toISOString() } } },
+        updateMask: { fieldPaths: ["count", "expiresAt"] },
+        currentDocument: updateTime ? { updateTime } : { exists: false } };
+      const commit = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+        { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ writes: [write] }) });
+      if (commit.ok) return false;
+      if (commit.status !== 409 && commit.status !== 400) return false;
+    }
+    return true; // تزامن شديد على نفس المفتاح: الأقرب أنه تجاوز
+  } catch { return false; }
+}
 
 async function aiChat(env, request) {
   const user = await verifyIdToken(request);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
-  if (rateLimited(user.sub)) return json(env, request, 429, { error: "rate_limited" });
+  if (await rateLimitedDurable(env, "ai:" + user.sub)) return json(env, request, 429, { error: "rate_limited" });
   const body = await request.json().catch(() => ({}));
   const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
   const clean = messages
@@ -560,7 +610,7 @@ async function aiChat(env, request) {
     "اعتمد على بيانات علامة المستخدم التالية إذا وُجدت، ولا تخترع أسعاراً أو معلومات عن منتجاته:",
     context || "(لا توجد بيانات علامة بعد)",
   ].join("\n");
-  const model = MODELS[body.model] || MODELS.marketing;
+  const model = Object.hasOwn(MODELS, body.model) ? MODELS[body.model] : MODELS.marketing;
   const tries = [model, ...FALLBACKS.filter((m) => m !== model)];
   let lastErr = null;
   for (const m of tries) {
@@ -591,7 +641,7 @@ async function aiChat(env, request) {
 // not expose (only the server service account can read it). Rawaj never asks
 // for or stores social passwords; users approve on Meta itself.
 const GRAPH = "https://graph.facebook.com/v21.0";
-const META_SCOPES = "public_profile,pages_show_list,pages_manage_posts,business_management,instagram_basic,instagram_content_publish";
+const META_SCOPES = "public_profile,pages_show_list,pages_manage_posts,instagram_basic,instagram_content_publish";
 const LINKING_PENDING = "الربط قيد التفعيل — نجهّز الربط الرسمي مع فيسبوك وإنستغرام، وسيعمل كاملاً بعد مراجعة Meta. لحد وقتها انسخ محتواك وانشره يدوياً.";
 function metaConfigured(env) { return Boolean(env.META_APP_ID && env.META_APP_SECRET); }
 function socialDocUrl(uid) {
@@ -781,7 +831,7 @@ async function socialPublish(env, request) {
   const message = typeof body.message === "string" ? body.message.slice(0, 5000).trim() : "";
   const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim().slice(0, 2000) : "";
   if (imageUrl && !/^https:\/\//.test(imageUrl)) return json(env, request, 400, { error: "bad_image_url" });
-  if (rateLimited("publish:" + user.sub, 60, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  if (await rateLimitedDurable(env, "publish:" + user.sub, 60, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!message && !imageUrl) return json(env, request, 400, { error: "empty_post", message: "اكتب نص المنشور أولاً." });
   const { data } = await readSocial(env, user.sub);
   const entry = data[provider] || data.facebook || data.instagram;

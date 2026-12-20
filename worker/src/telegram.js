@@ -14,9 +14,9 @@
 //           له بتغيير وجهة الإشعارات تلقائياً بأمر /id؛ تُحفظ الوجهة الجديدة
 //           في Firestore الخاص بالخادم وتتقدّم على المتغير عند الإرسال.
 // POST /telegram/notify — سير عمل GitHub يرسل ملخص النقاش هنا بعد اكتماله،
-// والخادم يوصله بالبوت. التوثيق: Bearer بنفس OPENROUTER_API_KEY المحفوظ
-// أصلاً في الطرفين (أسرار GitHub وأسرار الـWorker) — لا مفتاح جديد،
-// ومفتاح البوت نفسه لا يغادر الخادم أبداً.
+// والخادم يوصله بالبوت. التوثيق: سر إداري منفصل (TELEGRAM_ADMIN_SECRET)
+// إن ضُبط في الطرفين، وإلا توكن مشتق بـHMAC من مفتاح OpenRouter —
+// المفتاح الخام نفسه لا يُقبل أبداً كاعتماد إداري، ومفتاح البوت لا يغادر الخادم.
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_QUESTION_CHARS = 2000;
@@ -72,6 +72,23 @@ async function webhookSecret(env) {
   const data = new TextEncoder().encode(`${env.TELEGRAM_BOT_TOKEN}:rawaj-telegram-webhook-v1`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// الاعتماد الإداري لsetup/notify: سر منفصل إن ضُبط، وإلا HMAC مشتق من
+// مفتاح OpenRouter (نفس الاشتقاق في .ai-team/run_team.py). لا fallback
+// للمفتاح الخام: تسريب توكن الإدارة لا يكشف مفتاح OpenRouter.
+async function adminToken(env) {
+  if (env.TELEGRAM_ADMIN_SECRET) return env.TELEGRAM_ADMIN_SECRET;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.OPENROUTER_API_KEY || ""),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode("rawaj-telegram-admin-v1"));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function isAdmin(env, given) {
+  if (!given) return false;
+  return given === (await adminToken(env));
 }
 
 function escapeRegExp(s) {
@@ -467,8 +484,7 @@ export async function telegramSetup(env, request) {
     return reply({ ok: false, error: "telegram_not_configured" });
   }
   const given = (request?.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const adminCredential = env.TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY;
-  if (!given || given !== adminCredential) {
+  if (!(await isAdmin(env, given))) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
   const secretConfigured = true; // يدوي أو محسوب من مفتاح البوت — دائماً موجود
@@ -541,9 +557,8 @@ export async function telegramSetup(env, request) {
 // POST /telegram/notify — ملخص نقاش فريق GitHub يصل تلغرام بعد اكتمال النقاش.
 // الجسم: { text } — الوجهة دائماً المحفوظة عند الخادم (Firestore ثم
 // TELEGRAM_NOTIFY_CHAT_ID)، ولا تُقبل وجهة بديلة من جسم الطلب.
-// التوثيق إلزامي: Authorization: Bearer <OPENROUTER_API_KEY> (نفس المفتاح
-// المحفوظ أصلاً في أسرار GitHub وأسرار الـWorker) حتى لا يستطيع أي غريب
-// إرسال رسائل باسم البوت. الرد لا يكشف أي سر أبداً.
+// التوثيق إلزامي بسر الإدارة (منفصل أو مشتق بـHMAC، لا المفتاح الخام)
+// حتى لا يستطيع أي غريب إرسال رسائل باسم البوت. الرد لا يكشف أي سر أبداً.
 const NOTIFY_MAX_CHARS = 12000;
 const lastNotifyByChat = new Map();
 
@@ -557,7 +572,7 @@ export async function telegramNotify(env, request) {
     return reply({ ok: false, error: "telegram_not_configured" });
   }
   const given = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!given || given !== (env.TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY)) {
+  if (!(await isAdmin(env, given))) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
   let body;

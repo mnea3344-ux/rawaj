@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 const html = readFileSync("index.html", "utf8");
 const worker = readFileSync("worker/src/index.js", "utf8");
 const tg = readFileSync("worker/src/telegram.js", "utf8");
+const team = readFileSync(".github/workflows/ai-team.yml", "utf8");
+const runTeam = readFileSync(".ai-team/run_team.py", "utf8");
 const checks = [
   ["logout clears work", html.includes("resetWorkState();") && html.includes("cloudLoadedUid")],
   ["no save before load", html.includes("cloudLoadedUid !== authUser.uid")],
@@ -10,7 +12,14 @@ const checks = [
   ["no self-activation", !html.includes("تجريبياً بالجلسة")],
   ["transactional credit", worker.includes("reserveCredit") && worker.includes("currentDocument")],
   ["delete verified", worker.includes("delete_unverified") && worker.includes("reauth_required")],
-  ["telegram setup locked", tg.includes('env.TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY') && tg.includes('unauthorized')],
+  ["telegram setup locked", tg.includes("isAdmin(env, given)") && tg.includes("unauthorized")],
+  ["telegram no raw key fallback", !tg.includes("TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY") && tg.includes("rawaj-telegram-admin-v1") && runTeam.includes("rawaj-telegram-admin-v1")],
+  ["ai-team owner only, no comments", team.includes("github.actor == github.repository_owner") && !team.includes("issue_comment") && team.includes("permissions: {}")],
+  ["durable rate limit", worker.includes("rateLimitedDurable") && worker.includes("rateLimits")],
+  ["no business_management scope", !worker.includes("business_management")],
+  ["hasOwn model guard", worker.includes("Object.hasOwn(MODELS, body.model)")],
+  ["no owner email hash in code", !worker.includes("OWNER_BUSINESS_EMAIL_HASHES") && worker.includes("OWNER_BUSINESS_EMAILS")],
+  ["pending refund period+claim", worker.includes("period !== currentPeriod") && worker.includes("مطالبة ذرية")],
   ["no cloud-platform scope", !worker.includes("auth/cloud-platform")],
   ["social session guard", html.includes("رد متأخر من جلسة سابقة: لا يلمس حساباً آخر")],
   ["whatsapp arabic digits", html.includes("٠١٢٣٤٥٦٧٨٩") && html.includes("waPhoneError")],
