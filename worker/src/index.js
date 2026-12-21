@@ -727,7 +727,7 @@ function planState(work) {
 
 async function deleteAccount(env, request) {
   const user = await verifyIdToken(request);
-  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   const body = await request.json().catch(() => ({}));
   if (body.confirm !== "حذف") return json(env, request, 400, { error: "confirm_required" });
   if (!user.auth_time || Date.now() / 1000 - user.auth_time > 900)
@@ -1170,6 +1170,107 @@ async function socialPublish(env, request) {
   }
 }
 
+// ---------- X (Twitter) OAuth 2.0 login ----------
+// Firebase Twitter provider يعتمد OAuth 1.0a الذي أوقفه X للتطبيقات الجديدة،
+// فالدخول هنا OAuth 2.0 Authorization Code + PKCE عبر الـWorker،
+// ثم Firebase custom token. الأسرار (Worker secrets فقط): X_CLIENT_ID, X_CLIENT_SECRET.
+// Callback المطلوب في تطبيق X: https://rawaj-api.mnea2026.workers.dev/auth/x/callback
+const X_REDIRECT_URI = "https://rawaj-api.mnea2026.workers.dev/auth/x/callback";
+const X_APP_URL = "https://rawaj.top/";
+
+async function xStateKey(env) {
+  const raw = await crypto.subtle.digest("SHA-256",
+    new TextEncoder().encode("rawaj-x-state:" + env.X_CLIENT_SECRET));
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function xSealState(env, payload) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await xStateKey(env),
+    new TextEncoder().encode(JSON.stringify(payload)));
+  return bytesToB64url(iv) + "." + bytesToB64url(new Uint8Array(ct));
+}
+async function xOpenState(env, state) {
+  const [ivB64, ctB64] = String(state || "").split(".");
+  if (!ivB64 || !ctB64) throw new Error("bad_state");
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64urlToBytes(ivB64) },
+    await xStateKey(env), b64urlToBytes(ctB64));
+  const payload = JSON.parse(new TextDecoder().decode(pt));
+  if (!payload.v || payload.exp < Date.now()) throw new Error("state_expired");
+  return payload;
+}
+function xRedirect(fragment) {
+  return new Response(null, { status: 302, headers: {
+    Location: X_APP_URL + "#" + fragment, "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+  }});
+}
+async function xLoginStart(env) {
+  if (!env.X_CLIENT_ID || !env.X_CLIENT_SECRET) return xRedirect("xlogin_error=not_configured");
+  const verifier = bytesToB64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = bytesToB64url(new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(verifier))));
+  const state = await xSealState(env, { v: verifier, exp: Date.now() + 10 * 60_000 });
+  const params = new URLSearchParams({
+    response_type: "code", client_id: env.X_CLIENT_ID, redirect_uri: X_REDIRECT_URI,
+    scope: "tweet.read users.read", state,
+    code_challenge: challenge, code_challenge_method: "S256",
+  });
+  return new Response(null, { status: 302, headers: {
+    Location: "https://x.com/i/oauth2/authorize?" + params,
+    "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+  }});
+}
+async function firebaseCustomToken(env, uid, claims) {
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => bytesToB64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({
+    iss: sa.client_email, sub: sa.client_email,
+    aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+    iat: now, exp: now + 3600, uid, claims,
+  })}`;
+  const key = await crypto.subtle.importKey("pkcs8", pemToBytes(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key,
+    new TextEncoder().encode(unsigned));
+  return `${unsigned}.${bytesToB64url(new Uint8Array(sig))}`;
+}
+async function xLoginCallback(env, request) {
+  try {
+    if (!env.X_CLIENT_ID || !env.X_CLIENT_SECRET) return xRedirect("xlogin_error=not_configured");
+    const url = new URL(request.url);
+    const code = url.searchParams.get("code");
+    if (!code) return xRedirect("xlogin_error=denied");
+    const { v: verifier } = await xOpenState(env, url.searchParams.get("state"));
+    const tokenRes = await fetch("https://api.x.com/2/oauth2/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Authorization: "Basic " + btoa(env.X_CLIENT_ID + ":" + env.X_CLIENT_SECRET),
+      },
+      body: new URLSearchParams({
+        grant_type: "authorization_code", code, redirect_uri: X_REDIRECT_URI,
+        code_verifier: verifier,
+      }),
+    });
+    const token = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !token.access_token) return xRedirect("xlogin_error=token_failed");
+    const meRes = await fetch(
+      "https://api.x.com/2/users/me?user.fields=name,username,profile_image_url",
+      { headers: { Authorization: "Bearer " + token.access_token } });
+    const me = await meRes.json().catch(() => ({}));
+    const xu = me && me.data;
+    if (!meRes.ok || !xu || !xu.id) return xRedirect("xlogin_error=user_failed");
+    const custom = await firebaseCustomToken(env, "x_" + xu.id, {
+      provider: "x", x_username: xu.username || "", x_name: xu.name || "",
+    });
+    return xRedirect("xlogin=" + encodeURIComponent(custom));
+  } catch (e) {
+    logEvent("x_login_error", { message: String(e && e.message || e).slice(0, 80) });
+    return xRedirect("xlogin_error=failed");
+  }
+}
+
 async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
@@ -1200,6 +1301,8 @@ async function routeRequest(request, env, ctx) {
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
       }
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
+      if (url.pathname === "/auth/x/start" && request.method === "GET") return await xLoginStart(env);
+      if (url.pathname === "/auth/x/callback" && request.method === "GET") return await xLoginCallback(env, request);
       if (url.pathname === "/auth/facebook/start" && request.method === "POST") return await socialStart(env, request, "facebook");
       if (url.pathname === "/auth/instagram/start" && request.method === "POST") return await socialStart(env, request, "instagram");
       if (url.pathname === "/auth/facebook/callback" && request.method === "GET") return await socialCallback(env, request, "facebook");

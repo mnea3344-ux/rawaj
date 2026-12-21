@@ -5627,7 +5627,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
       };
       persistSession();
       return lookupUser().catch(function(){}).then(function(){
-        if (authUser.verified){
+        if (authUser.verified || !authUser.email){
           enterAccount("أهلاً بك في رواج ✓");
         } else {
           /* مزوّد ما أكّد البريد: نطلب توثيقه مثل حسابات الإيميل */
@@ -5646,6 +5646,11 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
       if (label) label.textContent = "جارٍ الفتح…";
       setAuthMsg("authMsg", "");
       function done(){ btn.disabled = false; if (label) label.textContent = busyTxt; }
+      if (key === "twitter"){
+        /* دخول X بـOAuth 2.0 عبر الـWorker (Firebase Twitter يعتمد OAuth 1.0a المتوقف) */
+        window.location.href = RAWAJ_API_BASE + "/auth/x/start";
+        return;
+      }
       loadFirebaseSdk().then(function(){
         return window.firebase.auth().signInWithPopup(makeSocialProvider(key));
       }).then(function(result){
@@ -5663,6 +5668,29 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
       });
     });
   });
+  /* إكمال دخول X بعد العودة من الـWorker (custom token في الـfragment) */
+  (function xLoginResult(){
+    var m = /[#&]xlogin=([^&]+)/.exec(window.location.hash || "");
+    var e = /[#&]xlogin_error=([^&]+)/.exec(window.location.hash || "");
+    if (!m && !e) return;
+    try{ history.replaceState(null, "", window.location.pathname + window.location.search); }catch(err){}
+    if (e){
+      openAccount("login");
+      setAuthMsg("authMsg", decodeURIComponent(e[1]) === "not_configured"
+        ? "تسجيل الدخول بـX غير مفعّل بعد — جرّب طريقة ثانية أو بعد قليل."
+        : "تعذّر تسجيل الدخول بـX — جرّب مرة ثانية أو سجّل بالإيميل.");
+      return;
+    }
+    loadFirebaseSdk().then(function(){
+      return window.firebase.auth().signInWithCustomToken(decodeURIComponent(m[1]));
+    }).then(function(result){
+      return finishSocialLogin(result.user);
+    }).catch(function(err){
+      if (window.console && console.error) console.error("Rawaj X login:", err && err.code);
+      openAccount("login");
+      setAuthMsg("authMsg", socialErrText(err && err.code, "twitter"));
+    });
+  })();
   /* إكمال التسجيل الاجتماعي بعد العودة من التحويل */
   (function socialRedirectResult(){
     var key = null;
