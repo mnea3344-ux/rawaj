@@ -6026,7 +6026,16 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     if (!user) return Promise.reject(new Error("no session"));
     return ensureToken().then(function(token){
       if (!sessionAlive(tag)) throw staleSessionError();
-      return identityCall("update", {idToken:token, validSince:String(Math.floor(Date.now()/1000)), returnSecureToken:false});
+      return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/revoke-sessions", {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+        body:"{}"
+      }).then(function(res){
+        return res.json().catch(function(){ return {}; }).then(function(data){
+          if (!res.ok || !data.revoked) throw new Error(data.error || "revoke_failed");
+          return data;
+        });
+      });
     }).then(function(data){
       if (!sessionAlive(tag)) throw staleSessionError();
       return data;

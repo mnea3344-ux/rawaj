@@ -220,7 +220,7 @@ function b64urlToBytes(s) {
 function b64urlJson(s) {
   return JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
 }
-async function verifyIdToken(request) {
+async function verifyIdToken(request, env) {
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) throw new Error("missing_token");
@@ -244,7 +244,53 @@ async function verifyIdToken(request) {
     new TextEncoder().encode(`${h}.${p}`)
   );
   if (!ok) throw new Error("bad_sig");
+  // checkRevoked: جلسة أُلغيت بـ«إنهاء كل الجلسات» (validSince) تُرفض فوراً
+  // حتى لو رمزها لسا ما انتهى (auth_time قبل لحظة الإلغاء).
+  if (env && env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const validSince = await userValidSince(env, payload.sub);
+    if (validSince && (!payload.auth_time || payload.auth_time < validSince))
+      throw new Error("token_revoked");
+  }
   return payload; // { sub: uid, email, email_verified, ... }
+}
+
+
+// validSince لكل مستخدم (ثوانٍ) مع كاش قصير؛ 0 = لا إلغاء
+const validSinceCache = new Map();
+async function userValidSince(env, uid) {
+  const hit = validSinceCache.get(uid);
+  if (hit && Date.now() - hit.at < 60_000) return hit.v;
+  let v = 0;
+  try {
+    const access = await googleAccessToken(env);
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
+      { method: "POST",
+        headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ localId: [uid] }) });
+    const data = await res.json().catch(() => ({}));
+    const u = data.users && data.users[0];
+    if (u && u.validSince) v = Number(u.validSince) || 0;
+  } catch { /* فشل الفحص لا يعطّل كل الطلبات؛ الكاش القصير يعيد المحاولة */ }
+  validSinceCache.set(uid, { v, at: Date.now() });
+  return v;
+}
+// إنهاء كل الجلسات من الخادم: validSince=الآن يبطل رموز التحديث عند Firebase،
+// وcheckRevoked أعلاه يرفض رموز الدخول القديمة فوراً عندنا.
+async function revokeSessions(env, request) {
+  const user = await verifyIdToken(request, env);
+  const access = await googleAccessToken(env);
+  const validSince = String(Math.floor(Date.now() / 1000));
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`,
+    { method: "POST",
+      headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ localId: user.sub, validSince }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return json(env, request, 502, { error: "revoke_failed",
+    detail: String(data?.error?.message || res.status).slice(0, 120) });
+  validSinceCache.set(user.sub, { v: Number(validSince), at: Date.now() });
+  return json(env, request, 200, { ok: true, revoked: true });
 }
 
 // ---------- Google service-account OAuth ----------
@@ -321,7 +367,7 @@ function verificationEmailHtml(link, opts = {}) {
 }
 
 async function sendVerification(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email) return json(env, request, 400, { error: "no_email" });
   if (await rateLimitedDurable(env, "verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (user.email_verified) return json(env, request, 200, { ok: true, already: true });
@@ -726,7 +772,7 @@ function planState(work) {
 }
 
 async function deleteAccount(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   const body = await request.json().catch(() => ({}));
   if (body.confirm !== "حذف") return json(env, request, 400, { error: "confirm_required" });
@@ -840,7 +886,7 @@ async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
 }
 
 async function aiChat(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "ai:" + user.sub)) return json(env, request, 429, { error: "rate_limited" });
   const body = await request.json().catch(() => ({}));
@@ -993,7 +1039,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 async function socialStart(env, request, provider) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified", message: "وثّق إيميلك أولاً عشان تربط حساباتك." });
   if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
   if (await rateLimitedDurable(env, "social-start:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
@@ -1086,14 +1132,14 @@ function publicSocial(data) {
     yahoo: identity(data.yahoo), x: identity(data.x) };
 }
 async function socialStatus(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   const { data } = await readSocial(env, user.sub);
   return json(env, request, 200, { ok: true, configured: metaConfigured(env),
     message: metaConfigured(env) ? "" : LINKING_PENDING, ...publicSocial(data) });
 }
 async function socialConfirm(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   const body = await request.json().catch(() => ({}));
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
@@ -1144,7 +1190,7 @@ async function fetchMetaEntry(env, userToken) {
     connectedAt: new Date().toISOString(), via: "login" };
 }
 async function socialAutoLink(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   const body = await request.json().catch(() => ({}));
   const provider = ["facebook", "google", "microsoft", "yahoo"].includes(body.provider)
     ? body.provider : "";
@@ -1174,7 +1220,7 @@ async function socialAutoLink(env, request) {
   return json(env, request, 200, { ok: true, ...publicSocial(data) });
 }
 async function socialDisconnect(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   const body = await request.json().catch(() => ({}));
   const provider = ["facebook", "instagram", "google", "microsoft", "yahoo", "x"]
     .includes(body.provider) ? body.provider : "facebook";
@@ -1200,7 +1246,7 @@ async function graphPost(path, token, params) {
   return data;
 }
 async function socialPublish(env, request) {
-  const user = await verifyIdToken(request);
+  const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
   const body = await request.json().catch(() => ({}));
@@ -1213,7 +1259,13 @@ async function socialPublish(env, request) {
   const { data } = await readSocial(env, user.sub);
   const entry = data[provider] || data.facebook || data.instagram;
   const pages = entry?.pages || [];
-  const page = pages.find((pg) => pg.id === body.pageId) || pages[0];
+  // صفحة مختارة غير موجودة: توقّف، لا تحويل لصفحة ثانية
+  const page = body.pageId
+    ? pages.find((pg) => String(pg.id) === String(body.pageId))
+    : pages[0];
+  if (body.pageId && !page)
+    return json(env, request, 409, { error: "page_not_found",
+      message: "الصفحة المختارة مش موجودة بحسابك المرتبط. اختر صفحة ثانية أو أعد الربط." });
   if (!page) return json(env, request, 409, { error: "not_connected", message: "اربط حسابك أولاً من قسم ربط الحسابات." });
   try {
     if (provider === "instagram") {
@@ -1275,7 +1327,8 @@ async function xLoginStart(env) {
   const verifier = bytesToB64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = bytesToB64url(new Uint8Array(await crypto.subtle.digest(
     "SHA-256", new TextEncoder().encode(verifier))));
-  const state = await xSealState(env, { v: verifier, exp: Date.now() + 10 * 60_000 });
+  const nonce = bytesToB64url(crypto.getRandomValues(new Uint8Array(24)));
+  const state = await xSealState(env, { v: verifier, n: nonce, exp: Date.now() + 10 * 60_000 });
   const params = new URLSearchParams({
     response_type: "code", client_id: env.X_CLIENT_ID, redirect_uri: X_REDIRECT_URI,
     scope: "tweet.read users.read", state,
@@ -1284,6 +1337,8 @@ async function xLoginStart(env) {
   return new Response(null, { status: 302, headers: {
     Location: "https://x.com/i/oauth2/authorize?" + params,
     "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+    // ربط البداية بنفس المتصفح: الكولباك لازم يحمل نفس الكوكي
+    "Set-Cookie": `rawaj_x_nonce=${nonce}; Path=/auth/x; Max-Age=600; Secure; HttpOnly; SameSite=Lax`,
   }});
 }
 async function firebaseCustomToken(env, uid, claims) {
@@ -1307,7 +1362,9 @@ async function xLoginCallback(env, request) {
     const url = new URL(request.url);
     const code = url.searchParams.get("code");
     if (!code) return xRedirect("xlogin_error=denied");
-    const { v: verifier } = await xOpenState(env, url.searchParams.get("state"));
+    const { v: verifier, n: nonce } = await xOpenState(env, url.searchParams.get("state"));
+    const cookie = /(?:^|;\s*)rawaj_x_nonce=([^;]+)/.exec(request.headers.get("Cookie") || "");
+    if (!nonce || !cookie || cookie[1] !== nonce) return xRedirect("xlogin_error=browser_mismatch");
     const tokenRes = await fetch("https://api.x.com/2/oauth2/token", {
       method: "POST",
       headers: {
@@ -1389,7 +1446,7 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
       if (url.pathname === "/account/entitlement" && request.method === "POST") {
-        const user = await verifyIdToken(request);
+        const user = await verifyIdToken(request, env);
         if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
         await reconcilePendingRefunds(env, user.sub);
         const ownerEnt = await ensureGrantedEntitlement(env, user);
@@ -1397,6 +1454,7 @@ async function routeRequest(request, env, ctx) {
         const ps = planState(ent);
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
       }
+      if (url.pathname === "/revoke-sessions" && request.method === "POST") return await revokeSessions(env, request);
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
       if (url.pathname === "/auth/x/start" && request.method === "GET") return await xLoginStart(env);
       if (url.pathname === "/auth/x/callback" && request.method === "GET") return await xLoginCallback(env, request);
@@ -1412,7 +1470,7 @@ async function routeRequest(request, env, ctx) {
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
       const msg = String(e && e.message || e);
-      const status = /token|aud|iss|expired|kid|sig|alg/.test(msg) ? 401 : 500;
+      const status = /token|aud|iss|expired|kid|sig|alg|revoked/.test(msg) ? 401 : 500;
       return json(env, request, status, { error: status === 401 ? "unauthorized" : "server_error" });
     }
 }
