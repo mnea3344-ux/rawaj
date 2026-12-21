@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/ https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://rawaj-api.mnea2026.workers.dev; frame-src https://rawaj-470cf.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/ https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://apis.google.com https://rawaj-api.mnea2026.workers.dev; frame-src https://rawaj-470cf.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" /><!-- rawaj-google-login-csp-fix-2026-12 -->
 <meta name="theme-color" content="#160a30" />
 <script>/* حماية clickjacking حتى تتوفر هيدرات HTTP حقيقية: لا تُعرض المنصة داخل إطار موقع آخر */
 try{if(window.top!==window.self){try{window.top.location.replace(window.self.location.href);}catch(e){document.documentElement.style.display="none";}}}catch(e){}</script>
@@ -5602,9 +5602,15 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
       "auth/user-disabled":"هذا الحساب موقوف حالياً — تواصل مع دعم رواج.",
       "auth/too-many-requests":"محاولات كثيرة بوقت قصير — انتظر قليلاً ثم جرّب مرة ثانية.",
       "auth/invalid-credential":"تعذّر التحقق من حساب " + name + " — جرّب مرة ثانية.",
+      "auth/unauthorized-domain":"دومين الموقع غير مصرّح له بتسجيل الدخول بـ" + name + " — تواصل مع دعم رواج.",
+      "auth/web-storage-unsupported":"متصفحك يمنع حفظ جلسة الدخول — فعّل الكوكيز أو جرّب متصفحاً ثانياً.",
       "auth/internal-error":"صار خطأ عند " + name + " — جرّب مرة ثانية بعد قليل."
     };
-    return map[code] || ("تعذّر تسجيل الدخول بـ" + name + " — جرّب مرة ثانية أو سجّل بالإيميل.");
+    var text = map[code] || ("تعذّر تسجيل الدخول بـ" + name + " — جرّب مرة ثانية أو سجّل بالإيميل.");
+    /* إظهار كود الخطأ الحقيقي للتشخيص بدل رسالة عامة */
+    if (code && code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request")
+      text += " (" + code + ")";
+    return text;
   }
   function finishSocialLogin(fbUser){
     return fbUser.getIdToken().then(function(idToken){
@@ -5645,6 +5651,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
         return finishSocialLogin(result.user);
       }).catch(function(err){
         var code = err && err.code;
+        if (window.console && console.error) console.error("Rawaj social login:", key, code, err && err.message);
         if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment"){
           try{ sessionStorage.setItem("rawaj-social-redirect", key); }catch(e){}
           return window.firebase.auth().signInWithRedirect(makeSocialProvider(key));
