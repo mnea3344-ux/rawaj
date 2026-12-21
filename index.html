@@ -3534,10 +3534,11 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
     $("dSavedSub").textContent = "حدّ خطتك: " + planLimits().saved + " منشورات محفوظة";
     $("dProjects").textContent = state.products.length + state.designs;
     $("dPlanSub").textContent = "خطتك: " + state.planName;
-    $("dCredits").textContent = state.credits;
-    $("dCreditsSub").textContent = "من " + state.creditLimit + (state.plan === "free" ? " مجانية" : " توليدة بالخطة");
-    $("creditsTxt").textContent = state.credits + " من " + state.creditLimit;
-    $("creditsBar").style.width = Math.max(0, Math.min(100, state.credits / state.creditLimit * 100)) + "%";
+    var guestNow = window.__rawajIsGuest && window.__rawajIsGuest();
+    $("dCredits").textContent = guestNow ? 0 : state.credits;
+    $("dCreditsSub").textContent = guestNow ? "من 0" : "من " + state.creditLimit + (state.plan === "free" ? " مجانية" : " توليدة بالخطة");
+    $("creditsTxt").textContent = guestNow ? "0 من 0" : state.credits + " من " + state.creditLimit;
+    $("creditsBar").style.width = (guestNow ? 0 : Math.max(0, Math.min(100, state.credits / state.creditLimit * 100))) + "%";
     renderOnboard();
   }
   function renderOnboard(){
@@ -3673,6 +3674,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
   }
 
   function generate(){
+    if (window.__rawajIsGuest && window.__rawajIsGuest()){ window.__rawajRequireLogin(); return; }
     var name = $("fName").value.trim() || "منتجنا الجديد";
     var field = $("fField").value, platform = $("fPlatform").value;
     var tone = $("fTone").value, offer = $("fOffer").value.trim();
@@ -4602,7 +4604,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
   renderProducts();
 
   /* ---------- assistant ---------- */
-  $("assistantBtn").addEventListener("click", function(){
+  $("assistantBtn").addEventListener("click", function(){ if (window.__rawajIsGuest && window.__rawajIsGuest()){ window.__rawajRequireLogin(); return; }
     var goal = $("aGoal").value.trim() || "زيادة المبيعات";
     var channel = $("aChannel").value;
     var brandName = state.brand.name || $("fName").value.trim() || "مشروعك";
@@ -6519,8 +6521,30 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
     if (h === "top" || h === "") return "dashboard";
     return ids.indexOf(h) >= 0 ? h : "dashboard";
   }
+  function isGuest(){
+    if (document.body.classList.contains("logged-in")) return false;
+    try{ return !(localStorage.getItem("rawaj-session-v1") || sessionStorage.getItem("rawaj-session-v1")); }
+    catch(e){ return true; }
+  }
+  window.__rawajIsGuest = isGuest;
+  window.__rawajRequireLogin = function(){
+    var b = document.getElementById("accountBtn");
+    if (b) b.click();
+  };
+  if (isGuest()){
+    var dc = document.getElementById("dCredits"); if (dc) dc.textContent = "0";
+    var ds = document.getElementById("dCreditsSub"); if (ds) ds.textContent = "من 0";
+    var ct = document.getElementById("creditsTxt"); if (ct) ct.textContent = "0 من 0";
+    var cb = document.getElementById("creditsBar"); if (cb) cb.style.width = "0%";
+  }
   function show(){
     var id = current();
+    if (isGuest() && id !== "dashboard" && id !== "plans"){
+      id = "dashboard";
+      if ((location.hash || "") !== "#dashboard" && (location.hash || "") !== "")
+        history.replaceState(null, "", "#dashboard");
+      setTimeout(window.__rawajRequireLogin, 60);
+    }
     document.body.classList.add("view-mode");
     document.body.classList.toggle("view-home", id === "dashboard");
     sections.forEach(function(x){ x.classList.toggle("view-active", x.id === id); });
@@ -6574,7 +6598,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
     }
   }
   var createBtn = document.getElementById("createBtn");
-  if (createBtn) createBtn.addEventListener("click", function(){ openSheet("createSheet"); });
+  if (createBtn) createBtn.addEventListener("click", function(){ if (isGuest()){ window.__rawajRequireLogin(); return; } openSheet("createSheet"); });
   document.querySelectorAll("[data-open-search]").forEach(function(b){
     b.addEventListener("click", function(){ openSheet("searchSheet"); renderSearch(""); });
   });
