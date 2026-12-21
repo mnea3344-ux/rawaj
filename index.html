@@ -2901,7 +2901,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
   <!-- rawaj-social-linking-2026 -->
   <div class="sec-head">
     <h2>ربط الحسابات</h2>
-    <p>يتم الربط عبر Meta. لا يطلب رواج كلمة مرور حساباتك.</p><div class="social-steps"><div><b>١ — اضغط «اربط»</b>اختر الحساب المطلوب ربطه.</div><div><b>٢ — وافق عند Meta</b>وافق على الربط في صفحة Meta الرسمية.</div><div><b>٣ — ارجع لرواج</b>يمكن فك الربط في أي وقت.</div></div>
+    <p>إذا دخلت بفيسبوك ينربط حسابك تلقائياً. لا يطلب رواج كلمة مرور حساباتك.</p><div class="social-steps"><div><b>١ — اضغط «اربط»</b>اختر الحساب المطلوب ربطه.</div><div><b>٢ — وافق عند Meta</b>وافق على الربط في صفحة Meta الرسمية.</div><div><b>٣ — ارجع لرواج</b>يمكن فك الربط في أي وقت.</div></div>
   </div>
   <div class="card social-card">
     <p id="socialNote" class="social-note">النشر التلقائي غير مفعّل حالياً بانتظار موافقة Meta. النشر يدوي في الوقت الحالي.</p>
@@ -2919,6 +2919,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
         <button type="button" class="btn btn-ghost" id="igDisconnectBtn" style="min-height:54px;display:none">فك الربط</button>
       </div>
     </div>
+    <p id="socialAutoList" class="social-note" style="display:none"></p>
     <p class="social-foot">تُحفظ بيانات الربط مشفّرة، ويؤدي فك الربط إلى حذفها.</p>
   </div>
 </section>
@@ -5614,7 +5615,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
       text += " (" + code + ")";
     return text;
   }
-  function finishSocialLogin(fbUser){
+  function finishSocialLogin(fbUser, result, key){
     return fbUser.getIdToken().then(function(idToken){
       sessionEpoch++;
       cloudLoadedUid = ""; lastSavedJson = "";
@@ -5626,6 +5627,14 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
         remember: !document.getElementById("authRemember") || document.getElementById("authRemember").checked
       };
       persistSession();
+      /* ربط تلقائي: الدخول بمزوّد اجتماعي يربط الحساب مباشرة بدون ضغط «اربط» */
+      if (key && key !== "twitter") {
+        var cred = result && result.credential;
+        socialApi("/social/auto-link", {provider:key,
+          accessToken:(cred && cred.accessToken) || ""}).then(function(r){
+          if (r.status === 200 && typeof renderSocial === "function") renderSocial(r.data);
+        }).catch(function(){});
+      }
       return lookupUser().catch(function(){}).then(function(){
         if (authUser.verified || !authUser.email){
           enterAccount("أهلاً بك في رواج ✓");
@@ -5655,7 +5664,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
         return window.firebase.auth().signInWithPopup(makeSocialProvider(key));
       }).then(function(result){
         done();
-        return finishSocialLogin(result.user);
+        return finishSocialLogin(result.user, result, key);
       }).catch(function(err){
         var code = err && err.code;
         if (window.console && console.error) console.error("Rawaj social login:", key, code, err && err.message);
@@ -5684,7 +5693,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
     loadFirebaseSdk().then(function(){
       return window.firebase.auth().signInWithCustomToken(decodeURIComponent(m[1]));
     }).then(function(result){
-      return finishSocialLogin(result.user);
+      return finishSocialLogin(result.user, result, "twitter");
     }).catch(function(err){
       if (window.console && console.error) console.error("Rawaj X login:", err && err.code);
       openAccount("login");
@@ -5700,7 +5709,7 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
     loadFirebaseSdk().then(function(){
       return window.firebase.auth().getRedirectResult();
     }).then(function(result){
-      if (result && result.user) return finishSocialLogin(result.user);
+      if (result && result.user) return finishSocialLogin(result.user, result, key);
     }).catch(function(err){
       openAccount("login");
       setAuthMsg("authMsg", socialErrText(err && err.code, key));
@@ -6347,6 +6356,17 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
     }
     fill("fb", data.facebook, "غير مرتبط.");
     fill("ig", data.instagram, "غير مرتبط. يتطلب حساباً مهنياً مرتبطاً بصفحة فيسبوك.");
+    var autoEl = $("socialAutoList");
+    if (autoEl) {
+      var names = {google:"جوجل", microsoft:"مايكروسوفت", yahoo:"ياهو", x:"X"};
+      var linked = Object.keys(names).filter(function(k){ return data[k] && data[k].connected; })
+        .map(function(k){
+          var e = data[k];
+          return names[k] + " مرتبط ✓" + (e.username ? " — @" + e.username : (e.name ? " — " + e.name : ""));
+        });
+      autoEl.textContent = linked.join(" · ");
+      autoEl.style.display = linked.length ? "" : "none";
+    }
     if(data.message) $("socialNote").textContent=data.message;
   }
   function refreshSocial(){

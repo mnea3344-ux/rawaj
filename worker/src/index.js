@@ -1071,13 +1071,19 @@ async function socialCallback(env, request, provider) {
 }
 function publicSocial(data) {
   const view = (entry) => entry ? {
-    connected: true, name: entry.name || "", connectedAt: entry.connectedAt || null,
+    connected: true, name: entry.name || "", connectedAt: entry.connectedAt || null, via: entry.via || "connect",
     pages: (entry.pages || []).map((pg) => ({
       id: pg.id, name: pg.name,
       instagram: pg.ig ? { id: pg.ig.id, username: pg.ig.username } : null,
     })),
   } : { connected: false, pages: [] };
-  return { facebook: view(data.facebook), instagram: view(data.instagram) };
+  const identity = (entry) => entry ? {
+    connected: true, name: entry.name || "", username: entry.username || "",
+    connectedAt: entry.connectedAt || null, via: entry.via || "connect", pages: [],
+  } : { connected: false, pages: [] };
+  return { facebook: view(data.facebook), instagram: view(data.instagram),
+    google: identity(data.google), microsoft: identity(data.microsoft),
+    yahoo: identity(data.yahoo), x: identity(data.x) };
 }
 async function socialStatus(env, request) {
   const user = await verifyIdToken(request);
@@ -1108,14 +1114,74 @@ async function socialConfirm(env, request) {
   await writeSocial(env, access, user.sub, data);
   return json(env, request, 200, { ok: true, ...publicSocial(data) });
 }
+// ربط تلقائي عند تسجيل الدخول بمزوّد اجتماعي: من دخل بفيسبوك لا يحتاج
+// ضغط «اربط» — توكن الدخول نفسه (ضمن صلاحيات الدخول) يُحفظ مشفّراً هنا
+// مع الصفحات/إنستغرام المتاحة به. النشر التلقائي يبقى بحاجة صلاحيات
+// Meta إضافية (pages_manage_posts / instagram_content_publish) ومراجعة Meta.
+async function fetchMetaEntry(env, userToken) {
+  let token = userToken;
+  if (metaConfigured(env)) {
+    const longParams = new URLSearchParams({
+      grant_type: "fb_exchange_token", client_id: env.META_APP_ID,
+      client_secret: env.META_APP_SECRET, fb_exchange_token: userToken,
+    });
+    const longData = await (await fetch(`${GRAPH}/oauth/access_token?${longParams}`)).json().catch(() => ({}));
+    if (longData.access_token) token = longData.access_token;
+  }
+  const me = await (await fetch(`${GRAPH}/me?fields=id,name,email`,
+    { headers: { Authorization: `Bearer ${token}` } })).json().catch(() => ({}));
+  if (!me.id) return null;
+  const pagesData = await (await fetch(
+    `${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`,
+    { headers: { Authorization: `Bearer ${token}` } })).json().catch(() => ({}));
+  const pages = (pagesData.data || []).map((pg) => ({
+    id: pg.id, name: pg.name, token: pg.access_token,
+    ig: pg.instagram_business_account
+      ? { id: pg.instagram_business_account.id, username: pg.instagram_business_account.username || "" }
+      : null,
+  }));
+  return { userId: me.id, name: me.name || "", userToken: token, pages,
+    connectedAt: new Date().toISOString(), via: "login" };
+}
+async function socialAutoLink(env, request) {
+  const user = await verifyIdToken(request);
+  const body = await request.json().catch(() => ({}));
+  const provider = ["facebook", "google", "microsoft", "yahoo"].includes(body.provider)
+    ? body.provider : "";
+  if (!provider) return json(env, request, 400, { error: "bad_provider" });
+  if (await rateLimitedDurable(env, "social-autolink:" + user.sub, 30, 3600_000))
+    return json(env, request, 429, { error: "rate_limited" });
+  const identities = (user.firebase && user.firebase.identities) || {};
+  const identityKey = { facebook: "facebook.com", google: "google.com",
+    microsoft: "microsoft.com", yahoo: "yahoo.com" }[provider];
+  const identityIds = identities[identityKey] || [];
+  if (!identityIds.length)
+    return json(env, request, 403, { error: "provider_mismatch" });
+  const { access, data } = await readSocial(env, user.sub);
+  if (provider === "facebook") {
+    const accessToken = typeof body.accessToken === "string" ? body.accessToken : "";
+    if (!accessToken) return json(env, request, 400, { error: "missing_token" });
+    const entry = await fetchMetaEntry(env, accessToken);
+    if (!entry || !identityIds.map(String).includes(String(entry.userId)))
+      return json(env, request, 403, { error: "provider_mismatch" });
+    data.facebook = entry;
+    if (entry.pages.some((pg) => pg.ig)) data.instagram = entry;
+  } else {
+    data[provider] = { userId: String(identityIds[0]), name: user.name || "",
+      email: user.email || "", connectedAt: new Date().toISOString(), via: "login" };
+  }
+  await writeSocial(env, access, user.sub, data);
+  return json(env, request, 200, { ok: true, ...publicSocial(data) });
+}
 async function socialDisconnect(env, request) {
   const user = await verifyIdToken(request);
   const body = await request.json().catch(() => ({}));
-  const provider = body.provider === "instagram" ? "instagram" : "facebook";
+  const provider = ["facebook", "instagram", "google", "microsoft", "yahoo", "x"]
+    .includes(body.provider) ? body.provider : "facebook";
   const { access, data } = await readSocial(env, user.sub);
   delete data[provider];
   if (data.pending && data.pending.provider === provider) delete data.pending;
-  if (!data.facebook && !data.instagram) {
+  if (!["facebook","instagram","google","microsoft","yahoo","x"].some((k) => data[k])) {
     if (!data.pending) await fetch(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
     else await writeSocial(env, access, user.sub, data);
   } else {
@@ -1261,6 +1327,12 @@ async function xLoginCallback(env, request) {
     const me = await meRes.json().catch(() => ({}));
     const xu = me && me.data;
     if (!meRes.ok || !xu || !xu.id) return xRedirect("xlogin_error=user_failed");
+    try {
+      const { access, data } = await readSocial(env, "x_" + xu.id);
+      data.x = { userId: String(xu.id), name: xu.name || "", username: xu.username || "",
+        connectedAt: new Date().toISOString(), via: "login" };
+      await writeSocial(env, access, "x_" + xu.id, data);
+    } catch { /* الربط التلقائي لا يعطّل الدخول */ }
     const custom = await firebaseCustomToken(env, "x_" + xu.id, {
       provider: "x", x_username: xu.username || "", x_name: xu.name || "",
     });
@@ -1333,6 +1405,7 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/auth/facebook/callback" && request.method === "GET") return await socialCallback(env, request, "facebook");
       if (url.pathname === "/auth/instagram/callback" && request.method === "GET") return await socialCallback(env, request, "instagram");
       if (url.pathname === "/social/status" && request.method === "POST") return await socialStatus(env, request);
+      if (url.pathname === "/social/auto-link" && request.method === "POST") return await socialAutoLink(env, request);
       if (url.pathname === "/social/confirm" && request.method === "POST") return await socialConfirm(env, request);
       if (url.pathname === "/social/publish" && request.method === "POST") return await socialPublish(env, request);
       if (url.pathname === "/social/disconnect" && request.method === "POST") return await socialDisconnect(env, request);
