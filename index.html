@@ -367,11 +367,11 @@ label.small-btn{margin:0}
 .list-box{margin-top:32px}
 .list-box h4{margin:0 0 6px;font-size:1rem;font-family:"Readex Pro",sans-serif}
 .list-box .hint{color:var(--muted);font-size:.88rem;margin:0 0 14px}
-.item{display:flex;gap:11px;align-items:center;background:var(--surface);
+.item{display:flex;flex-wrap:wrap;gap:11px;align-items:center;background:var(--surface);
   border:1px solid var(--line);border-radius:15px;padding:13px 16px;margin-bottom:10px;font-size:.94rem}
-.item .grow{flex:1;min-width:0}
-.item .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .grow small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .grow{flex:1 1 180px;min-width:min(180px,100%)}
+.item .grow b{display:block;overflow-wrap:anywhere;line-height:1.5}
+.item .grow small{color:var(--muted);display:block;overflow-wrap:anywhere;line-height:1.5}
 .item .small-btn{flex:none;padding:8px 13px;min-height:42px}
 .credits{display:flex;justify-content:space-between;align-items:center;gap:12px;
   margin-top:20px;font-size:.92rem;color:var(--muted);font-weight:600}
@@ -3199,7 +3199,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   <details><summary>لماذا يلزم توثيق البريد الإلكتروني؟</summary><p>لحماية الحساب والتأكد من ملكية البريد الإلكتروني.</p></details>
   <details><summary>ما المساعد الشخصي؟</summary><p>مساعد داخل المنصة يستهلك من رصيد الخطة.</p></details>
   <details><summary>ما المجالات المدعومة؟</summary><p>متاجر ومطاعم وعيادات وصالونات وملابس وعقارات وخدمات وصناعة محتوى.</p></details>
-  <details><summary>ما الفرق بين الخطط؟</summary><p>المجانية: 5 توليدات. Pro: ‏9.99 دولار شهرياً أو 99.90 سنوياً و300 توليدة شهرياً. Business: ‏24.99 دولار شهرياً أو 249.90 سنوياً و1000 توليدة شهرياً. يتجدد الاشتراك تلقائياً حسب الدورة المختارة ما لم تلغِ قبل موعد التجديد. تظهر حدود الحفظ في قسم الاشتراكات.</p></details>
+  <details><summary>ما الفرق بين الخطط؟</summary><p>المجانية: 5 توليدات. Pro: ‏9.99 دولار شهرياً أو 99.90 سنوياً و300 توليدة شهرياً. Business: ‏24.99 دولار شهرياً أو 249.90 سنوياً و1000 توليدة شهرياً. يتجدد الاشتراك تلقائياً حسب دورة الدفع المختارة عند الشراء: الشهري كل شهر والسنوي كل سنة، ما لم تلغِ قبل موعد التجديد. رصيد التوليد يتجدد شهرياً حتى في الاشتراك السنوي. تظهر حدود الحفظ في قسم الاشتراكات.</p></details>
   <details><summary>هل ينشر رواج على حساباتي تلقائياً؟</summary><p>لا. النشر التلقائي بانتظار موافقة Meta، والنشر يدوي حالياً.</p></details>
   <details><summary>الخصوصية والشروط</summary><p>راجع سياسة الخصوصية والشروط والاسترداد وحذف البيانات المنشورة في المنصة.</p></details>
 </section>
@@ -4199,7 +4199,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     state.projects.slice(0, listLimits.projects).forEach(function(p, idx){
       var row = document.createElement("div"); row.className = "item";
       var grow = document.createElement("div"); grow.className = "grow";
-      var b = document.createElement("b"); b.textContent = p.name;
+      var b = document.createElement("b"); b.textContent = p.name; b.title = p.name;
       var sm = document.createElement("small"); sm.textContent = p.field + " • " + p.platform;
       grow.appendChild(b); grow.appendChild(sm);
       var load = document.createElement("button"); load.className = "small-btn"; load.textContent = "تحميل";
@@ -6220,7 +6220,41 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     return true;
   }
   var cloudSavingTag = null;
-  function saveCloud(force){
+  var cloudUpdateTime = null; /* نسخة المستند التي بُني عليها هذا التبويب */
+
+  function mergeList(base, local, remote, keyFn){
+    base = Array.isArray(base) ? base : []; local = Array.isArray(local) ? local : [];
+    remote = Array.isArray(remote) ? remote : [];
+    var baseMap = {}, localMap = {}, out = [], seen = {};
+    base.forEach(function(x){ baseMap[keyFn(x)] = x; });
+    local.forEach(function(x){ localMap[keyFn(x)] = x; });
+    remote.forEach(function(x){
+      var k = keyFn(x);
+      if (baseMap[k] && !localMap[k]) return; /* حُذف محلياً */
+      out.push(localMap[k] || x); seen[k] = true; /* تعديل هذا التبويب يفوز عند نفس العنصر */
+    });
+    local.forEach(function(x){
+      var k = keyFn(x);
+      if (seen[k]) return;
+      if (baseMap[k] && JSON.stringify(baseMap[k]) === JSON.stringify(x)) return; /* حُذف من تبويب أحدث */
+      out.push(x); seen[k] = true;
+    });
+    return out;
+  }
+  function mergeWork(base, local, remote){
+    var m = Object.assign({}, remote, local);
+    m.projects = mergeList(base.projects, local.projects, remote.projects, function(x){ return "p:" + (x && x.name); });
+    m.products = mergeList(base.products, local.products, remote.products, function(x){ return "pr:" + (x && x.name); });
+    m.saved = mergeList(base.saved, local.saved, remote.saved, function(x){ return "s:" + JSON.stringify(x && (x.text || x.title || x)); });
+    m.history = mergeList(base.history, local.history, remote.history, function(x){ return "h:" + JSON.stringify(x); });
+    var bc = (base.calendar || {}), lc = (local.calendar || {}), rc = (remote.calendar || {});
+    m.calendar = Object.assign({}, rc, lc, { items: mergeList(bc.items, lc.items, rc.items,
+      function(x){ return "c:" + (x && x.dow) + "|" + (x && x.title); }) });
+    m.made = Math.max(local.made || 0, remote.made || 0);
+    m.designs = Math.max(local.designs || 0, remote.designs || 0);
+    return m;
+  }
+  function saveCloud(force, retried){
     if (!authUser || !authUser.verified || cloudSaving || cloudLoadedUid !== authUser.uid) return Promise.resolve(false);
     if (!force && !workDirty && lastSavedJson) return Promise.resolve(true);
     var tag = sessionTag(), user = authUser, seqAtSave = workDirtySeq;
@@ -6234,7 +6268,9 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     return ensureToken().then(function(token){
       /* تبدّل الحساب أثناء التجديد: لا نكتب شغل الجلسة القديمة بأي حساب */
       if (!sessionAlive(tag)) throw staleSessionError();
-      return fetch(cloudDocUrl(tag.uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt", {
+      var pre = cloudUpdateTime ? "&currentDocument.updateTime=" + encodeURIComponent(cloudUpdateTime)
+                                : "&currentDocument.exists=false";
+      return fetch(cloudDocUrl(tag.uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt" + pre, {
         method:"PATCH",
         headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
         body:JSON.stringify({fields:{
@@ -6246,13 +6282,33 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     }).then(function(res){
       finishSave();
       if (!sessionAlive(tag)) return false; /* نتيجة قديمة: لا حالة ولا lastSavedJson للجلسة الجديدة */
+      if (res.status === 412 && !retried){
+        /* تبويب أحدث حفظ قبلنا: ندمج بدل الكتابة فوق شغله */
+        return ensureToken().then(function(token){
+          return fetch(cloudDocUrl(tag.uid), {headers:{"Authorization":"Bearer " + token}});
+        }).then(function(r2){ return r2.ok ? r2.json() : null; }).then(function(doc){
+          if (!sessionAlive(tag) || !doc) return false;
+          var raw = doc.fields && doc.fields.data && doc.fields.data.stringValue;
+          if (!raw) return false;
+          var base = {}; try{ base = JSON.parse(lastSavedJson || "{}"); }catch(e){}
+          var merged = mergeWork(base, JSON.parse(json), JSON.parse(raw));
+          cloudUpdateTime = doc.updateTime || null;
+          applyWork(merged);
+          lastSavedJson = raw; workDirty = true; markWorkDirty();
+          updateSyncStatus("", "اندمج شغلك مع نسخة أحدث من تبويب ثاني — جارٍ الحفظ…");
+          return saveCloud(true, true);
+        });
+      }
       if (!res.ok) throw new Error("firestore " + res.status);
+      return res.json().catch(function(){ return null; }).then(function(doc){
+      if (doc && doc.updateTime) cloudUpdateTime = doc.updateTime;
       lastSavedJson = json;
       if (workDirtySeq === seqAtSave) workDirty = false;
       var now = new Date();
       var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
       updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + user.email);
       return true;
+      });
     }).catch(function(err){
       finishSave();
       if ((err && err.staleSession) || !sessionAlive(tag)) return false;
@@ -6300,10 +6356,11 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       return fetch(cloudDocUrl(uidAtStart), {headers:{"Authorization":"Bearer " + token}});
     }).then(function(res){
       if (!sessionAlive(tag)) return null;
-      if (res.status === 404) return null;
+      if (res.status === 404){ cloudUpdateTime = null; return null; }
       if (!res.ok) throw new Error("firestore " + res.status);
       return res.json();
     }).then(function(doc){
+      if (doc && doc.updateTime) cloudUpdateTime = doc.updateTime;
       var raw = doc && doc.fields && doc.fields.data && doc.fields.data.stringValue;
       if (!sessionAlive(tag)) return false;
       if (raw){
@@ -6723,7 +6780,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   }
   function show(){
     var id = current();
-    if (isGuest() && id !== "dashboard" && id !== "plans"){
+    if (isGuest() && ["dashboard","plans","about","faq"].indexOf(id) < 0){
       id = "dashboard";
       if ((location.hash || "") !== "#dashboard" && (location.hash || "") !== "")
         history.replaceState(null, "", "#dashboard");
