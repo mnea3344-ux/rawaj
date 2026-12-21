@@ -1952,11 +1952,12 @@ body.cloud-loading #dMade,body.cloud-loading #dSaved,body.cloud-loading #dProjec
 .quick-start .btn{flex:none;padding:10px 26px!important;min-height:44px!important;font-size:.98rem!important}
 /* rawaj-x-social-2026-12 */
 
-.sub-badge{display:none;width:26px;height:26px;margin-inline-start:7px;vertical-align:-5px;position:relative;flex:none}
-.sub-badge.on{display:inline-block}
-.sub-badge svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 5px rgba(29,155,240,.45))}
-.sub-badge.business{width:30px;height:30px;vertical-align:-7px}
-.sub-badge.business svg{filter:drop-shadow(0 2px 5px rgba(242,182,60,.55))}
+/* rawaj-badge-solid-2026-12: شارة توثيق صلبة واضحة على الجوال والكمبيوتر */
+.sub-badge{display:none;width:28px;height:28px;margin-inline-start:8px;vertical-align:-6px;position:relative;flex:none;opacity:1!important}
+.sub-badge.on{display:inline-block!important}
+.sub-badge svg{width:100%!important;height:100%!important;display:block;opacity:1!important;filter:drop-shadow(0 2px 6px rgba(29,155,240,.55))}
+.sub-badge.business{width:32px;height:32px;vertical-align:-8px}
+.sub-badge.business svg{filter:drop-shadow(0 2px 6px rgba(242,182,60,.6))}
 </style>
 <style>/* rawaj-i18n-2026-12 */
 html[dir="ltr"] body{text-align:left}
@@ -4298,13 +4299,12 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
   ];
 
   function subBadgeSVG(gold){
-    var fill = gold ? "url(#subBadgeGold)" : "url(#subBadgeBlue)";
-    var defs = '<defs><linearGradient id="'+(gold?"subBadgeGold":"subBadgeBlue")+'" x1="0" y1="0" x2="1" y2="1">'
-      +(gold?'<stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f2b63c"/><stop offset="1" stop-color="#c47f0a"/>':'<stop offset="0" stop-color="#4fc3ff"/><stop offset=".55" stop-color="#1d9bf0"/><stop offset="1" stop-color="#0b6fd6"/>')
-      +'</linearGradient></defs>';
-    return '<svg viewBox="0 0 24 24" role="img" aria-label="'+(gold?"Business":"Pro")+'">'+defs
-      +'<path fill="'+fill+'" d="M12.00 0.70C12.81 0.70 13.49 2.67 14.43 2.92C15.37 3.17 16.95 1.81 17.65 2.21C18.35 2.62 17.96 4.66 18.65 5.35C19.34 6.04 21.38 5.65 21.79 6.35C22.19 7.05 20.83 8.63 21.08 9.57C21.33 10.51 23.30 11.19 23.30 12.00C23.30 12.81 21.33 13.49 21.08 14.43C20.83 15.37 22.19 16.95 21.79 17.65C21.38 18.35 19.34 17.96 18.65 18.65C17.96 19.34 18.35 21.38 17.65 21.79C16.95 22.19 15.37 20.83 14.43 21.08C13.49 21.33 12.81 23.30 12.00 23.30C11.19 23.30 10.51 21.33 9.57 21.08C8.63 20.83 7.05 22.19 6.35 21.79C5.65 21.38 6.04 19.34 5.35 18.65C4.66 17.96 2.62 18.35 2.21 17.65C1.81 16.95 3.17 15.37 2.92 14.43C2.67 13.49 0.70 12.81 0.70 12.00C0.70 11.19 2.67 10.51 2.92 9.57C3.17 8.63 1.81 7.05 2.21 6.35C2.62 5.65 4.66 6.04 5.35 5.35C6.04 4.66 5.65 2.62 6.35 2.21C7.05 1.81 8.63 3.17 9.57 2.92C10.51 2.67 11.19 0.70 12.00 0.70Z"/>'
-      +'<path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.4l2.9 2.9 5.9-6.1"/></svg>';
+    /* لون صلب بدون تدرّج: التدرّج بمعرّف مكرر داخل عناصر مخفية كان يخفي الدائرة على الجوال */
+    var fill = gold ? "#e8a812" : "#1d9bf0";
+    var edge = gold ? "#b97a06" : "#0b6fd6";
+    return '<svg viewBox="0 0 24 24" role="img" aria-label="'+(gold?"Business":"Pro")+'">'
+      +'<path fill="'+fill+'" stroke="'+edge+'" stroke-width="0.7" d="M12.00 0.70C12.81 0.70 13.49 2.67 14.43 2.92C15.37 3.17 16.95 1.81 17.65 2.21C18.35 2.62 17.96 4.66 18.65 5.35C19.34 6.04 21.38 5.65 21.79 6.35C22.19 7.05 20.83 8.63 21.08 9.57C21.33 10.51 23.30 11.19 23.30 12.00C23.30 12.81 21.33 13.49 21.08 14.43C20.83 15.37 22.19 16.95 21.79 17.65C21.38 18.35 19.34 17.96 18.65 18.65C17.96 19.34 18.35 21.38 17.65 21.79C16.95 22.19 15.37 20.83 14.43 21.08C13.49 21.33 12.81 23.30 12.00 23.30C11.19 23.30 10.51 21.33 9.57 21.08C8.63 20.83 7.05 22.19 6.35 21.79C5.65 21.38 6.04 19.34 5.35 18.65C4.66 17.96 2.62 18.35 2.21 17.65C1.81 16.95 3.17 15.37 2.92 14.43C2.67 13.49 0.70 12.81 0.70 12.00C0.70 11.19 2.67 10.51 2.92 9.57C3.17 8.63 1.81 7.05 2.21 6.35C2.62 5.65 4.66 6.04 5.35 5.35C6.04 4.66 5.65 2.62 6.35 2.21C7.05 1.81 8.63 3.17 9.57 2.92C10.51 2.67 11.19 0.70 12.00 0.70Z"/>'
+      +'<path fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.4l2.9 2.9 5.9-6.1"/></svg>';
   }
   function renderSubBadges(){
     var plan = (typeof authUser!=="undefined" && authUser && authUser.verified) ? state.plan : "free";
