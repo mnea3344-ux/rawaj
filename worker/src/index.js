@@ -1271,8 +1271,33 @@ async function xLoginCallback(env, request) {
   }
 }
 
+// بروكسي مساعد مصادقة Firebase تحت نطاق رواج نفسه، حتى تظهر شاشات
+// الدخول (Google/Yahoo/Facebook/Microsoft) باسم rawaj.top بدل firebaseapp.com.
+// يتطلب Route في Cloudflare: rawaj.top/__/auth/* و rawaj.top/__/firebase/*
+// وإضافة https://rawaj.top/__/auth/handler لروابط إعادة التوجيه عند كل مزود.
+async function firebaseAuthProxy(request) {
+  const url = new URL(request.url);
+  const target = "https://" + PROJECT_ID + ".firebaseapp.com" + url.pathname + url.search;
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+  const init = { method: request.method, headers, redirect: "manual" };
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    init.body = await request.arrayBuffer();
+  }
+  const res = await fetch(target, init);
+  const out = new Headers(res.headers);
+  const loc = out.get("location");
+  if (loc) out.set("location", loc.replace("https://" + PROJECT_ID + ".firebaseapp.com", "https://rawaj.top"));
+  out.delete("content-encoding");
+  out.delete("content-length");
+  return new Response(res.body, { status: res.status, headers: out });
+}
+
 async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/__/auth/") || url.pathname.startsWith("/__/firebase/")) {
+      return await firebaseAuthProxy(request);
+    }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(env, request) });
     }

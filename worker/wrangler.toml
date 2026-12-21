@@ -2,6 +2,11 @@ name = "rawaj-api"
 main = "src/index.js"
 compatibility_date = "2026-12-18"
 workers_dev = true
+# مساعد مصادقة Firebase تحت rawaj.top حتى تظهر شاشات الدخول باسم الموقع
+routes = [
+  { pattern = "rawaj.top/__/auth/*", zone_name = "rawaj.top" },
+  { pattern = "rawaj.top/__/firebase/*", zone_name = "rawaj.top" },
+]
 
 [ai]
 binding = "AI"
