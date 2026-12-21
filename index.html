@@ -4043,7 +4043,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         if (quotaReached("saved")) return;
         state.saved.unshift({tool:toolTitle, text:text});
         renderSaved(); refreshDash();
-        toast("انحفظت بمكتبة منشوراتك ✓");
+        toast("انضاف المنشور لمكتبتك — جارٍ الحفظ على حسابك…");
       });
       var chars = document.createElement("span"); chars.className = "chars";
       chars.textContent = text.length + " حرف";
@@ -4184,7 +4184,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     if (existing){ Object.assign(existing, d); toast("تحدّث مشروع «" + d.name + "» ✓"); }
     else {
       if (quotaReached("projects")) return;
-      state.projects.unshift(d); toast("انحفظ مشروع «" + d.name + "» ✓");
+      state.projects.unshift(d); toast("انضاف مشروع «" + d.name + "» — جارٍ الحفظ على حسابك…");
     }
     renderProjects(); refreshDash();
   });
@@ -4718,7 +4718,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       state.products[editingProductIndex] = cleanProduct({ name:name, price:$("pPrice").value.trim(),
         stock:$("pStock").value, desc:$("pDesc").value.trim() });
       resetProductForm(); renderProducts(); refreshDash();
-      toast("انحفظ تعديل «" + name + "» ✓");
+      toast("تعدّل «" + name + "» — جارٍ الحفظ على حسابك…");
       return;
     }
     if (quotaReached("products")) return;
@@ -6222,97 +6222,173 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   var cloudSavingTag = null;
   var cloudUpdateTime = null; /* نسخة المستند التي بُني عليها هذا التبويب */
 
-  function mergeList(base, local, remote, keyFn){
+  /* دمج ثلاثي: الأساس هو آخر نسخة أكّدها الخادم لهذا التبويب.
+     تعديلان على عنصرين مختلفين يندمجان، وتعديلان متعارضان على نفس العنصر
+     لا يُكتب أحدهما فوق الآخر بصمت — يظهر تنبيه واضح للمستخدم. */
+  function sameJson(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+  function mergeList(base, local, remote, keyFn, conflicts, label){
     base = Array.isArray(base) ? base : []; local = Array.isArray(local) ? local : [];
     remote = Array.isArray(remote) ? remote : [];
-    var baseMap = {}, localMap = {}, out = [], seen = {};
+    var baseMap = {}, localMap = {}, remoteMap = {}, out = [], seen = {};
     base.forEach(function(x){ baseMap[keyFn(x)] = x; });
     local.forEach(function(x){ localMap[keyFn(x)] = x; });
-    remote.forEach(function(x){
-      var k = keyFn(x);
-      if (baseMap[k] && !localMap[k]) return; /* حُذف محلياً */
-      out.push(localMap[k] || x); seen[k] = true; /* تعديل هذا التبويب يفوز عند نفس العنصر */
+    remote.forEach(function(x){ remoteMap[keyFn(x)] = x; });
+    var keys = {};
+    [baseMap, localMap, remoteMap].forEach(function(m){
+      Object.keys(m).forEach(function(k){ keys[k] = true; });
     });
-    local.forEach(function(x){
-      var k = keyFn(x);
-      if (seen[k]) return;
-      if (baseMap[k] && JSON.stringify(baseMap[k]) === JSON.stringify(x)) return; /* حُذف من تبويب أحدث */
-      out.push(x); seen[k] = true;
+    Object.keys(keys).forEach(function(k){
+      var b = baseMap[k], l = localMap[k], r = remoteMap[k];
+      var inB = k in baseMap, inL = k in localMap, inR = k in remoteMap;
+      if (inL && inR){
+        if (sameJson(l, r)){ out.push(l); }
+        else if (inB && sameJson(l, b)){ out.push(r); }        /* تغيّر بالتبويب الأحدث فقط */
+        else if (inB && sameJson(r, b)){ out.push(l); }        /* تغيّر هنا فقط */
+        else if (!inB){ conflicts.push(label); out.push(r); }  /* أُضيف بالجهتين بشكل مختلف */
+        else { conflicts.push(label); out.push(r); }           /* عُدّل بالجهتين */
+      } else if (inL && !inR){
+        if (!inB) out.push(l);                                 /* إضافة جديدة هنا */
+        else if (!sameJson(l, b)) conflicts.push(label);       /* حُذف هناك وعُدّل هنا */
+        /* وإلا: حُذف بالتبويب الأحدث ولم يتغيّر هنا — يبقى محذوفاً */
+      } else if (!inL && inR){
+        if (!inB) out.push(r);                                 /* إضافة جديدة هناك */
+        else if (!sameJson(r, b)) conflicts.push(label);       /* حُذف هنا وعُدّل هناك */
+        /* وإلا: حذفناه هنا ولم يتغيّر هناك — يبقى محذوفاً */
+      }
+      seen[k] = true;
     });
-    return out;
+    /* ترتيب القائمة الأحدث أولاً ثم إضافات هذا التبويب */
+    var ordered = [], used = {};
+    remote.concat(local).forEach(function(x){
+      var k = keyFn(x);
+      if (used[k]) return;
+      for (var i = 0; i < out.length; i++){
+        if (keyFn(out[i]) === k){ ordered.push(out[i]); used[k] = true; break; }
+      }
+    });
+    return ordered;
+  }
+  function mergeSection(base, local, remote, conflicts, label){
+    if (sameJson(local, remote)) return local;
+    if (sameJson(local, base)) return remote;
+    if (sameJson(remote, base)) return local;
+    conflicts.push(label);
+    return remote;
   }
   function mergeWork(base, local, remote){
-    var m = Object.assign({}, remote, local);
-    m.projects = mergeList(base.projects, local.projects, remote.projects, function(x){ return "p:" + (x && x.name); });
-    m.products = mergeList(base.products, local.products, remote.products, function(x){ return "pr:" + (x && x.name); });
-    m.saved = mergeList(base.saved, local.saved, remote.saved, function(x){ return "s:" + JSON.stringify(x && (x.text || x.title || x)); });
-    m.history = mergeList(base.history, local.history, remote.history, function(x){ return "h:" + JSON.stringify(x); });
+    var conflicts = [];
+    var m = Object.assign({}, remote);
+    m.brand = mergeSection(base.brand, local.brand, remote.brand, conflicts, "ذاكرة العلامة");
+    m.brandApplied = mergeSection(base.brandApplied, local.brandApplied, remote.brandApplied, conflicts, "ذاكرة العلامة");
+    m.studio = mergeSection(base.studio, local.studio, remote.studio, conflicts, "بيانات الاستوديو");
+    m.sell = mergeSection(base.sell, local.sell, remote.sell, conflicts, "أدوات البيع");
+    m.prefs = mergeSection(base.prefs, local.prefs, remote.prefs, conflicts, "الإعدادات");
+    m.projects = mergeList(base.projects, local.projects, remote.projects,
+      function(x){ return "p:" + (x && x.name); }, conflicts, "مشروع");
+    m.products = mergeList(base.products, local.products, remote.products,
+      function(x){ return "pr:" + (x && x.name); }, conflicts, "منتج");
+    m.saved = mergeList(base.saved, local.saved, remote.saved,
+      function(x){ return "s:" + JSON.stringify(x && (x.text || x.title || x)); }, conflicts, "منشور محفوظ");
+    m.history = mergeList(base.history, local.history, remote.history,
+      function(x){ return "h:" + JSON.stringify(x); }, conflicts, "سجل التوليد");
     var bc = (base.calendar || {}), lc = (local.calendar || {}), rc = (remote.calendar || {});
-    m.calendar = Object.assign({}, rc, lc, { items: mergeList(bc.items, lc.items, rc.items,
-      function(x){ return "c:" + (x && x.dow) + "|" + (x && x.title); }) });
+    m.calendar = {
+      field: mergeSection(bc.field, lc.field, rc.field, conflicts, "تقويم النشر"),
+      days: mergeSection(bc.days, lc.days, rc.days, conflicts, "تقويم النشر"),
+      items: mergeList(bc.items, lc.items, rc.items,
+        function(x){ return "c:" + (x && x.dow) + "|" + (x && x.title); }, conflicts, "عنصر تقويم")
+    };
     m.made = Math.max(local.made || 0, remote.made || 0);
     m.designs = Math.max(local.designs || 0, remote.designs || 0);
-    return m;
+    return { work:m, conflicts:conflicts };
   }
-  function saveCloud(force, retried){
+  var cloudConflict = false;   /* تعارض يحتاج تدخّل المستخدم: لا محاولات صامتة بعده */
+  var saveFailNotified = false;
+  function saveCloud(force){
     if (!authUser || !authUser.verified || cloudSaving || cloudLoadedUid !== authUser.uid) return Promise.resolve(false);
+    if (cloudConflict) return Promise.resolve(false);
     if (!force && !workDirty && lastSavedJson) return Promise.resolve(true);
     var tag = sessionTag(), user = authUser, seqAtSave = workDirtySeq;
     var json = JSON.stringify(serializeWork());
     if (json === lastSavedJson){ if (workDirtySeq === seqAtSave) workDirty = false; return Promise.resolve(true); }
+    /* يبقى الحفظ «جارٍ» طوال الدمج وإعادة المحاولة، فلا يتداخل حفظ ثانٍ
+       من المؤقّت ويعلن النجاح قبل أن يصل هذا التعديل فعلاً. */
     cloudSaving = true; cloudSavingTag = tag;
     updateSyncStatus("", "جارٍ حفظ شغلك على حسابك…");
     function finishSave(){
       if (cloudSavingTag === tag){ cloudSaving = false; cloudSavingTag = null; }
     }
-    return ensureToken().then(function(token){
-      /* تبدّل الحساب أثناء التجديد: لا نكتب شغل الجلسة القديمة بأي حساب */
-      if (!sessionAlive(tag)) throw staleSessionError();
-      var pre = cloudUpdateTime ? "&currentDocument.updateTime=" + encodeURIComponent(cloudUpdateTime)
-                                : "&currentDocument.exists=false";
-      return fetch(cloudDocUrl(tag.uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt" + pre, {
-        method:"PATCH",
-        headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
-        body:JSON.stringify({fields:{
-          data:{stringValue:json},
-          email:{stringValue:user.email},
-          updatedAt:{timestampValue:new Date().toISOString()}
-        }})
-      });
-    }).then(function(res){
-      finishSave();
-      if (!sessionAlive(tag)) return false; /* نتيجة قديمة: لا حالة ولا lastSavedJson للجلسة الجديدة */
-      if (res.status === 412 && !retried){
-        /* تبويب أحدث حفظ قبلنا: ندمج بدل الكتابة فوق شغله */
-        return ensureToken().then(function(token){
-          return fetch(cloudDocUrl(tag.uid), {headers:{"Authorization":"Bearer " + token}});
-        }).then(function(r2){ return r2.ok ? r2.json() : null; }).then(function(doc){
-          if (!sessionAlive(tag) || !doc) return false;
-          var raw = doc.fields && doc.fields.data && doc.fields.data.stringValue;
-          if (!raw) return false;
-          var base = {}; try{ base = JSON.parse(lastSavedJson || "{}"); }catch(e){}
-          var merged = mergeWork(base, JSON.parse(json), JSON.parse(raw));
-          cloudUpdateTime = doc.updateTime || null;
-          applyWork(merged);
-          lastSavedJson = raw; workDirty = true; markWorkDirty();
-          updateSyncStatus("", "اندمج شغلك مع نسخة أحدث من تبويب ثاني — جارٍ الحفظ…");
-          return saveCloud(true, true);
+    function attempt(triesLeft){
+      return ensureToken().then(function(token){
+        if (!sessionAlive(tag)) throw staleSessionError();
+        var pre = cloudUpdateTime ? "&currentDocument.updateTime=" + encodeURIComponent(cloudUpdateTime)
+                                  : "&currentDocument.exists=false";
+        return fetch(cloudDocUrl(tag.uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=email&updateMask.fieldPaths=updatedAt" + pre, {
+          method:"PATCH",
+          headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
+          body:JSON.stringify({fields:{
+            data:{stringValue:json},
+            email:{stringValue:user.email},
+            updatedAt:{timestampValue:new Date().toISOString()}
+          }})
         });
-      }
-      if (!res.ok) throw new Error("firestore " + res.status);
-      return res.json().catch(function(){ return null; }).then(function(doc){
-      if (doc && doc.updateTime) cloudUpdateTime = doc.updateTime;
-      lastSavedJson = json;
-      if (workDirtySeq === seqAtSave) workDirty = false;
-      var now = new Date();
-      var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
-      updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + user.email);
-      return true;
+      }).then(function(res){
+        if (!sessionAlive(tag)) return false;
+        if (res.status === 412){
+          /* تبويب أحدث حفظ قبلنا: ندمج التعديلين بدل الكتابة فوق شغله */
+          if (triesLeft <= 0) throw new Error("save-conflict-retry");
+          return ensureToken().then(function(token){
+            return fetch(cloudDocUrl(tag.uid), {headers:{"Authorization":"Bearer " + token}});
+          }).then(function(r2){ return r2.ok ? r2.json() : null; }).then(function(doc){
+            if (!sessionAlive(tag)) return false;
+            var raw = doc && doc.fields && doc.fields.data && doc.fields.data.stringValue;
+            if (!raw || !doc.updateTime) throw new Error("save-merge-read");
+            var base = {}; try{ base = JSON.parse(lastSavedJson || "{}"); }catch(e){}
+            var result = mergeWork(base, JSON.parse(json), JSON.parse(raw));
+            if (result.conflicts.length){
+              /* تعارض حقيقي على نفس العنصر: لا نكتب فوق أي نسخة ولا نقول «تم الحفظ» */
+              cloudConflict = true;
+              workDirty = true;
+              updateSyncStatus("err", "تعديلك الأخير ما انحفظ: نفس " + result.conflicts[0] +
+                " تغيّر من تبويب ثاني. حدّث الصفحة لتشوف النسخة الأحدث، ثم أعد تعديلك.");
+              rawajNotice("تعديل متعارض — ما انحفظ بعد",
+                "نفس " + result.conflicts[0] + " تغيّر من تبويب ثاني بنفس الوقت، فما كتبنا تعديلك فوقه وما ضيّعنا شغل التبويب الثاني. حدّث الصفحة لتشوف النسخة الأحدث، ثم أعد تعديلك عليها.",
+                "تمام، فهمت");
+              return false;
+            }
+            cloudUpdateTime = doc.updateTime;
+            lastSavedJson = raw;
+            applyWork(result.work);
+            json = JSON.stringify(serializeWork());
+            seqAtSave = workDirtySeq;
+            updateSyncStatus("", "اندمج شغلك مع نسخة أحدث من تبويب ثاني — جارٍ الحفظ…");
+            return attempt(triesLeft - 1);
+          });
+        }
+        if (!res.ok) throw new Error("firestore " + res.status);
+        return res.json().catch(function(){ return null; }).then(function(doc){
+          /* لا «محفوظ» إلا بعد تأكيد الخادم بنسخة المستند الجديدة */
+          if (!doc || !doc.updateTime) throw new Error("save-unconfirmed");
+          cloudUpdateTime = doc.updateTime;
+          lastSavedJson = json;
+          saveFailNotified = false;
+          if (workDirtySeq === seqAtSave) workDirty = false;
+          var now = new Date();
+          var hh = ("0" + now.getHours()).slice(-2), mm = ("0" + now.getMinutes()).slice(-2);
+          updateSyncStatus("on", "محفوظ على حسابك ✓ آخر حفظ " + hh + ":" + mm + " — " + user.email);
+          return true;
+        });
       });
-    }).catch(function(err){
+    }
+    return attempt(3).then(function(ok){ finishSave(); return ok; }, function(err){
       finishSave();
       if ((err && err.staleSession) || !sessionAlive(tag)) return false;
-      updateSyncStatus("err", "تعذّر الحفظ حالياً. ستتم إعادة المحاولة تلقائياً.");
+      workDirty = true;
+      updateSyncStatus("err", "تعديلك ما انحفظ بعد. حنعيد المحاولة تلقائياً — لا تغلق الصفحة.");
+      if (!saveFailNotified){
+        saveFailNotified = true;
+        toast("تعديلك ما انحفظ بعد — حنعيد المحاولة تلقائياً");
+      }
       return false;
     });
   }
@@ -7189,6 +7265,6 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-save-confirm-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 -->
 </body>
 </html>
