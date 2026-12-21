@@ -1502,3 +1502,5 @@ export default {
     ctx.waitUntil(processOpsJobs(env, true));
   },
 };
+
+// rawaj-security-revoke-2026-12
