@@ -5560,7 +5560,7 @@ html[data-theme="light"] .side-group{color:#43534a!important}
       calendar:{ field:$("calField").value, days:state.calDays, items:state.calItems.slice(0,30) },
 
       made:state.made, designs:state.designs,
-      prefs:(function(){try{return JSON.parse(localStorage.getItem("rawaj-prefs")||"{}")}catch(e){return{}}})()
+      prefs:(function(){try{var pp=JSON.parse(localStorage.getItem("rawaj-prefs")||"{}");delete pp.theme;return pp}catch(e){return{}}})()
     };
   }
   function applyWork(data){
@@ -6277,8 +6277,10 @@ html[data-theme="light"] .side-group{color:#43534a!important}
 /* rawaj-system1-2026-12 rawaj-security-2026-12: إعدادات المظهر والإشعارات */
 (function(){
   "use strict";
-  function prefs(){ try{return JSON.parse(localStorage.getItem("rawaj-prefs")||"{}")}catch(e){return{}} }
-  function savePrefs(p){ try{localStorage.setItem("rawaj-prefs",JSON.stringify(p))}catch(e){} if(window.__rawajMarkDirty)window.__rawajMarkDirty(); }
+  function prefs(){ try{var pp=JSON.parse(localStorage.getItem("rawaj-prefs")||"{}");delete pp.theme;return pp}catch(e){return{}} }
+  function savePrefs(p){ var pp=Object.assign({},p); delete pp.theme; try{localStorage.setItem("rawaj-prefs",JSON.stringify(pp))}catch(e){} if(window.__rawajMarkDirty)window.__rawajMarkDirty(); }
+  /* المظهر اختيار خاص بهذا الجهاز فقط: rawaj-theme محلياً، ولا يدخل prefs المتزامنة مع الحساب */
+  function localTheme(){ try{var t=localStorage.getItem("rawaj-theme");return (t==="light"||t==="dark"||t==="auto")?t:"auto"}catch(e){return "auto"} }
   function applyTheme(pref){
     var dark = pref==="dark" || (pref==="auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -6291,25 +6293,26 @@ html[data-theme="light"] .side-group{color:#43534a!important}
   }
   function applyPrefs(p){
     if(!p) return;
-    var cur=prefs(); var merged=Object.assign({},cur,p); savePrefs(merged);
-    if(merged.theme){ try{localStorage.setItem("rawaj-theme",merged.theme)}catch(e){} applyTheme(merged.theme); }
+    var incoming=Object.assign({},p); delete incoming.theme;
+    var cur=prefs(); var merged=Object.assign({},cur,incoming); savePrefs(merged);
+    applyTheme(localTheme());
     var a=document.getElementById("setNotifAccount"), t=document.getElementById("setNotifTips");
     if(a) a.checked = merged.notifAccount !== false;
     if(t) t.checked = !!merged.notifTips;
   }
   window.__rawajApplyPrefs = applyPrefs;
   var p=prefs();
-  applyTheme(p.theme || document.documentElement.dataset.themePref || "auto");
+  applyTheme(localTheme());
   applyPrefs(p);
   document.querySelectorAll("[data-theme-pref]").forEach(function(b){
     b.addEventListener("click",function(){
       var pref=b.dataset.themePref;
       try{localStorage.setItem("rawaj-theme",pref)}catch(e){}
-      var q=prefs(); q.theme=pref; savePrefs(q); applyTheme(pref);
+      applyTheme(pref);
     });
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){
-    if((prefs().theme||"auto")==="auto") applyTheme("auto");
+    if(localTheme()==="auto") applyTheme("auto");
   });
   [["setNotifAccount","notifAccount"],["setNotifTips","notifTips"]].forEach(function(pair){
     var el=document.getElementById(pair[0]); if(!el) return;
