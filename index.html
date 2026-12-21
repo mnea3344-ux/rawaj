@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://rawaj-api.mnea2026.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/ https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://rawaj-api.mnea2026.workers.dev; frame-src https://rawaj-470cf.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="theme-color" content="#160a30" />
 <script>/* حماية clickjacking حتى تتوفر هيدرات HTTP حقيقية: لا تُعرض المنصة داخل إطار موقع آخر */
 try{if(window.top!==window.self){try{window.top.location.replace(window.self.location.href);}catch(e){document.documentElement.style.display="none";}}}catch(e){}</script>
@@ -921,6 +921,12 @@ input:focus,select:focus,textarea:focus{background:var(--surface)}
 .auth-forgot{display:block;margin:14px auto 0;border:0;background:none;color:var(--gold-ink);
   font-weight:800;padding:10px;min-height:44px}
 .auth-note{color:var(--muted);font-size:.9rem;line-height:1.85;text-align:center;margin-top:16px}
+.auth-or{display:flex;align-items:center;gap:14px;margin:20px 0 4px;color:var(--muted);font-weight:700;font-size:.92rem}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;margin-top:14px;border-radius:16px;border:1.5px solid var(--line);background:#fff;color:#2a1453;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:0 6px 18px rgba(42,16,96,.10);transition:transform .15s,box-shadow .15s}
+.google-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(42,16,96,.16)}
+.google-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.google-btn svg{flex:none}
 .verify-mail{border:1px solid var(--line);border-radius:22px;overflow:hidden;margin:22px 0 6px;
   box-shadow:var(--shadow);text-align:center;background:#fff;color:#231b32}
 .verify-mail .vm-head{background:#14231c;border-top:7px solid #c9a227;padding:26px 20px 20px}
@@ -3135,6 +3141,8 @@ footer .contact-social .cs-title{color:#ffffff!important}
         <button type="submit" class="btn btn-primary gen-btn" id="authSubmitBtn">تسجيل الدخول</button>
       </form>
       <button type="button" class="auth-forgot" id="authForgotBtn">نسيت كلمة المرور؟</button>
+      <div class="auth-or" aria-hidden="true">أو</div>
+      <button type="button" class="google-btn" id="googleLoginBtn"><svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span id="googleLoginTxt">تسجيل الدخول بجوجل</span></button>
       
     </div>
 
@@ -5490,6 +5498,102 @@ footer .contact-social .cs-title{color:#ffffff!important}
     }).catch(function(){
       if (!sessionAlive(tag)) return; /* جلسة أحدث دخلت أثناء الاسترجاع: لا نمسحها */
       authUser = null; clearSession(); updateAccountUI();
+    });
+  })();
+
+  /* ---------- تسجيل الدخول بجوجل (Firebase GoogleAuthProvider) ---------- */
+  var firebaseSdkPromise = null;
+  function loadFirebaseSdk(){
+    if (window.firebase && window.firebase.auth) return Promise.resolve();
+    if (firebaseSdkPromise) return firebaseSdkPromise;
+    function loadScript(src){
+      return new Promise(function(resolve, reject){
+        var sc = document.createElement("script");
+        sc.src = src; sc.onload = resolve;
+        sc.onerror = function(){ reject(new Error("sdk")); };
+        document.head.appendChild(sc);
+      });
+    }
+    var base = "https://www.gstatic.com/firebasejs/10.14.1/";
+    firebaseSdkPromise = loadScript(base + "firebase-app-compat.js")
+      .then(function(){ return loadScript(base + "firebase-auth-compat.js"); })
+      .then(function(){
+        if (!window.firebase.apps.length) window.firebase.initializeApp(FIREBASE_CONFIG);
+      })
+      .catch(function(err){ firebaseSdkPromise = null; throw err; });
+    return firebaseSdkPromise;
+  }
+  function googleErrText(code){
+    var map = {
+      "auth/popup-closed-by-user":"أغلقت نافذة جوجل قبل إكمال تسجيل الدخول — جرّب مرة ثانية.",
+      "auth/cancelled-popup-request":"أُلغي طلب تسجيل الدخول — جرّب مرة ثانية.",
+      "auth/popup-blocked":"المتصفح منع نافذة جوجل — جرّب مرة ثانية.",
+      "auth/operation-not-allowed":"تسجيل الدخول بجوجل غير مفعّل بعد — جرّب بالإيميل أو بعد قليل.",
+      "auth/account-exists-with-different-credential":"هذا الإيميل مسجّل عندنا بكلمة مرور — سجّل دخولك بالإيميل وكلمة المرور.",
+      "auth/network-request-failed":"ما قدرنا نوصل لجوجل — تأكد من اتصالك بالإنترنت وجرّب مرة ثانية.",
+      "auth/user-disabled":"هذا الحساب موقوف حالياً — تواصل مع دعم رواج.",
+      "auth/too-many-requests":"محاولات كثيرة بوقت قصير — انتظر قليلاً ثم جرّب مرة ثانية."
+    };
+    return map[code] || "تعذّر تسجيل الدخول بجوجل — جرّب مرة ثانية أو سجّل بالإيميل.";
+  }
+  function finishGoogleLogin(fbUser){
+    return fbUser.getIdToken().then(function(idToken){
+      sessionEpoch++;
+      cloudLoadedUid = ""; lastSavedJson = "";
+      authUser = {
+        uid:fbUser.uid, email:fbUser.email || "", name:fbUser.displayName || "",
+        idToken:idToken, refreshToken:fbUser.refreshToken,
+        expiresAt:Date.now() + 3600 * 1000,
+        verified:true, /* بريد حسابات جوجل موثّق */
+        remember: !document.getElementById("authRemember") || document.getElementById("authRemember").checked
+      };
+      persistSession();
+      return lookupUser().catch(function(){}).then(function(){
+        authUser.verified = true;
+        enterAccount("أهلاً بك في رواج — دخلت بحساب جوجل ✓");
+      });
+    });
+  }
+  var googleBtn = $("googleLoginBtn");
+  if (googleBtn) googleBtn.addEventListener("click", function(){
+    var txt = $("googleLoginTxt");
+    googleBtn.disabled = true;
+    txt.textContent = "جارٍ فتح جوجل…";
+    setAuthMsg("authMsg", "");
+    function done(){ googleBtn.disabled = false; txt.textContent = "تسجيل الدخول بجوجل"; }
+    loadFirebaseSdk().then(function(){
+      var provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({prompt:"select_account"});
+      return window.firebase.auth().signInWithPopup(provider);
+    }).then(function(result){
+      done();
+      return finishGoogleLogin(result.user);
+    }).catch(function(err){
+      var code = err && err.code;
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment"){
+        /* بديل: تحويل كامل لصفحة جوجل ثم عودة */
+        try{ sessionStorage.setItem("rawaj-google-redirect", "1"); }catch(e){}
+        var provider = new window.firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({prompt:"select_account"});
+        return window.firebase.auth().signInWithRedirect(provider);
+      }
+      done();
+      setAuthMsg("authMsg", googleErrText(code));
+    });
+  });
+  /* إكمال تسجيل جوجل بعد العودة من التحويل */
+  (function googleRedirectResult(){
+    var pending = false;
+    try{ pending = sessionStorage.getItem("rawaj-google-redirect") === "1"; }catch(e){}
+    if (!pending) return;
+    try{ sessionStorage.removeItem("rawaj-google-redirect"); }catch(e){}
+    loadFirebaseSdk().then(function(){
+      return window.firebase.auth().getRedirectResult();
+    }).then(function(result){
+      if (result && result.user) return finishGoogleLogin(result.user);
+    }).catch(function(err){
+      openAccount("login");
+      setAuthMsg("authMsg", googleErrText(err && err.code));
     });
   })();
   $("authForm").addEventListener("submit", function(ev){
