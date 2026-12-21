@@ -527,6 +527,7 @@ async function readEntitlement(env, uid) {
     plan: f.plan?.stringValue || "free",
     credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
     creditPeriod: f.creditPeriod?.stringValue || "",
+    billingPeriod: (f.billingPeriod?.stringValue === "monthly" || f.billingPeriod?.stringValue === "yearly") ? f.billingPeriod.stringValue : null,
   } };
 }
 async function writeEntitlement(access, uid, ent) {
@@ -1162,7 +1163,7 @@ async function routeRequest(request, env, ctx) {
         const ownerEnt = await ensureOwnerEntitlement(env, user);
         const { ent } = ownerEnt ? { ent: ownerEnt } : await readEntitlement(env, user.sub);
         const ps = planState(ent);
-        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits });
+        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
       }
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
       if (url.pathname === "/auth/facebook/start" && request.method === "POST") return await socialStart(env, request, "facebook");

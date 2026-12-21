@@ -2180,6 +2180,12 @@ html[data-theme="light"] .nav-links a .ic-svg,html[data-theme="light"] aside a .
 .dd-group h4{margin:14px 6px 4px!important}
 .dd-item{padding:16px 16px!important;min-height:68px!important;gap:16px!important;border-radius:18px!important;align-items:center!important}
 @media(max-width:640px){.dd-panel{padding:18px 16px!important}.dd-item{padding:15px 14px!important}}
+
+/* اختيار شهري/سنوي واضح جداً */
+.billing-toggle{gap:10px!important;background:transparent!important;border:none!important;padding:0!important}
+.billing-toggle button{border-radius:16px!important;font-weight:800!important;transition:all .2s}
+.billing-toggle button[aria-pressed="false"]{background:var(--surface2)!important;color:var(--muted)!important;border:1px solid var(--line)!important;opacity:.65}
+.billing-toggle button[aria-pressed="true"]{background:linear-gradient(145deg,#ffd76a,#f2b63c)!important;color:#2a1060!important;border:2px solid #c98a0e!important;opacity:1;box-shadow:0 6px 20px rgba(242,182,60,.45);transform:scale(1.02)}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -4128,7 +4134,8 @@ html[data-theme="light"] .nav-links a .ic-svg,html[data-theme="light"] aside a .
     var grid = $("plansGrid"); grid.innerHTML = "";
     PLANS.forEach(function(p){
       var card = document.createElement("div");
-      card.className = "card plan" + (p.pop ? " pop" : "") + (state.plan === p.id ? " current" : "");
+      var isCurrentPlan = state.plan === p.id && (p.id === "free" || state.planPeriod === state.billing);
+      card.className = "card plan" + (p.pop ? " pop" : "") + (isCurrentPlan ? " current" : "");
       var price = state.billing === "monthly" ? p.monthly : p.yearly;
       var per = p.monthly === 0 ? "للأبد" : (state.billing === "monthly" ? "/ شهرياً" : "/ سنوياً");
       var save = (state.billing === "yearly" && p.monthly > 0)
@@ -4148,10 +4155,12 @@ html[data-theme="light"] .nav-links a .ic-svg,html[data-theme="light"] aside a .
         + "</ul>";
       var btn = document.createElement("button");
       btn.className = "btn " + (p.pop ? "btn-primary" : "btn-ghost");
-      btn.textContent = state.plan === p.id ? "خطتك الحالية ✓"
+      btn.textContent = isCurrentPlan ? "خطتك الحالية ✓"
+        : (state.plan === p.id && p.id !== "free" && state.planPeriod && state.planPeriod !== state.billing)
+          ? (state.planPeriod === "yearly" ? "اشتراكك سنوي — هاي الفترة الشهرية" : "اشتراكك شهري — هاي الفترة السنوية")
         : (p.id === "free" ? "ابدأ مجاناً" : "اشترك في " + p.name + " (الدفع قيد التفعيل)");
       btn.addEventListener("click", function(){
-        if (state.plan === p.id){ toast("هاي خطتك الحالية ✓"); return; }
+        if (isCurrentPlan){ toast("هاي خطتك الحالية ✓"); return; }
         toast(p.id === "free" ? "الخطة المجانية متاحة بعد تسجيل الدخول وتوثيق الإيميل"
           : "الدفع قيد التفعيل — خطتك ما بتتغير إلا بعد دفع مؤكد من الخادم");
       });
@@ -5421,6 +5430,7 @@ html[data-theme="light"] .nav-links a .ic-svg,html[data-theme="light"] aside a .
         if (!sessionAlive(tag)) return;
         if (ent && PLAN_CREDITS[ent.plan]){
           state.plan = ent.plan;
+          state.planPeriod = (ent.billingPeriod === "monthly" || ent.billingPeriod === "yearly") ? ent.billingPeriod : null;
           state.planName = ent.plan === "pro" ? "Pro" : ent.plan === "business" ? "الأعمال Business" : "المجانية";
           state.creditLimit = ent.limit; state.credits = ent.credits;
           $("planBadge").textContent = "الخطة: " + state.planName;
