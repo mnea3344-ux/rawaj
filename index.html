@@ -2341,6 +2341,36 @@ section.wrap{padding-top:34px!important;padding-bottom:52px!important}
  .home-hero{margin-top:72px;padding:44px!important}
  .hero-chars{top:-72px!important;height:calc(100% + 72px)!important;width:min(44%,520px)!important}
 }
+
+/* rawaj-slim-sidebar-clean-chars-2026-12: قائمة أنحف وأخف + صورة شخصيات نظيفة */
+.home-hero{overflow:hidden!important;margin-top:18px!important}
+.hero-chars{top:0!important;height:100%!important;margin-top:0!important;filter:none!important;
+ -webkit-mask-image:linear-gradient(to left,transparent 0,#000 18%)!important;
+ mask-image:linear-gradient(to left,transparent 0,#000 18%)!important;
+ object-fit:cover!important;object-position:center 12%!important}
+html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%)!important;mask-image:linear-gradient(to right,transparent 0,#000 18%)!important}
+@media(max-width:820px){.home-hero{margin-top:14px!important}.hero-chars{height:230px!important;margin-top:0!important;border-radius:22px!important;
+ -webkit-mask-image:none!important;mask-image:none!important}}
+@media(min-width:1024px){
+ body{padding-inline-start:240px!important}
+ .sidebar{width:240px!important;padding:18px 14px 14px!important;
+  background:linear-gradient(195deg,#3a2566 0%,#241547 60%,#180e33 100%)!important;
+  box-shadow:8px 0 26px rgba(18,10,38,.20)!important}
+ .side-brand{gap:10px!important;padding:2px 4px 14px!important;margin-bottom:12px!important}
+ .side-brand .brand-mark{width:44px!important;height:44px!important;border-radius:14px!important;box-shadow:0 8px 20px rgba(0,0,0,.35),0 0 16px rgba(242,182,60,.25)!important}
+ .side-brand>span:last-child{font-size:1.45rem!important}
+ .side-brand small{font-size:.6rem!important;letter-spacing:.38em!important;margin-top:2px!important}
+ .side-search{min-height:42px!important;border-radius:12px!important;font-size:.9rem!important}
+ .side-group{padding-top:14px!important;font-size:.72rem!important;letter-spacing:.04em}
+ .side-link{min-height:42px!important;padding:8px 10px!important;font-size:.94rem!important;border-radius:12px!important;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);margin-bottom:5px}
+ .side-link:hover{transform:none!important;background:rgba(242,182,60,.16)!important}
+ .side-ic{width:30px!important;height:30px!important;border-radius:9px!important}
+ .side-account{min-height:48px!important;border-radius:14px!important;font-size:.92rem!important}
+ .home-hero{margin-top:22px!important;padding:36px!important}
+ .hero-chars{top:0!important;height:100%!important;width:min(38%,430px)!important}
+ .toast{inset-inline-start:264px!important}
+}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
