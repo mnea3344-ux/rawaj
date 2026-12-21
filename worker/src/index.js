@@ -528,18 +528,23 @@ async function readEntitlement(env, uid) {
     credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
     creditPeriod: f.creditPeriod?.stringValue || "",
     billingPeriod: (f.billingPeriod?.stringValue === "monthly" || f.billingPeriod?.stringValue === "yearly") ? f.billingPeriod.stringValue : null,
+    expiresAt: f.expiresAt?.timestampValue || null,
   } };
 }
 async function writeEntitlement(access, uid, ent) {
-  const res = await fetch(entitlementDocUrl(uid) + "?updateMask.fieldPaths=plan&updateMask.fieldPaths=credits&updateMask.fieldPaths=creditPeriod&updateMask.fieldPaths=updatedAt", {
+  const fields = {
+    plan: { stringValue: ent.plan },
+    credits: { integerValue: String(ent.credits) },
+    creditPeriod: { stringValue: ent.creditPeriod },
+    updatedAt: { timestampValue: new Date().toISOString() },
+  };
+  if (ent.billingPeriod) fields.billingPeriod = { stringValue: ent.billingPeriod };
+  if (ent.expiresAt) fields.expiresAt = { timestampValue: ent.expiresAt };
+  const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`).join("&");
+  const res = await fetch(entitlementDocUrl(uid) + "?" + mask, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ fields: {
-      plan: { stringValue: ent.plan },
-      credits: { integerValue: String(ent.credits) },
-      creditPeriod: { stringValue: ent.creditPeriod },
-      updatedAt: { timestampValue: new Date().toISOString() },
-    } }),
+    body: JSON.stringify({ fields }),
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
@@ -565,6 +570,32 @@ async function ensureOwnerEntitlement(env, user) {
   await writeEntitlement(access, user.sub, upgraded);
   return upgraded;
 }
+// منح مجاني محدد المدة بقرار صاحب الموقع: قائمة COMP_GRANTS_JSON السرية
+// (Worker secret) بصيغة [{"email":"...","plan":"business","billingPeriod":"yearly","expiresAt":"ISO"}]
+// لا بريد في الكود العام. يطبق عند أول دخول موثّق بنفس البريد، وينتهي بتاريخه.
+async function ensureCompGrant(env, user) {
+  const email = String(user?.email || "").trim().toLowerCase();
+  if (!email || !user?.email_verified || !env.COMP_GRANTS_JSON) return null;
+  let grants;
+  try { grants = JSON.parse(env.COMP_GRANTS_JSON); } catch { return null; }
+  if (!Array.isArray(grants)) return null;
+  const g = grants.find((x) => String(x?.email || "").trim().toLowerCase() === email
+    && Object.hasOwn(PLAN_CREDITS, x?.plan) && x.plan !== "free"
+    && x?.expiresAt && Date.parse(x.expiresAt) > Date.now());
+  if (!g) return null;
+  const { access, ent } = await readEntitlement(env, user.sub);
+  const period = new Date().toISOString().slice(0, 7);
+  const billingPeriod = g.billingPeriod === "monthly" ? "monthly" : "yearly";
+  if (ent && ent.plan === g.plan && ent.billingPeriod === billingPeriod && ent.expiresAt === g.expiresAt) return ent;
+  const credits = ent && ent.plan === g.plan && ent.creditPeriod === period && typeof ent.credits === "number"
+    ? ent.credits : PLAN_CREDITS[g.plan];
+  const granted = { plan: g.plan, credits, creditPeriod: period, billingPeriod, expiresAt: g.expiresAt };
+  await writeEntitlement(access, user.sub, granted);
+  return granted;
+}
+async function ensureGrantedEntitlement(env, user) {
+  return (await ensureOwnerEntitlement(env, user)) || (await ensureCompGrant(env, user));
+}
 async function reserveCredit(env, uid) {
   const access = await googleAccessToken(env);
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -574,7 +605,8 @@ async function reserveCredit(env, uid) {
       const f = doc.fields || {};
       ent = { plan: f.plan?.stringValue || "free",
         credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
-        creditPeriod: f.creditPeriod?.stringValue || "" };
+        creditPeriod: f.creditPeriod?.stringValue || "",
+        expiresAt: f.expiresAt?.timestampValue || null };
     } else if (res.status !== 404) throw new Error("entitlement_read_failed");
     const ps = planState(ent);
     if (ps.credits <= 0) return { access, ps, reserved: false };
@@ -609,7 +641,8 @@ async function refundCredit(env, uid, plan, period) {
       const f = doc.fields || {};
       const ent = { plan: f.plan?.stringValue || plan,
         credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
-        creditPeriod: f.creditPeriod?.stringValue || period };
+        creditPeriod: f.creditPeriod?.stringValue || period,
+        expiresAt: f.expiresAt?.timestampValue || null };
       const ps = planState(ent);
       if (ps.credits >= ps.limit) return true;
       const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
@@ -681,7 +714,8 @@ async function reconcilePendingRefunds(env, uid) {
 }
 function planState(work) {
   // work here is the server-only entitlement, never client-writable data.
-  const plan = work && Object.hasOwn(PLAN_CREDITS, work.plan) ? work.plan : "free";
+  const expired = work && work.expiresAt && Date.parse(work.expiresAt) <= Date.now();
+  const plan = !expired && work && Object.hasOwn(PLAN_CREDITS, work.plan) ? work.plan : "free";
   const limit = PLAN_CREDITS[plan];
   const period = new Date().toISOString().slice(0, 7);
   let credits = work && typeof work.credits === "number" ? work.credits : limit;
@@ -816,7 +850,7 @@ async function aiChat(env, request) {
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (!clean.length) return json(env, request, 400, { error: "empty" });
   await reconcilePendingRefunds(env, user.sub);
-  await ensureOwnerEntitlement(env, user);
+  await ensureGrantedEntitlement(env, user);
   const reserved = await reserveCredit(env, user.sub);
   const ps = reserved.ps;
   if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
@@ -1160,7 +1194,7 @@ async function routeRequest(request, env, ctx) {
         const user = await verifyIdToken(request);
         if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
         await reconcilePendingRefunds(env, user.sub);
-        const ownerEnt = await ensureOwnerEntitlement(env, user);
+        const ownerEnt = await ensureGrantedEntitlement(env, user);
         const { ent } = ownerEnt ? { ent: ownerEnt } : await readEntitlement(env, user.sub);
         const ps = planState(ent);
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
