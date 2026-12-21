@@ -2172,6 +2172,14 @@ html[data-theme] input[type="checkbox"],html[data-theme] input[type="radio"]{acc
 /* أيقونات القوائم ذهبية واضحة */
 .nav-links a .ic-svg,.side-nav a .ic-svg,aside a .ic-svg{color:#f2b63c!important;stroke:#f2b63c!important;filter:drop-shadow(0 0 5px rgba(242,182,60,.55))}
 html[data-theme="light"] .nav-links a .ic-svg,html[data-theme="light"] aside a .ic-svg{color:#b97a06!important;stroke:#b97a06!important;filter:none}
+
+/* تباعد مريح بين خيارات قائمة الأقسام المنسدلة */
+.dd-panel{padding:22px!important}
+.dd-groups{gap:18px 30px!important}
+.dd-group{display:flex;flex-direction:column;gap:10px}
+.dd-group h4{margin:14px 6px 4px!important}
+.dd-item{padding:16px 16px!important;min-height:68px!important;gap:16px!important;border-radius:18px!important;align-items:center!important}
+@media(max-width:640px){.dd-panel{padding:18px 16px!important}.dd-item{padding:15px 14px!important}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
