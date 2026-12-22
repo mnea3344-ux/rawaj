@@ -3648,6 +3648,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     <div class="set-list">
       <a class="set-row2" href="#social"><span class="set-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span class="set-txt"><b>ربط الحسابات</b><small>فيسبوك وإنستغرام</small></span><span class="set-chev">‹</span></a>
       <button type="button" class="set-row2" id="setPassBtn"><span class="set-ic" style="--c:#5f28bf"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b><small>يُرسل رابط إلى بريدك الإلكتروني</small></span><span class="set-chev">‹</span></button>
+      <button type="button" class="set-row2" id="setDevicesBtn"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>الأجهزة المرتبطة</b><small>الأجهزة المسجلة على حسابك</small></span><span class="set-chev">‹</span></button><div id="devicesPanel" hidden style="padding:8px 4px"></div>
       <button type="button" class="set-row2" id="setRevokeBtn"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تسجيل الخروج من كل الأجهزة</b><small>إنهاء جميع الجلسات</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2" id="accLogoutBtn2"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b><small>خروج من هذا الجهاز بس</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2 danger" id="setDeleteBtn"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b><small>حذف نهائي للحساب والبيانات</small></span><span class="set-chev">‹</span></button>
@@ -6013,6 +6014,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       if (ps2) ps2.textContent = "يُرسل رابط إلى بريدك الإلكتروني";
     }
     updateSyncStatus();
+    registerDevice();
     updateChatContext();
     if (window.__rawajAccountUpdate) window.__rawajAccountUpdate(authUser, state, planLimits());
   }
@@ -6598,6 +6600,81 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         });
       });
     }, true);
+  })();
+
+  /* الأجهزة المرتبطة */
+  function rawajDeviceId(){
+    var id = ""; try{ id = localStorage.getItem("rawaj-device-id") || ""; }catch(e){}
+    if (!id){ id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+      try{ localStorage.setItem("rawaj-device-id", id); }catch(e){} }
+    return id;
+  }
+  function rawajDeviceLabel(){
+    var ua = navigator.userAgent || "";
+    var os = /Android/i.test(ua) ? "أندرويد" : /iPhone|iPad/i.test(ua) ? "آيفون/آيباد" : /Windows/i.test(ua) ? "ويندوز" : /Mac/i.test(ua) ? "ماك" : "جهاز";
+    var br = /Edg/i.test(ua) ? "Edge" : /OPR|Opera/i.test(ua) ? "Opera" : /Chrome/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : /Firefox/i.test(ua) ? "Firefox" : "متصفح";
+    return { label: os, browser: br };
+  }
+  var deviceRegisteredFor = "";
+  function registerDevice(){
+    if (!authUser || !authUser.verified || deviceRegisteredFor === authUser.uid) return;
+    deviceRegisteredFor = authUser.uid;
+    var info = rawajDeviceLabel(), tag = sessionTag();
+    ensureToken().then(function(token){
+      return fetch(RAWAJ_API_BASE + "/devices/register", { method:"POST",
+        headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + token },
+        body: JSON.stringify({ deviceId: rawajDeviceId(), label: info.label, browser: info.browser }) });
+    }).then(function(r){ return r.json().catch(function(){ return {}; }); }).then(function(d){
+      if (d && d.revoked && sessionAlive(tag)){ toast("تم إنهاء جلسة هذا الجهاز."); logout(); }
+    }).catch(function(){ deviceRegisteredFor = ""; });
+  }
+  (function(){
+    var btn = $("setDevicesBtn"), panel = $("devicesPanel"); if(!btn || !panel) return;
+    btn.addEventListener("click", function(){
+      if (!authUser || !authUser.verified){ toast("سجّل دخولك أولاً."); return; }
+      if (!panel.hidden){ panel.hidden = true; return; }
+      panel.hidden = false; panel.textContent = "جارٍ تحميل الأجهزة…";
+      registerDevice();
+      ensureToken().then(function(token){
+        return fetch(RAWAJ_API_BASE + "/devices/list", { method:"POST",
+          headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + token }, body:"{}" });
+      }).then(function(r){ return r.json(); }).then(function(d){
+        var list = (d && d.devices) || [], mine = rawajDeviceId();
+        if (!list.length){ panel.textContent = "ما في أجهزة مسجلة بعد — حدّث الصفحة وجرّب."; return; }
+        panel.innerHTML = "";
+        list.forEach(function(dev){
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid rgba(128,110,180,.18)";
+          var when = dev.lastSeen ? new Date(dev.lastSeen).toLocaleString("ar") : "";
+          var txt = document.createElement("div"); txt.style.flex = "1";
+          txt.innerHTML = "<b></b><br><small></small>";
+          txt.querySelector("b").textContent = dev.label + (dev.browser ? " · " + dev.browser : "") + (dev.deviceId === mine ? " — الجهاز الحالي" : "");
+          txt.querySelector("small").textContent = "آخر دخول: " + when;
+          row.appendChild(txt);
+          if (dev.deviceId !== mine){
+            var end = document.createElement("button");
+            end.type = "button"; end.className = "btn btn-ghost"; end.textContent = "إنهاء الجلسة";
+            end.style.cssText = "min-height:38px;padding:0 14px";
+            end.addEventListener("click", function(){
+              end.disabled = true;
+              ensureToken().then(function(token){
+                return fetch(RAWAJ_API_BASE + "/devices/revoke", { method:"POST",
+                  headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + token },
+                  body: JSON.stringify({ deviceId: dev.deviceId }) });
+              }).then(function(){ row.remove(); toast("تم إنهاء جلسة الجهاز."); })
+              .catch(function(){ end.disabled = false; toast("تعذّر إنهاء الجلسة."); });
+            });
+            row.appendChild(end);
+          }
+          panel.appendChild(row);
+        });
+        var all = document.createElement("button");
+        all.type = "button"; all.className = "btn btn-ghost"; all.textContent = "إنهاء جلسات كل الأجهزة";
+        all.style.cssText = "min-height:40px;padding:0 16px;margin-top:10px";
+        all.addEventListener("click", function(){ var r = $("setRevokeBtn"); if (r) r.click(); });
+        panel.appendChild(all);
+      }).catch(function(){ panel.textContent = "تعذّر تحميل الأجهزة — جرّب مرة ثانية."; });
+    });
   })();
   /* إنهاء كل الجلسات: إبطال رموز الدخول على كل الأجهزة */
   (function(){

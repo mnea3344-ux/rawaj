@@ -284,6 +284,69 @@ async function userValidSince(env, uid) {
   validSinceCache.set(uid, { v, at: Date.now() });
   return v;
 }
+// ---------- الأجهزة المرتبطة ----------
+function deviceDocUrl(uid, deviceId) {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/deviceSessions/${encodeURIComponent(uid + "__" + deviceId)}`;
+}
+async function devicesRegister(env, request) {
+  const user = await verifyIdToken(request, env);
+  const body = await readJsonBody(request);
+  const deviceId = String(body.deviceId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (!deviceId) return json(env, request, 400, { error: "bad_device" });
+  const access = await googleAccessToken(env);
+  const url = deviceDocUrl(user.sub, deviceId);
+  const cur = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+  const curData = cur.ok ? await cur.json().catch(() => ({})) : {};
+  const f = curData.fields || {};
+  const revoked = !!(f.revoked && f.revoked.booleanValue);
+  const revokedAt = f.revokedAt && f.revokedAt.timestampValue ? Date.parse(f.revokedAt.timestampValue) / 1000 : 0;
+  if (revoked && revokedAt >= (user.auth_time || 0)) return json(env, request, 200, { ok: true, revoked: true });
+  const now = new Date().toISOString();
+  const fields = {
+    uid: { stringValue: user.sub }, deviceId: { stringValue: deviceId },
+    label: { stringValue: String(body.label || "جهاز").slice(0, 80) },
+    browser: { stringValue: String(body.browser || "").slice(0, 40) },
+    lastSeen: { timestampValue: now }, revoked: { booleanValue: false },
+  };
+  const mask = Object.keys(fields).map((k) => "updateMask.fieldPaths=" + k).join("&");
+  const res = await fetch(url + "?" + mask, { method: "PATCH",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields }) });
+  if (!res.ok) return json(env, request, 502, { error: "device_register_failed" });
+  return json(env, request, 200, { ok: true, revoked: false });
+}
+async function devicesList(env, request) {
+  const user = await verifyIdToken(request, env);
+  const access = await googleAccessToken(env);
+  const q = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+    { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 50 } }) });
+  if (!q.ok) return json(env, request, 502, { error: "devices_failed" });
+  const rows = await q.json();
+  const devices = (Array.isArray(rows) ? rows : []).filter((r) => r.document).map((r) => {
+    const f = r.document.fields || {};
+    return { deviceId: f.deviceId?.stringValue || "", label: f.label?.stringValue || "جهاز",
+      browser: f.browser?.stringValue || "", lastSeen: f.lastSeen?.timestampValue || "",
+      revoked: !!(f.revoked && f.revoked.booleanValue) };
+  }).filter((d) => d.deviceId && !d.revoked)
+    .sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
+  return json(env, request, 200, { ok: true, devices });
+}
+async function devicesRevoke(env, request) {
+  const user = await verifyIdToken(request, env);
+  if (await rateLimitedDurable(env, "devrevoke:" + user.sub, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  const body = await readJsonBody(request);
+  const deviceId = String(body.deviceId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (!deviceId) return json(env, request, 400, { error: "bad_device" });
+  const access = await googleAccessToken(env);
+  const now = new Date().toISOString();
+  const res = await fetch(deviceDocUrl(user.sub, deviceId) + "?updateMask.fieldPaths=revoked&updateMask.fieldPaths=revokedAt",
+    { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { revoked: { booleanValue: true }, revokedAt: { timestampValue: now } } }) });
+  if (!res.ok) return json(env, request, 502, { error: "revoke_failed" });
+  return json(env, request, 200, { ok: true, revoked: true });
+}
 // إنهاء كل الجلسات من الخادم: validSince=الآن يبطل رموز التحديث عند Firebase،
 // وcheckRevoked أعلاه يرفض رموز الدخول القديمة فوراً عندنا.
 async function revokeSessions(env, request) {
@@ -1624,6 +1687,9 @@ async function routeRequest(request, env, ctx) {
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
       }
       if (url.pathname === "/pay/binance/verify" && request.method === "POST") return await binanceVerify(env, request);
+      if (url.pathname === "/devices/register" && request.method === "POST") return await devicesRegister(env, request);
+      if (url.pathname === "/devices/list" && request.method === "POST") return await devicesList(env, request);
+      if (url.pathname === "/devices/revoke" && request.method === "POST") return await devicesRevoke(env, request);
       if (url.pathname === "/revoke-sessions" && request.method === "POST") return await revokeSessions(env, request);
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
       if (url.pathname === "/auth/x/start" && request.method === "GET") return await xLoginStart(env);
