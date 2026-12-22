@@ -2443,6 +2443,70 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
 .home-greet .sub-badge,.profile-txt h2 .sub-badge{flex:none;margin-inline-start:2px!important}
 .name-edit{display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap}
 </style>
+<style>/* rawaj-metronic-sidebar-plans-2026-12: قائمة كمبيوتر نظيفة مثل الأوقاف + بطاقات خطط مرتبة */
+@media(min-width:1024px){
+ body{padding-inline-start:264px!important}
+ .sidebar{width:264px!important;padding:22px 16px 16px!important;
+  background:linear-gradient(180deg,#241547 0%,#1a0f38 100%)!important;
+  border-inline-end:1px solid rgba(242,182,60,.28)!important;box-shadow:none!important}
+ .side-brand{gap:12px!important;padding:2px 8px 18px!important;margin-bottom:14px!important;
+  border-bottom:1px solid rgba(255,255,255,.09)!important}
+ .side-brand .brand-mark{width:44px!important;height:44px!important;border-radius:13px!important;
+  box-shadow:0 0 0 1px rgba(242,182,60,.5)!important}
+ .side-brand>span:last-child{font-size:1.5rem!important;line-height:1.25!important}
+ .side-brand small{font-size:.62rem!important;letter-spacing:.5em!important;margin-top:8px!important}
+ .side-search{min-height:42px!important;border-radius:10px!important;font-size:.9rem!important;
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;
+  color:#cfc3ee!important;margin-bottom:8px!important;box-shadow:none!important}
+ .side-search kbd{background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.14)!important;color:#cfc3ee!important}
+ .side-nav{gap:1px!important;padding-bottom:14px!important}
+ .side-group{color:#9d8fc7!important;font-size:.72rem!important;font-weight:800!important;
+  letter-spacing:.08em!important;padding:18px 12px 7px!important;text-shadow:none!important}
+ html[data-theme] .sidebar .side-group{color:#9d8fc7!important}
+ .side-link{min-height:42px!important;padding:9px 12px!important;margin-bottom:1px!important;
+  font-size:.95rem!important;font-weight:600!important;color:#ddd3f5!important;
+  background:transparent!important;border:none!important;border-radius:9px!important;
+  box-shadow:none!important;position:relative;gap:11px!important}
+ .side-link:hover{background:rgba(255,255,255,.06)!important;color:#fff!important;transform:none!important}
+ .side-link.active{background:rgba(242,182,60,.15)!important;color:#ffd76a!important;font-weight:800!important;
+  box-shadow:none!important}
+ .side-link.active::before{content:"";position:absolute;inset-inline-start:-16px;top:9px;bottom:9px;
+  width:3px;border-radius:99px;background:#f2b63c}
+ .side-ic{width:22px!important;height:22px!important;background:transparent!important;
+  border-radius:0!important;box-shadow:none!important;color:#b7a6e3!important}
+ .sidebar .side-nav a .side-ic .ic-svg{width:21px!important;height:21px!important;color:inherit!important;stroke:currentColor!important;filter:none!important}
+ .side-link:hover .side-ic{color:#ffd76a!important}
+ .side-link.active .side-ic{color:#ffd76a!important}
+ .sidebar .side-nav a.side-link.active .ic-svg{color:#ffd76a!important;stroke:#ffd76a!important;filter:none!important}
+ .side-foot{border-top:1px solid rgba(255,255,255,.09)!important;padding-top:14px!important;gap:10px!important}
+ .side-account{min-height:48px!important;border-radius:10px!important;
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important}
+ .side-account:hover{background:rgba(255,255,255,.1)!important}
+ .side-foot .plan-badge{flex:1 1 auto;text-align:center;padding:7px 12px!important;font-size:.8rem!important;
+  font-weight:800!important;border-radius:9px!important;background:rgba(242,182,60,.14)!important;
+  border:1px solid rgba(242,182,60,.35)!important;color:#ffd76a!important;white-space:nowrap}
+ .plan.current{outline:2px solid #f2b63c!important;outline-offset:-2px}
+ .plan.clickable{transition:transform .18s ease,box-shadow .18s ease}
+ .plan.clickable:hover{transform:translateY(-3px)}
+ .toast{inset-inline-start:288px!important}
+}
+/* بطاقات الخطط: محاذاة موحدة وأزرار بنفس المستوى */
+.plans{align-items:stretch!important}
+.plan{padding:34px 30px 30px!important;height:100%}
+.plan.pop{transform:none!important}
+.plan h3{font-size:1.3rem!important;line-height:1.4!important;min-height:1.4em;overflow-wrap:normal!important;word-break:normal!important}
+.plan .desc{min-height:3.6em;margin:8px 0 18px!important;line-height:1.8!important;overflow-wrap:normal!important}
+.plan .price{line-height:1.2!important;min-height:1.2em}
+.plan .save-note{min-height:1.6em;margin-top:6px!important}
+.plan .plan-renew-note{min-height:1.7em;line-height:1.7!important}
+.plan ul{margin:18px 0 26px!important;flex:1}
+.plan li{position:relative;padding:7px 0!important;padding-inline-start:26px!important;
+ line-height:1.75!important;overflow-wrap:normal!important;word-break:normal!important}
+.plan li::before{position:absolute;inset-inline-start:2px;top:7px}
+.plan .btn{width:100%;min-height:52px!important;margin-top:auto!important;
+ display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.5}
+@media(max-width:960px){.plan .desc{min-height:0}.plan{height:auto}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
