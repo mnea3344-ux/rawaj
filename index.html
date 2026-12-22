@@ -6615,6 +6615,35 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     var br = /Edg/i.test(ua) ? "Edge" : /OPR|Opera/i.test(ua) ? "Opera" : /Chrome/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : /Firefox/i.test(ua) ? "Firefox" : "متصفح";
     return { label: os, browser: br };
   }
+  function verifyIdentityForDevice(){
+    return new Promise(function(resolve){
+      if (authUser.hasPassword){
+        var box = document.createElement("div");
+        box.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 6px";
+        box.innerHTML = '<span style="flex:1 1 100%;font-weight:700">لإثبات هويتك، اكتب كلمة سر حسابك:</span>' +
+          '<input type="password" placeholder="كلمة السر" autocomplete="current-password" style="min-height:42px;padding:0 12px;border-radius:12px;flex:1 1 180px">' +
+          '<button type="button" class="btn btn-primary" style="min-height:42px;padding:0 16px">تأكيد</button>' +
+          '<button type="button" class="btn btn-ghost" style="min-height:42px;padding:0 14px">إلغاء</button>';
+        var panel = $("devicesPanel"); panel.appendChild(box);
+        var input = box.querySelector("input"); input.focus();
+        box.querySelectorAll("button")[1].addEventListener("click", function(){ box.remove(); resolve(false); });
+        box.querySelectorAll("button")[0].addEventListener("click", function(){
+          identityCall("signInWithPassword", { email: authUser.email, password: input.value, returnSecureToken: true })
+            .then(function(d){ box.remove(); resolve(d.localId === authUser.uid); })
+            .catch(function(){ toast("كلمة السر غير صحيحة."); });
+        });
+      } else {
+        var key = (authUser.providers || []).indexOf("google.com") >= 0 ? "google" :
+                  (authUser.providers || []).indexOf("yahoo.com") >= 0 ? "yahoo" : null;
+        if (!key){ toast("أضف كلمة سر أولاً أو سجّل دخولك من جديد لإثبات هويتك."); resolve(false); return; }
+        loadFirebaseSdk().then(function(){
+          return window.firebase.auth().signInWithPopup(makeSocialProvider(key));
+        }).then(function(result){
+          resolve(!!result.user && result.user.uid === authUser.uid);
+        }).catch(function(){ toast("ما اكتمل إثبات الهوية."); resolve(false); });
+      }
+    });
+  }
   var deviceRegisteredFor = "";
   function registerDevice(){
     if (!authUser || !authUser.verified || deviceRegisteredFor === authUser.uid) return;
@@ -6656,6 +6685,8 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
             end.type = "button"; end.className = "btn btn-ghost"; end.textContent = "إنهاء الجلسة";
             end.style.cssText = "min-height:38px;padding:0 14px";
             end.addEventListener("click", function(){
+              verifyIdentityForDevice().then(function(ok){
+              if (!ok) return;
               end.disabled = true;
               ensureToken().then(function(token){
                 return fetch(RAWAJ_API_BASE + "/devices/revoke", { method:"POST",
@@ -6663,6 +6694,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
                   body: JSON.stringify({ deviceId: dev.deviceId }) });
               }).then(function(){ row.remove(); toast("تم إنهاء جلسة الجهاز."); })
               .catch(function(){ end.disabled = false; toast("تعذّر إنهاء الجلسة."); });
+              });
             });
             row.appendChild(end);
           }
