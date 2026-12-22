@@ -2435,8 +2435,12 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
 .plan.clickable{cursor:pointer}
 .sub-badge{width:18px!important;height:18px!important;margin-inline-start:5px!important;vertical-align:middle!important}
 .sub-badge.business{width:20px!important;height:20px!important;vertical-align:middle!important}
-.home-greet,.profile-txt h2{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
-.home-greet>span:first-child,.profile-txt h2>span:first-child{min-width:0}
+.home-head>div,.profile-txt{min-width:0;flex:1}
+.home-greet,.profile-txt h2{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;white-space:nowrap}
+.home-greet{font-size:clamp(1.22rem,5.6vw,2.5rem)}
+.profile-txt h2{font-size:clamp(1.18rem,5.2vw,2.1rem)}
+.home-greet>span:first-child,.profile-txt h2>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-greet .sub-badge,.profile-txt h2 .sub-badge{flex:none;margin-inline-start:2px!important}
 .name-edit{display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap}
 </style>
 </head>
