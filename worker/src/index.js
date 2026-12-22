@@ -196,7 +196,7 @@ async function readyCheck(env, request) {
     } catch { checks.firestore = "down"; }
   }
   const ok = checks.firestore === "ok" && checks.firebase === "configured";
-  const body = { ok, service: "rawaj-api", checks, time: new Date().toISOString() };
+  const body = { ok };
   readyCache = { at: Date.now(), status: ok ? 200 : 503, body };
   logEvent("ready_check", { ok, firestore: checks.firestore });
   return json(env, request, readyCache.status, body);
