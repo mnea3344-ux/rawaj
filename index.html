@@ -7896,6 +7896,123 @@ window.__rawajSetLang=apply;
 })();
 </script>
 <!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-save-confirm-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 -->
+
+<style id="rawaj-ux5-style">
+:root{--kb:0px}
+body{padding-bottom:var(--kb)}
+#rawajOfflineBar{position:fixed;inset-inline:12px;bottom:calc(84px + var(--kb));z-index:9999;background:#2a1060;color:#fff;border:1px solid #f2b63c;border-radius:14px;padding:10px 14px;display:none;align-items:center;gap:10px;justify-content:space-between;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#rawajOfflineBar button{background:#f2b63c;color:#2a1060;border:0;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer}
+@media (max-width:1023px){dialog,.modal,.sheet{max-height:calc(100dvh - var(--kb) - 16px)!important}}
+</style>
+<div id="rawajOfflineBar" role="alert"><span>انقطع الاتصال — بياناتك محفوظة، جرّب من جديد.</span><button type="button" id="rawajRetryBtn">إعادة المحاولة</button></div>
+<script id="rawaj-ux5-2026-12">
+(function(){
+"use strict";
+/* 1) مهلة تحميل: ما في شاشة تلف للأبد */
+if(window.fetch && !window.__rawajFetchTimeout){
+  window.__rawajFetchTimeout=true;
+  var origFetch=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    init=init||{};
+    if(init.signal || !window.AbortController) return origFetch(input,init);
+    var url=typeof input==="string"?input:(input&&input.url)||"";
+    var ms=url.indexOf("/ai/")>=0?90000:25000;
+    var ctl=new AbortController(); init.signal=ctl.signal;
+    var timer=setTimeout(function(){try{ctl.abort()}catch(e){}},ms);
+    return origFetch(input,init).then(function(r){clearTimeout(timer);return r;},
+      function(e){clearTimeout(timer);throw e;});
+  };
+}
+var bar=document.getElementById("rawajOfflineBar");
+function netState(){ if(bar) bar.style.display=navigator.onLine?"none":"flex"; }
+window.addEventListener("offline",netState); window.addEventListener("online",netState); netState();
+var retry=document.getElementById("rawajRetryBtn");
+if(retry) retry.addEventListener("click",function(){ if(navigator.onLine) location.reload(); else netState(); });
+
+/* 4) الأرقام العربية ٠١٢٣ والمشرقية ۰۱۲۳ في الحقول الرقمية */
+function normDigits(v){return String(v).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)})
+  .replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d)}).replace(/٫/g,".").replace(/٬/g,"");}
+function numericField(el){
+  if(!el||!el.id) return false;
+  var t=(el.getAttribute("type")||"").toLowerCase();
+  return t==="number"||t==="tel"||/price|budget|cost|cpc|conv|phone|qty|quantity|amount/i.test(el.id);
+}
+document.querySelectorAll('input[type="number"]').forEach(function(el){
+  el.setAttribute("type","text"); el.setAttribute("inputmode","decimal"); el.setAttribute("dir","ltr");
+});
+document.addEventListener("input",function(e){
+  var el=e.target;
+  if(numericField(el)){
+    var v=normDigits(el.value);
+    if(v!==el.value){var pos=el.selectionStart; el.value=v; try{el.setSelectionRange(pos,pos)}catch(err){}}
+  }
+},true);
+
+/* 2) حفظ مسودة النماذج أول بأول (بدون كلمات سر/إيميل/بحث/TxID) */
+var KEY="rawaj-drafts-v1", drafts={};
+try{drafts=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){drafts={}}
+var now=Date.now();
+Object.keys(drafts).forEach(function(k){ if(!drafts[k]||now-(drafts[k].t||0)>7*864e5) delete drafts[k]; });
+function draftable(el){
+  if(!el||!el.id||!el.matches||!el.matches("input,textarea,select")) return false;
+  var t=(el.getAttribute("type")||"").toLowerCase();
+  if(["password","email","search","file","checkbox","radio","hidden"].indexOf(t)>=0) return false;
+  if(/auth|txid|delete|search|password/i.test(el.id)) return false;
+  return true;
+}
+document.querySelectorAll("input,textarea,select").forEach(function(el){
+  if(draftable(el)&&drafts[el.id]&&drafts[el.id].v!=null&&drafts[el.id].v!==""){
+    el.value=drafts[el.id].v;
+  }
+});
+var saveTimer=null;
+document.addEventListener("input",function(e){
+  var el=e.target; if(!draftable(el)) return;
+  drafts[el.id]={v:el.value,t:Date.now()};
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(drafts))}catch(err){}},250);
+},true);
+document.addEventListener("change",function(e){
+  var el=e.target; if(!draftable(el)||el.tagName!=="SELECT") return;
+  drafts[el.id]={v:el.value,t:Date.now()};
+  try{localStorage.setItem(KEY,JSON.stringify(drafts))}catch(err){}
+},true);
+
+/* 3) الكيبورد ما يغطي الزر */
+function kb(){
+  if(!window.visualViewport) return;
+  var h=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
+  document.documentElement.style.setProperty("--kb",(h>80?h:0)+"px");
+}
+if(window.visualViewport){visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);kb();}
+document.addEventListener("focusin",function(e){
+  var el=e.target;
+  if(el&&el.matches&&el.matches("input,textarea,select")){
+    setTimeout(function(){try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(err){}},350);
+  }
+});
+
+/* 5) منع الضغط المزدوج على أزرار الإرسال/الحفظ/الدفع */
+document.addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest("button"):null;
+  if(!btn||btn.disabled||btn.id==="binanceVerifyBtn") return;
+  var label=(btn.textContent||"").trim();
+  if(!/حفظ|إرسال|ارسال|تفعيل|اشترك|توليد|إنشاء|انشاء|دفع|حذف|إضافة|اضافة|نشر|تأكيد|تاكيد|save|send|pay|submit|create|delete/i.test(label)) return;
+  if(btn.dataset.rawajGuard) {e.preventDefault();e.stopPropagation();return;}
+  btn.dataset.rawajGuard="1";
+  setTimeout(function(){
+    if(!btn.disabled){ /* المعالج ما قفل الزر: اقفله لحظة ضد التكرار */
+      btn.disabled=true;
+      setTimeout(function(){btn.disabled=false;delete btn.dataset.rawajGuard;},900);
+    } else {
+      var iv=setInterval(function(){if(!btn.disabled){delete btn.dataset.rawajGuard;clearInterval(iv);}},300);
+      setTimeout(function(){clearInterval(iv);delete btn.dataset.rawajGuard;},30000);
+    }
+  },0);
+},true);
+})();
+</script>
+<!-- rawaj-ux5-2026-12 -->
 </body>
 </html>
 
