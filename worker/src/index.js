@@ -1442,6 +1442,151 @@ async function firebaseAuthProxy(request) {
   return new Response(res.body, { status: res.status, headers: out });
 }
 
+// ---------- دفع Binance USDT: تحقق تلقائي برقم العملية ----------
+// العناوين علنية (محفظة استلام فقط). التحقق من الشبكة مباشرة بدون مفاتيح مدفوعة:
+// TRON عبر TronGrid العام، وBSC عبر RPC عام. كل عملية تُستخدم مرة واحدة
+// (مستند cryptoPayments ذري الإنشاء)، والتفعيل خادمي فقط.
+const BINANCE_PAY = {
+  tron: { address: "TWZMefKbcbcTqRnsti1JXKMdSqRFpx2fq6",
+    addressHex: "e1d7e0ac5803fc9558ad30239cfae82ded40a3d6",
+    contractHex: "41a614f803b6fd780986a42c78ec9c7f77e6ded13c", decimals: 6 },
+  bsc: { address: "0xe1d7e0ac5803fc9558ad30239cfae82ded40a3d6",
+    contract: "0x55d398326f99059ff775485246999027b3197955", decimals: 18 },
+};
+const BINANCE_PRICES = { pro: { monthly: "9.99", yearly: "99.90" },
+  business: { monthly: "24.99", yearly: "249.90" } };
+const TRANSFER_TOPIC = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+function priceUnits(price, decimals) {
+  const [whole, frac = ""] = price.split(".");
+  return BigInt(whole) * 10n ** BigInt(decimals)
+    + BigInt((frac + "0".repeat(decimals)).slice(0, decimals) || "0");
+}
+async function verifyTronPayment(txid) {
+  const res = await fetch("https://api.trongrid.io/wallet/gettransactioninfobyid", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value: txid }) });
+  if (!res.ok) throw new Error("chain_unavailable");
+  const info = await res.json().catch(() => ({}));
+  if (!info || !info.id) return { ok: false, error: "tx_not_found" };
+  if (info.receipt && info.receipt.result && info.receipt.result !== "SUCCESS")
+    return { ok: false, error: "tx_failed" };
+  const ts = Number(info.blockTimeStamp || 0);
+  let amount = 0n;
+  for (const log of info.log || []) {
+    const topics = log.topics || [];
+    if (String(log.address || "").toLowerCase() !== BINANCE_PAY.tron.contractHex) continue;
+    if (String(topics[0] || "").toLowerCase() !== TRANSFER_TOPIC) continue;
+    if (!String(topics[2] || "").toLowerCase().endsWith(BINANCE_PAY.tron.addressHex)) continue;
+    amount += BigInt("0x" + (log.data || "0"));
+  }
+  if (amount === 0n) return { ok: false, error: "no_transfer_to_us" };
+  return { ok: true, amount, timestamp: ts };
+}
+async function bscRpc(method, params) {
+  const res = await fetch("https://bsc-dataseed.binance.org", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  if (!res.ok) throw new Error("chain_unavailable");
+  const out = await res.json().catch(() => ({}));
+  if (out.error) throw new Error("chain_unavailable");
+  return out.result;
+}
+async function verifyBscPayment(txid) {
+  const receipt = await bscRpc("eth_getTransactionReceipt", ["0x" + txid]);
+  if (!receipt) return { ok: false, error: "tx_not_found" };
+  if (receipt.status !== "0x1") return { ok: false, error: "tx_failed" };
+  const latest = parseInt(await bscRpc("eth_blockNumber", []), 16);
+  if (latest - parseInt(receipt.blockNumber, 16) < 3)
+    return { ok: false, error: "tx_pending" };
+  const block = await bscRpc("eth_getBlockByNumber", [receipt.blockNumber, false]);
+  const ts = parseInt(block.timestamp, 16) * 1000;
+  let amount = 0n;
+  for (const log of receipt.logs || []) {
+    if (String(log.address || "").toLowerCase() !== BINANCE_PAY.bsc.contract) continue;
+    const topics = log.topics || [];
+    if (String(topics[0] || "").toLowerCase() !== "0x" + TRANSFER_TOPIC) continue;
+    if (!String(topics[2] || "").toLowerCase().endsWith(BINANCE_PAY.bsc.address.slice(2))) continue;
+    amount += BigInt(log.data || "0x0");
+  }
+  if (amount === 0n) return { ok: false, error: "no_transfer_to_us" };
+  return { ok: true, amount, timestamp: ts };
+}
+async function binanceVerify(env, request) {
+  const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x")
+    return json(env, request, 403, { error: "email_not_verified" });
+  if (await rateLimitedDurable(env, "binancepay:" + user.sub, 20, 3600_000))
+    return json(env, request, 429, { error: "rate_limited" });
+  const body = await readJsonBody(request).catch((e) => {
+    if (e && e.message === "too_large") throw e; return {}; });
+  const network = body.network === "bsc" ? "bsc" : body.network === "tron" ? "tron" : "";
+  const plan = body.plan === "business" ? "business" : body.plan === "pro" ? "pro" : "";
+  const billingPeriod = body.billingPeriod === "yearly" ? "yearly"
+    : body.billingPeriod === "monthly" ? "monthly" : "";
+  const txid = String(body.txid || "").trim().toLowerCase().replace(/^0x/, "");
+  if (!network || !plan || !billingPeriod || !/^[0-9a-f]{64}$/.test(txid))
+    return json(env, request, 400, { error: "bad_request" });
+  let verified;
+  try {
+    verified = network === "tron" ? await verifyTronPayment(txid) : await verifyBscPayment(txid);
+  } catch { return json(env, request, 502, { error: "chain_unavailable" }); }
+  if (!verified.ok) return json(env, request, 400, { error: verified.error });
+  const needed = priceUnits(BINANCE_PRICES[plan][billingPeriod], BINANCE_PAY[network].decimals);
+  if (verified.amount < needed)
+    return json(env, request, 400, { error: "amount_too_low" });
+  const ageMs = Date.now() - verified.timestamp;
+  if (!verified.timestamp || ageMs < -3600_000 || ageMs > 30 * 86400_000)
+    return json(env, request, 400, { error: "tx_too_old" });
+  // مطالبة ذرية بالعملية: أول مطالبة فقط تنجح، فلا تُستخدم مرتين.
+  const access = await googleAccessToken(env);
+  const claimId = network + "_" + txid;
+  const claimName = `projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}`;
+  const claim = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+    { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name: claimName, fields: {
+        uid: { stringValue: user.sub }, network: { stringValue: network },
+        txid: { stringValue: txid }, plan: { stringValue: plan },
+        billingPeriod: { stringValue: billingPeriod },
+        amount: { stringValue: verified.amount.toString() },
+        activated: { booleanValue: false },
+        createdAt: { timestampValue: new Date().toISOString() } } },
+        currentDocument: { exists: false } }] }) });
+  if (!claim.ok) {
+    // موجودة قبل: لنفس الحساب ونفس الخطة وغير مفعّلة = إعادة محاولة تفعيل فقط.
+    const existing = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}`,
+      { headers: { Authorization: `Bearer ${access}` } });
+    const doc = existing.ok ? await existing.json().catch(() => null) : null;
+    const f = doc && doc.fields || {};
+    if (!doc || f.uid?.stringValue !== user.sub)
+      return json(env, request, 409, { error: "tx_already_used" });
+    if (f.activated?.booleanValue)
+      return json(env, request, 409, { error: "tx_already_used" });
+    if (f.plan?.stringValue !== plan || f.billingPeriod?.stringValue !== billingPeriod)
+      return json(env, request, 409, { error: "tx_already_used" });
+  }
+  const { ent } = await readEntitlement(env, user.sub);
+  const rank = { free: 0, pro: 1, business: 2 };
+  const currentActive = ent && ent.expiresAt && Date.parse(ent.expiresAt) > Date.now();
+  if (currentActive && rank[ent.plan] > rank[plan])
+    return json(env, request, 400, { error: "plan_lower_than_current" });
+  const days = billingPeriod === "yearly" ? 365 : 30;
+  const base = currentActive && ent.plan === plan ? Date.parse(ent.expiresAt) : Date.now();
+  const expiresAt = new Date(base + days * 86400_000).toISOString();
+  const period = new Date().toISOString().slice(0, 7);
+  await writeEntitlement(access, user.sub, { plan, credits: PLAN_CREDITS[plan],
+    creditPeriod: period, billingPeriod, expiresAt });
+  await fetch(
+    `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}?updateMask.fieldPaths=activated&updateMask.fieldPaths=activatedAt`,
+    { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { activated: { booleanValue: true },
+        activatedAt: { timestampValue: new Date().toISOString() } } }) }).catch(() => null);
+  logEvent("binance_payment_activated", { network, plan, billingPeriod });
+  return json(env, request, 200, { ok: true, plan, billingPeriod, expiresAt,
+    credits: PLAN_CREDITS[plan] });
+}
+
 async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/__/auth/") || url.pathname.startsWith("/__/firebase/")) {
@@ -1476,6 +1621,7 @@ async function routeRequest(request, env, ctx) {
         const ps = planState(ent);
         return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
       }
+      if (url.pathname === "/pay/binance/verify" && request.method === "POST") return await binanceVerify(env, request);
       if (url.pathname === "/revoke-sessions" && request.method === "POST") return await revokeSessions(env, request);
       if (url.pathname === "/delete-account" && request.method === "POST") return await deleteAccount(env, request);
       if (url.pathname === "/auth/x/start" && request.method === "GET") return await xLoginStart(env);

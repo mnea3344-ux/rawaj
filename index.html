@@ -3153,7 +3153,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     <button id="billMonthly" aria-pressed="true">شهري</button>
     <button id="billYearly" aria-pressed="false">سنوي — شهران مجاناً</button>
   </div>
-  <div class="pay-status"><b>حالة الدفع:</b> الدفع المؤقت متاح عبر Binance بـUSDT، والتفعيل يدوي بعد تأكيد التحويل.</div>
+  <div class="pay-status"><b>حالة الدفع:</b> الدفع المؤقت متاح عبر Binance بـUSDT، والتفعيل تلقائي بعد إدخال رقم العملية والتحقق منها.</div>
   <div class="pay-status" id="binancePay" style="border:1px solid #f0b90b">
     <b>الدفع عبر Binance (USDT) — مؤقتاً</b>
     <p>Pro: ‏9.99 USDT شهرياً أو 99.90 USDT سنوياً — Business: ‏24.99 USDT شهرياً أو 249.90 USDT سنوياً.</p>
@@ -3172,7 +3172,15 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       <button type="button" class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('0xE1d7E0Ac5803fc9558Ad30239cfae82Ded40A3d6');this.textContent='تم النسخ ✓'">نسخ العنوان</button>
     </div>
     </div>
-    <p>١) حوّل المبلغ بالضبط على الشبكة التي اخترتها. ٢) ابعتلنا على <a href="mailto:info@rawaj.top?subject=%D8%B7%D9%84%D8%A8%20%D8%AF%D9%81%D8%B9%20Binance%20%D8%B1%D9%88%D8%A7%D8%AC">info@rawaj.top</a> صورة التحويل أو رقم العملية مع الخطة وإيميل حسابك في رواج. بنفعّل خطتك يدوياً بعد تأكيد وصول التحويل.</p>
+    <p>١) حوّل المبلغ بالضبط على الشبكة التي اخترتها. ٢) سجّل دخولك بحسابك، واختر الشبكة والخطة والفترة، والصق رقم العملية TxID، واضغط «تفعيل». بنتحقق من الشبكة وبنفعّل خطتك تلقائياً. لا تشارك رقم العملية مع حدا قبل التفعيل.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center">
+      <select id="binanceNetwork" aria-label="الشبكة"><option value="tron">TRON (TRC20)</option><option value="bsc">BNB Smart Chain (BEP20)</option></select>
+      <select id="binancePlan" aria-label="الخطة"><option value="pro">Pro</option><option value="business">Business</option></select>
+      <select id="binancePeriod" aria-label="الفترة"><option value="monthly">شهري</option><option value="yearly">سنوي</option></select>
+      <input id="binanceTxid" dir="ltr" placeholder="TxID رقم العملية" style="flex:1 1 260px;min-width:220px;padding:10px;border-radius:10px">
+      <button type="button" class="btn" id="binanceVerifyBtn" onclick="window.rawajVerifyBinance&&window.rawajVerifyBinance()">تفعيل تلقائي</button>
+    </div>
+    <p id="binanceVerifyMsg" role="status"></p>
   </div>
   <div class="plans" id="plansGrid"></div>
   <div class="trust-strip" aria-label="الأمان والثقة">
@@ -5507,6 +5515,43 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     if (user.expiresAt - Date.now() > 60000) return Promise.resolve(user.idToken);
     return refreshIdToken();
   }
+
+  window.rawajVerifyBinance = function(){
+    var msg = document.getElementById("binanceVerifyMsg");
+    var btn = document.getElementById("binanceVerifyBtn");
+    var txid = (document.getElementById("binanceTxid").value || "").trim();
+    if (!authUser){ msg.textContent = "سجّل دخولك أولاً، بعدين الصق رقم العملية."; return; }
+    if (!txid){ msg.textContent = "الصق رقم العملية TxID أولاً."; return; }
+    btn.disabled = true; msg.textContent = "عم نتحقق من الشبكة…";
+    ensureToken().then(function(token){
+      return fetch(RAWAJ_API_BASE + "/pay/binance/verify", {method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body: JSON.stringify({network:document.getElementById("binanceNetwork").value,
+          plan:document.getElementById("binancePlan").value,
+          billingPeriod:document.getElementById("binancePeriod").value, txid:txid})});
+    }).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); })
+    .then(function(out){
+      btn.disabled = false;
+      if (out.ok && out.d.ok){
+        msg.textContent = "تم التفعيل ✓ خطتك صارت " + (out.d.plan === "business" ? "Business" : "Pro") + " حتى " + String(out.d.expiresAt||"").slice(0,10) + ". حدّث الصفحة.";
+        if (typeof toast === "function") toast("تم تفعيل خطتك ✓");
+      } else {
+        var errs = {tx_not_found:"العملية مش ظاهرة على الشبكة بعد، استنى دقيقة وجرّب تاني.",
+          tx_pending:"العملية لسا ما تأكدت، استنى شوي وجرّب تاني.",
+          tx_failed:"العملية فشلت على الشبكة.",
+          no_transfer_to_us:"ما لقينا تحويل USDT لعنواننا بهالعملية — تأكد من الشبكة والعنوان.",
+          amount_too_low:"المبلغ أقل من سعر الخطة المختارة.",
+          tx_too_old:"العملية قديمة، راسلنا على info@rawaj.top.",
+          tx_already_used:"رقم العملية مستخدم قبل.",
+          plan_lower_than_current:"خطتك الحالية أعلى من الخطة المختارة.",
+          email_not_verified:"وثّق إيميلك أولاً.",
+          rate_limited:"محاولات كتيرة، استنى شوي.",
+          bad_request:"تأكد من رقم العملية والاختيارات.",
+          chain_unavailable:"الشبكة ما ردت، جرّب بعد شوي."};
+        msg.textContent = errs[out.d && out.d.error] || "صار خطأ، جرّب تاني أو راسلنا على info@rawaj.top.";
+      }
+    }).catch(function(){ btn.disabled = false; msg.textContent = "صار خطأ بالاتصال، جرّب تاني."; });
+  };
   function lookupUser(){
     var tag = sessionTag(), user = authUser;
     return ensureToken().then(function(token){
