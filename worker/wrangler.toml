@@ -12,7 +12,7 @@ routes = [
 binding = "AI"
 
 [vars]
-ALLOWED_ORIGINS = "https://rawaj.top,https://www.rawaj.top,https://mnea3344-ux.github.io"
+ALLOWED_ORIGINS = "https://rawaj.top,https://www.rawaj.top"
 APP_URL = "https://rawaj.top/"
 META_APP_ID = "1157939270547680"
 TELEGRAM_NOTIFY_CHAT_ID = "9112374103"

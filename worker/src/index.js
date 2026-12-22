@@ -21,7 +21,7 @@ const MODELS = {
 const FALLBACKS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-4-26b-a4b-it"];
 
 function corsHeaders(env, request) {
-  const allowed = (env.ALLOWED_ORIGINS || "https://mnea3344-ux.github.io")
+  const allowed = (env.ALLOWED_ORIGINS || "https://rawaj.top")
     .split(",").map((s) => s.trim());
   const origin = request.headers.get("Origin") || "";
   const headers = {
@@ -36,6 +36,11 @@ function corsHeaders(env, request) {
   return headers;
 }
 
+async function readJsonBody(request, maxBytes = 131072) {
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > maxBytes) throw new Error("too_large");
+  return text ? JSON.parse(text) : {};
+}
 function json(env, request, status, body) {
   return new Response(JSON.stringify(body), {
     status,
@@ -206,8 +211,10 @@ async function readyCheck(env, request) {
 let jwksCache = { keys: null, at: 0 };
 async function getJwks() {
   if (jwksCache.keys && Date.now() - jwksCache.at < 3600_000) return jwksCache.keys;
-  const res = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  const res = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error("jwks_failed");
   const data = await res.json();
+  if (!Array.isArray(data.keys)) throw new Error("jwks_failed");
   jwksCache = { keys: data.keys, at: Date.now() };
   return data.keys;
 }
@@ -224,7 +231,9 @@ async function verifyIdToken(request, env) {
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) throw new Error("missing_token");
-  const [h, p, sig] = token.split(".");
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("bad_token");
+  const [h, p, sig] = parts;
   if (!h || !p || !sig) throw new Error("bad_token");
   const header = b64urlJson(h);
   const payload = b64urlJson(p);
@@ -232,7 +241,7 @@ async function verifyIdToken(request, env) {
   if (payload.aud !== PROJECT_ID) throw new Error("bad_aud");
   if (payload.iss !== `https://securetoken.google.com/${PROJECT_ID}`) throw new Error("bad_iss");
   if (header.alg !== "RS256") throw new Error("bad_alg");
-  if (!payload.sub || payload.exp < now || payload.iat > now + 300) throw new Error("expired");
+  if (typeof payload.sub !== "string" || !payload.sub || typeof payload.exp !== "number" || typeof payload.iat !== "number" || payload.exp < now || payload.iat > now + 300) throw new Error("expired");
   const keys = await getJwks();
   const jwk = keys.find((k) => k.kid === header.kid);
   if (!jwk) throw new Error("bad_kid");
@@ -279,6 +288,7 @@ async function userValidSince(env, uid) {
 // وcheckRevoked أعلاه يرفض رموز الدخول القديمة فوراً عندنا.
 async function revokeSessions(env, request) {
   const user = await verifyIdToken(request, env);
+  if (await rateLimitedDurable(env, "revoke:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const access = await googleAccessToken(env);
   const validSince = String(Math.floor(Date.now() / 1000));
   const res = await fetch(
@@ -287,8 +297,7 @@ async function revokeSessions(env, request) {
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ localId: user.sub, validSince }) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) return json(env, request, 502, { error: "revoke_failed",
-    detail: String(data?.error?.message || res.status).slice(0, 120) });
+  if (!res.ok) return json(env, request, 502, { error: "revoke_failed" });
   validSinceCache.set(user.sub, { v: Number(validSince), at: Date.now() });
   return json(env, request, 200, { ok: true, revoked: true });
 }
@@ -384,7 +393,7 @@ async function sendVerification(env, request) {
     }),
   });
   const linkData = await linkRes.json();
-  if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed", detail: String(linkData?.error?.message || linkRes.status).slice(0, 120) });
+  if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
   const html = verificationEmailHtml(linkData.oobLink);
   const text = `أهلاً بك في رواج. لتفعيل حسابك وتأكيد بريدك الإلكتروني افتح الرابط التالي:\n${linkData.oobLink}\nإذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.`;
@@ -420,14 +429,14 @@ async function sendVerification(env, request) {
     });
   }
   if (!mailRes.ok) {
-    return json(env, request, 502, { error: "mail_failed", detail: String(mailRes.status) });
+    return json(env, request, 502, { error: "mail_failed" });
   }
   return json(env, request, 200, { ok: true });
 }
 
 
 async function sendPasswordReset(env, request) {
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(env, request, 400, { error: "bad_email" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -478,7 +487,7 @@ async function sendPasswordReset(env, request) {
 // ---------- رصد أخطاء خفيف من المتصفح (بدون محتوى المستخدم) ----------
 async function clientError(env, request) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = ["https://rawaj.top", "https://www.rawaj.top", "https://mnea3344-ux.github.io"];
+  const allowed = ["https://rawaj.top", "https://www.rawaj.top"];
   if (!allowed.includes(origin)) return json(env, request, 403, { error: "bad_origin" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (await rateLimitedDurable(env, "clienterr:" + ip, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
@@ -773,8 +782,9 @@ function planState(work) {
 
 async function deleteAccount(env, request) {
   const user = await verifyIdToken(request, env);
+  if (await rateLimitedDurable(env, "delete:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   if (body.confirm !== "حذف") return json(env, request, 400, { error: "confirm_required" });
   if (!user.auth_time || Date.now() / 1000 - user.auth_time > 900)
     return json(env, request, 403, { error: "reauth_required" });
@@ -889,7 +899,7 @@ async function aiChat(env, request) {
   const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "ai:" + user.sub)) return json(env, request, 429, { error: "rate_limited" });
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
   const clean = messages
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
@@ -1047,7 +1057,7 @@ async function socialStart(env, request, provider) {
   // داخل state الموقّع. الربط لا يُفعَّل إلا بطلب موثّق من نفس الحساب
   // يحمل نفس الـnonce (انظر socialConfirm) — رابط يبدأه مهاجم بحسابه
   // ويكمله غيره لا يخزّن توكنات الغير عند المهاجم.
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const nonce = typeof body.nonce === "string" ? body.nonce : "";
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) return json(env, request, 400, { error: "bad_nonce" });
   const state = await signState(env, { uid: user.sub, provider, nh: await sha256Hex(nonce),
@@ -1133,6 +1143,7 @@ function publicSocial(data) {
 }
 async function socialStatus(env, request) {
   const user = await verifyIdToken(request, env);
+  if (await rateLimitedDurable(env, "social-status:" + user.sub, 120, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   const { data } = await readSocial(env, user.sub);
   return json(env, request, 200, { ok: true, configured: metaConfigured(env),
@@ -1140,8 +1151,9 @@ async function socialStatus(env, request) {
 }
 async function socialConfirm(env, request) {
   const user = await verifyIdToken(request, env);
+  if (await rateLimitedDurable(env, "social-confirm:" + user.sub, 30, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
   const nonce = typeof body.nonce === "string" ? body.nonce : "";
   const { access, data } = await readSocial(env, user.sub);
@@ -1191,7 +1203,7 @@ async function fetchMetaEntry(env, userToken) {
 }
 async function socialAutoLink(env, request) {
   const user = await verifyIdToken(request, env);
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = ["facebook", "google", "microsoft", "yahoo"].includes(body.provider)
     ? body.provider : "";
   if (!provider) return json(env, request, 400, { error: "bad_provider" });
@@ -1221,7 +1233,8 @@ async function socialAutoLink(env, request) {
 }
 async function socialDisconnect(env, request) {
   const user = await verifyIdToken(request, env);
-  const body = await request.json().catch(() => ({}));
+  if (await rateLimitedDurable(env, "social-disconnect:" + user.sub, 30, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = ["facebook", "instagram", "google", "microsoft", "yahoo", "x"]
     .includes(body.provider) ? body.provider : "facebook";
   const { access, data } = await readSocial(env, user.sub);
@@ -1249,11 +1262,18 @@ async function socialPublish(env, request) {
   const user = await verifyIdToken(request, env);
   if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
   if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
-  const body = await request.json().catch(() => ({}));
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
   const message = typeof body.message === "string" ? body.message.slice(0, 5000).trim() : "";
   const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim().slice(0, 2000) : "";
-  if (imageUrl && !/^https:\/\//.test(imageUrl)) return json(env, request, 400, { error: "bad_image_url" });
+  if (imageUrl) {
+    let u = null; try { u = new URL(imageUrl); } catch {}
+    const host = u ? u.hostname.toLowerCase() : "";
+    if (!u || u.protocol !== "https:" || u.username || u.password ||
+        host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") ||
+        /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":"))
+      return json(env, request, 400, { error: "bad_image_url" });
+  }
   if (await rateLimitedDurable(env, "publish:" + user.sub, 60, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!message && !imageUrl) return json(env, request, 400, { error: "empty_post", message: "اكتب نص المنشور أولاً." });
   const { data } = await readSocial(env, user.sub);
@@ -1438,6 +1458,7 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/telegram/notify" && request.method === "POST") return await telegramNotify(env, request);
       if (url.pathname === "/client-error" && request.method === "POST") return await clientError(env, request);
       if (url.pathname === "/health") {
+        if (rateLimited("health:" + (request.headers.get("CF-Connecting-IP") || "unknown"), 120, 60_000)) return json(env, request, 429, { error: "rate_limited" });
         if (ctx && ctx.waitUntil) ctx.waitUntil(processOpsJobs(env));
         return json(env, request, 200, { ok: true, service: "rawaj-api" });
       }
@@ -1448,6 +1469,7 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/account/entitlement" && request.method === "POST") {
         const user = await verifyIdToken(request, env);
         if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+        if (await rateLimitedDurable(env, "entitlement:" + user.sub, 240, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
         await reconcilePendingRefunds(env, user.sub);
         const ownerEnt = await ensureGrantedEntitlement(env, user);
         const { ent } = ownerEnt ? { ent: ownerEnt } : await readEntitlement(env, user.sub);
@@ -1470,8 +1492,8 @@ async function routeRequest(request, env, ctx) {
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
       const msg = String(e && e.message || e);
-      const status = /token|aud|iss|expired|kid|sig|alg|revoked/.test(msg) ? 401 : 500;
-      return json(env, request, status, { error: status === 401 ? "unauthorized" : "server_error" });
+      const status = msg === "too_large" ? 413 : /token|aud|iss|expired|kid|sig|alg|revoked/.test(msg) ? 401 : 500;
+      return json(env, request, status, { error: status === 401 ? "unauthorized" : status === 413 ? "too_large" : "server_error" });
     }
 }
 
