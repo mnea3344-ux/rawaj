@@ -5942,6 +5942,8 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       user.verified = !!u.emailVerified;
       if (u.email) user.email = u.email;
       if (u.displayName) user.name = u.displayName;
+      user.providers = (u.providerUserInfo || []).map(function(x){ return x.providerId; });
+      user.hasPassword = user.providers.indexOf("password") >= 0;
       return user;
     });
   }
@@ -6003,6 +6005,16 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       btnTxt.textContent = "تسجيل الدخول";
     }
     renderSubBadges();
+    var passBtn = $("setPassBtn");
+    if (passBtn && authUser && authUser.verified && authUser.hasPassword === false){
+      var pb = passBtn.querySelector(".set-txt b"), ps = passBtn.querySelector(".set-txt small");
+      if (pb) pb.textContent = "إضافة كلمة سر";
+      if (ps) ps.textContent = "أضف كلمة سر للدخول بإيميلك أيضاً";
+    } else if (passBtn && authUser && authUser.hasPassword){
+      var pb2 = passBtn.querySelector(".set-txt b"), ps2 = passBtn.querySelector(".set-txt small");
+      if (pb2) pb2.textContent = "تغيير كلمة السر";
+      if (ps2) ps2.textContent = "يُرسل رابط إلى بريدك الإلكتروني";
+    }
     updateSyncStatus();
     updateChatContext();
     if (window.__rawajAccountUpdate) window.__rawajAccountUpdate(authUser, state, planLimits());
@@ -6548,6 +6560,47 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         });
       });
     });
+  })();
+
+  /* إضافة كلمة سر لحساب مزود خارجي (جوجل وغيره) */
+  (function(){
+    var btn = $("setPassBtn"); if(!btn) return;
+    btn.addEventListener("click", function(ev){
+      if (!authUser || !authUser.verified || authUser.hasPassword !== false) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      if (!authUser.email){ toast("حسابك بدون إيميل — ما بنقدر نضيف كلمة سر."); return; }
+      if (document.getElementById("addPassBox")) return;
+      var box = document.createElement("div"); box.id = "addPassBox";
+      box.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 4px";
+      box.innerHTML = '<input type="password" id="addPass1" placeholder="كلمة السر الجديدة" autocomplete="new-password" style="min-height:42px;padding:0 12px;border-radius:12px;flex:1 1 170px">' +
+        '<input type="password" id="addPass2" placeholder="تأكيد كلمة السر" autocomplete="new-password" style="min-height:42px;padding:0 12px;border-radius:12px;flex:1 1 170px">' +
+        '<button type="button" class="btn btn-primary" id="addPassSave" style="min-height:42px;padding:0 18px">إضافة كلمة سر</button>' +
+        '<button type="button" class="btn btn-ghost" id="addPassCancel" style="min-height:42px;padding:0 16px">إلغاء</button>';
+      btn.parentNode.insertBefore(box, btn.nextSibling);
+      document.getElementById("addPass1").focus();
+      document.getElementById("addPassCancel").addEventListener("click", function(){ box.remove(); });
+      document.getElementById("addPassSave").addEventListener("click", function(){
+        var p1 = document.getElementById("addPass1").value, p2 = document.getElementById("addPass2").value;
+        if (p1.length < 6){ toast("كلمة السر 6 أحرف على الأقل."); return; }
+        if (p1 !== p2){ toast("كلمتا السر مش متطابقتين."); return; }
+        var saveBtn = document.getElementById("addPassSave");
+        saveBtn.disabled = true; saveBtn.textContent = "جارٍ الإضافة…";
+        var tag = sessionTag();
+        ensureToken().then(function(token){
+          if (!sessionAlive(tag)) throw staleSessionError();
+          return identityCall("update", {idToken:token, password:p1, returnSecureToken:true});
+        }).then(function(data){
+          if (!sessionAlive(tag)) throw staleSessionError();
+          if (data.idToken) authUser.idToken = data.idToken;
+          if (data.refreshToken) authUser.refreshToken = data.refreshToken;
+          authUser.hasPassword = true; persistSession(); box.remove(); updateAccountUI();
+          toast("تمت إضافة كلمة السر — بتقدر تدخل بإيميلك وكلمة السر أو بمزودك الخارجي.");
+        }).catch(function(err){
+          saveBtn.disabled = false; saveBtn.textContent = "إضافة كلمة سر";
+          toast(err && err.message ? err.message : "ما قدرنا نضيف كلمة السر — جرّب مرة ثانية.");
+        });
+      });
+    }, true);
   })();
   /* إنهاء كل الجلسات: إبطال رموز الدخول على كل الأجهزة */
   (function(){
