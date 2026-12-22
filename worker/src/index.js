@@ -542,7 +542,7 @@ async function clientError(env, request) {
 }
 
 // ---------- Plan limits enforced server-side ----------
-const PLAN_CREDITS = { free: 5, pro: 300, business: 1000 };
+const PLAN_CREDITS = { free: 2, pro: 300, business: 1000 }; // المجانية: توليدان يومياً
 function firestoreDocUrl(uid) {
   return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
 }
@@ -682,8 +682,9 @@ async function reserveCredit(env, uid) {
 async function refundCredit(env, uid, plan, period) {
   // رصيد شهر قديم لا يُرد على شهر جديد: الخطط المدفوعة تتجدد كاملة،
   // فالإرجاع المتأخر عن فترة سابقة يُعتبر مسوّى بدون إضافة.
-  const currentPeriod = new Date().toISOString().slice(0, 7);
-  if (period && plan !== "free" && period !== currentPeriod) return true;
+  const currentPeriod = plan === "free" ? new Date().toISOString().slice(0, 10)
+    : new Date().toISOString().slice(0, 7);
+  if (period && period !== currentPeriod) return true;
   // إرجاع الرصيد بمعاملة مشروطة مع إعادة محاولة، حتى لا يضيع الإرجاع
   // عند تزامن الطلبات ولا يتجاوز الرصيد حد الخطة.
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -772,10 +773,11 @@ function planState(work) {
   const expired = work && work.expiresAt && Date.parse(work.expiresAt) <= Date.now();
   const plan = !expired && work && Object.hasOwn(PLAN_CREDITS, work.plan) ? work.plan : "free";
   const limit = PLAN_CREDITS[plan];
-  const period = new Date().toISOString().slice(0, 7);
+  // المجانية تتجدد يومياً (توليدان كل يوم)، والمدفوعة شهرياً.
+  const period = plan === "free" ? new Date().toISOString().slice(0, 10)
+    : new Date().toISOString().slice(0, 7);
   let credits = work && typeof work.credits === "number" ? work.credits : limit;
-  // Paid plans renew monthly; the free 5 are a one-time trial.
-  if (plan !== "free" && work && work.creditPeriod && work.creditPeriod !== period) credits = limit;
+  if (work && work.creditPeriod && work.creditPeriod !== period) credits = limit;
   credits = Math.max(0, Math.min(limit, credits));
   return { plan, limit, credits, period };
 }
