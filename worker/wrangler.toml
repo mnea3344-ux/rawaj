@@ -6,6 +6,10 @@ workers_dev = true
 routes = [
   { pattern = "rawaj.top/__/auth/*", zone_name = "rawaj.top" },
   { pattern = "rawaj.top/__/firebase/*", zone_name = "rawaj.top" },
+  { pattern = "rawaj.top/activation/*", zone_name = "rawaj.top" },
+  { pattern = "rawaj.top/reset-password/*", zone_name = "rawaj.top" },
+  { pattern = "rawaj.top/auth/verify-email", zone_name = "rawaj.top" },
+  { pattern = "rawaj.top/auth/reset-password", zone_name = "rawaj.top" },
 ]
 
 [ai]

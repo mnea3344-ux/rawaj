@@ -428,7 +428,7 @@ async function createAuthLink(env, type, oobLink) {
         createdAt: { timestampValue: new Date(now).toISOString() },
       } }) });
   if (!res.ok) throw new Error("auth_link_store_failed");
-  return `https://rawaj.top/${type === "verify" ? "verify-email" : "reset-password"}?token=${token}`;
+  return `https://rawaj.top/${type === "verify" ? "activation" : "reset-password"}/${token}`;
 }
 async function consumeAuthLink(env, request, type) {
   const body = await readJsonBody(request).catch(() => ({}));
@@ -474,6 +474,28 @@ async function consumeAuthLink(env, request, type) {
     return json(env, request, 410, { error: "link_invalid_or_expired" });
   }
   return json(env, request, 200, { ok: true });
+}
+
+
+function authPage(type) {
+  const verify = type === "verify";
+  const title = verify ? "Verify your email" : "Reset your password";
+  const body = verify
+    ? `<p>Confirm your email address. This link expires in 60 minutes and can be used only once.</p><div id="form"><button id="go">Verify email</button></div>`
+    : `<p>Choose a new password. This link expires in 60 minutes and can be used only once.</p><div id="form"><input id="p1" type="password" autocomplete="new-password" placeholder="New password"><input id="p2" type="password" autocomplete="new-password" placeholder="Confirm new password"><button id="go">Reset password</button></div>`;
+  const script = verify
+    ? `document.getElementById('go').onclick=()=>send('');`
+    : `document.getElementById('go').onclick=()=>{const a=document.getElementById('p1').value,b=document.getElementById('p2').value;if(a!==b){msg.textContent='Passwords do not match.';return;}send(a);};`;
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${title} - rawaj.top</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#120826;color:#fff;font-family:Arial,sans-serif;padding:20px;box-sizing:border-box}main{width:min(440px,100%);background:#1d0f3d;border:1px solid #f2b63c66;border-radius:24px;padding:36px;box-sizing:border-box;text-align:center}h1{margin:0 0 12px;font-size:30px}p{color:#ddd6fe;line-height:1.6}input{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #8b5cf6;font-size:16px}button,a.btn{display:block;width:100%;box-sizing:border-box;padding:15px;margin-top:16px;border:0;border-radius:999px;background:linear-gradient(135deg,#f2b63c,#ffd76a);color:#2a1060;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer}.logo{color:#ffd76a;font-size:42px;font-weight:800;margin-bottom:18px}.site{color:#c4b5fd;margin-bottom:24px}</style></head><body><main><div class="logo">Rawaj</div><div class="site">rawaj.top</div><h1>${title}</h1>${body}<p id="msg" role="status"></p></main><script>
+const token=location.pathname.split('/').filter(Boolean).pop()||'';
+history.replaceState(null,'','/${verify ? "activation" : "reset-password"}');
+const msg=document.getElementById('msg');
+async function send(password){msg.textContent='Please wait...';try{const r=await fetch('/auth/${verify ? "verify-email" : "reset-password"}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password})});const d=await r.json().catch(()=>({}));
+if(r.ok){msg.textContent='${verify ? "Your email has been verified." : "Your password has been reset."}';document.getElementById('form').innerHTML='<a class="btn" href="https://rawaj.top/">Continue to rawaj.top</a>';}
+else if(d.error==='weak_password')msg.textContent='Password must be at least 6 characters.';
+else if(d.error==='try_again')msg.textContent='Something went wrong. Please try again.';
+else msg.textContent='This link has expired or has already been used. Request a new link from rawaj.top.';}catch(e){msg.textContent='Something went wrong. Please try again.';}}
+${script}</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" } });
 }
 
 // ---------- Styled verification email (exact approved design) ----------
@@ -1724,6 +1746,8 @@ async function binanceVerify(env, request) {
 
 async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname.startsWith("/activation/")) return authPage("verify");
+    if (request.method === "GET" && url.pathname.startsWith("/reset-password/")) return authPage("reset");
     if (url.pathname.startsWith("/__/auth/") || url.pathname.startsWith("/__/firebase/")) {
       return await firebaseAuthProxy(request);
     }
