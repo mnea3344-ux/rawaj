@@ -408,23 +408,91 @@ async function googleAccessToken(env) {
   return data.access_token;
 }
 
+
+// ---------- Rawaj auth links: rawaj.top only, 60 minutes, single use ----------
+async function createAuthLink(env, type, oobLink) {
+  const code = new URL(oobLink).searchParams.get("oobCode");
+  if (!code) throw new Error("oob_missing");
+  const token = bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));
+  const id = await sha256Hex(token);
+  const access = await googleAccessToken(env);
+  const now = Date.now();
+  const res = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/authLinks?documentId=${id}`,
+    { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: {
+        type: { stringValue: type },
+        vault: { stringValue: await encryptSocial(env, { oobCode: code }) },
+        used: { booleanValue: false },
+        expiresAt: { timestampValue: new Date(now + 3600_000).toISOString() },
+        createdAt: { timestampValue: new Date(now).toISOString() },
+      } }) });
+  if (!res.ok) throw new Error("auth_link_store_failed");
+  return `https://rawaj.top/${type === "verify" ? "verify-email" : "reset-password"}?token=${token}`;
+}
+async function consumeAuthLink(env, request, type) {
+  const body = await readJsonBody(request).catch(() => ({}));
+  const token = typeof body.token === "string" ? body.token : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return json(env, request, 410, { error: "link_invalid_or_expired" });
+  if (type === "reset" && password.length < 6) return json(env, request, 400, { error: "weak_password" });
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (await rateLimitedDurable(env, "auth-link-ip:" + ip, 30, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
+  const id = await sha256Hex(token);
+  const access = await googleAccessToken(env);
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/authLinks/${id}`;
+  const got = await fetch(docUrl, { headers: { Authorization: `Bearer ${access}` } });
+  if (!got.ok) return json(env, request, 410, { error: "link_invalid_or_expired" });
+  const doc = await got.json(); const f = doc.fields || {};
+  if (f.type?.stringValue !== type || f.used?.booleanValue || Date.parse(f.expiresAt?.timestampValue || "") <= Date.now())
+    return json(env, request, 410, { error: "link_invalid_or_expired" });
+  const claim = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
+    method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ writes: [{ update: { name: doc.name, fields: {
+      used: { booleanValue: true }, usedAt: { timestampValue: new Date().toISOString() } } },
+      updateMask: { fieldPaths: ["used", "usedAt"] }, currentDocument: { updateTime: doc.updateTime } }] }) });
+  if (!claim.ok) return json(env, request, 410, { error: "link_invalid_or_expired" });
+  let oobCode = "";
+  try { oobCode = (await decryptSocial(env, f.vault?.stringValue))?.oobCode || ""; } catch {}
+  const endpoint = type === "verify" ? "accounts:update" : "accounts:resetPassword";
+  const payload = type === "verify" ? { oobCode } : { oobCode, newPassword: password };
+  let res;
+  try {
+    res = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}`, {
+      method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload) });
+  } catch { res = null; }
+  if (!res || !res.ok) {
+    const data = res ? await res.json().catch(() => ({})) : {};
+    const code = String(data?.error?.message || "");
+    if (!res || res.status >= 500) {
+      await fetch(docUrl + "?updateMask.fieldPaths=used", { method: "PATCH",
+        headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: { used: { booleanValue: false } } }) }).catch(() => null);
+      return json(env, request, 502, { error: "try_again" });
+    }
+    return json(env, request, 410, { error: "link_invalid_or_expired" });
+  }
+  return json(env, request, 200, { ok: true });
+}
+
 // ---------- Styled verification email (exact approved design) ----------
 function verificationEmailHtml(link, opts = {}) {
-  const title = opts.title || "وثّق حسابك في رواج";
-  const heading = opts.heading || "أهلاً بك في رواج";
-  const intro = opts.intro || "شكراً لانضمامك إلينا. لتفعيل حسابك وتأكيد بريدك الإلكتروني، اضغط على الزر التالي:";
-  const button = opts.button || "توثيق الحساب";
-  const ignore = opts.ignore || "إذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة ولن يتم تفعيل أي حساب.";
+  const title = opts.title || "Verify your email - rawaj.top";
+  const heading = opts.heading || "Verify your email";
+  const intro = opts.intro || "Confirm your email address to activate your Rawaj account. This link expires in 60 minutes and can be used only once.";
+  const button = opts.button || "Verify email";
+  const ignore = opts.ignore || "If you did not create this account, ignore this email.";
   const safe = link.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+  return `<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head>
 <body style="margin:0;padding:0;background:#eef1f6;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:24px 12px;"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:24px;overflow:hidden;">
 <tr><td style="background:#0a192f;border-top:8px solid #c9a227;padding:36px 32px 30px;text-align:center;">
-<div style="font-size:52px;font-weight:800;color:#e8c55a;line-height:1.2;">رواج</div>
-<div style="font-size:16px;color:#ffffff;margin-top:6px;">استوديو المحتوى للبائعين وصنّاع المحتوى</div></td></tr>
-<tr><td style="padding:34px 36px 8px;text-align:right;">
+<div style="font-size:52px;font-weight:800;color:#e8c55a;line-height:1.2;">Rawaj</div>
+<div style="font-size:16px;color:#ffffff;margin-top:6px;">rawaj.top</div></td></tr>
+<tr><td style="padding:34px 36px 8px;text-align:left;">
 <div style="font-size:26px;font-weight:800;color:#0a192f;">${heading}</div>
 <p style="font-size:17px;line-height:1.9;color:#1b2230;margin:14px 0 0;">${intro}</p></td></tr>
 <tr><td style="padding:26px 36px;text-align:center;">
@@ -433,8 +501,8 @@ function verificationEmailHtml(link, opts = {}) {
 <p style="font-size:14px;line-height:1.9;color:#6b7280;margin:0;">${ignore}</p>
 <p style="font-size:12px;line-height:1.8;color:#9aa3b2;margin:14px 0 0;direction:ltr;word-break:break-all;">${safe}</p></td></tr>
 <tr><td style="padding:18px 36px 30px;text-align:center;border-top:1px solid #e5e7eb;">
-<div style="font-size:15px;font-weight:700;color:#102a4c;">رواج: محتوى يبيع، بلهجتك</div>
-<div style="font-size:13px;color:#6b7280;margin-top:5px;">هذه رسالة تلقائية، لا ترد عليها</div></td></tr>
+<div style="font-size:15px;font-weight:700;color:#102a4c;">Rawaj - rawaj.top</div>
+<div style="font-size:13px;color:#6b7280;margin-top:5px;">This is an automated email. Please do not reply.</div></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -452,14 +520,15 @@ async function sendVerification(env, request) {
       email: user.email,
       returnOobLink: true,
       targetProjectId: PROJECT_ID,
-      continueUrl: env.APP_URL || "https://mnea3344-ux.github.io/rawaj/",
+      continueUrl: "https://rawaj.top/",
     }),
   });
   const linkData = await linkRes.json();
   if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
-  const html = verificationEmailHtml(linkData.oobLink);
-  const text = `أهلاً بك في رواج. لتفعيل حسابك وتأكيد بريدك الإلكتروني افتح الرابط التالي:\n${linkData.oobLink}\nإذا لم تكن أنت من أنشأ هذا الحساب، تجاهل هذه الرسالة.`;
+  const rawajLink = await createAuthLink(env, "verify", linkData.oobLink);
+  const html = verificationEmailHtml(rawajLink);
+  const text = `Verify your email - rawaj.top\n${rawajLink}\nThis link expires in 60 minutes and can be used only once.`;
   let mailRes;
   if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
     mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
@@ -470,9 +539,9 @@ async function sendVerification(env, request) {
       },
       body: JSON.stringify({
         Messages: [{
-          From: { Email: senderEmail, Name: "رواج" },
+          From: { Email: senderEmail, Name: "Rawaj" },
           To: [{ Email: user.email }],
-          Subject: "وثّق حسابك في رواج",
+          Subject: "Verify your email - rawaj.top",
           HTMLPart: html,
           TextPart: text,
         }],
@@ -483,9 +552,9 @@ async function sendVerification(env, request) {
       method: "POST",
       headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
-        sender: { name: "رواج", email: senderEmail },
+        sender: { name: "Rawaj", email: senderEmail },
         to: [{ email: user.email }],
-        subject: "وثّق حسابك في رواج",
+        subject: "Verify your email - rawaj.top",
         htmlContent: html,
         textContent: text,
       }),
@@ -518,14 +587,15 @@ async function sendPasswordReset(env, request) {
   });
   const linkData = await linkRes.json();
   if (!linkData.oobLink) return json(env, request, 200, { ok: true });
-  const html = verificationEmailHtml(linkData.oobLink, {
-    title: "إعادة تعيين كلمة سر رواج",
-    heading: "إعادة تعيين كلمة السر",
-    intro: "طلبت إعادة تعيين كلمة سر حسابك في رواج. اضغط على الزر التالي واختر كلمة سر جديدة:",
-    button: "إعادة تعيين كلمة السر",
-    ignore: "إذا لم تكن أنت من طلب إعادة التعيين، تجاهل هذه الرسالة ولن تتغير كلمة سرك.",
+  const rawajLink = await createAuthLink(env, "reset", linkData.oobLink);
+  const html = verificationEmailHtml(rawajLink, {
+    title: "Reset your password - rawaj.top",
+    heading: "Reset your password",
+    intro: "Choose a new password for your Rawaj account. This link expires in 60 minutes and can be used only once.",
+    button: "Reset password",
+    ignore: "If you did not request this, ignore this email and your password will not change.",
   });
-  const text = `إعادة تعيين كلمة سر رواج. افتح الرابط التالي واختر كلمة سر جديدة:\n${linkData.oobLink}\nإذا لم تكن أنت من طلب ذلك، تجاهل هذه الرسالة.`;
+  const text = `Reset your password - rawaj.top\n${rawajLink}\nThis link expires in 60 minutes and can be used only once.`;
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
   const mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
     method: "POST",
@@ -535,9 +605,9 @@ async function sendPasswordReset(env, request) {
     },
     body: JSON.stringify({
       Messages: [{
-        From: { Email: senderEmail, Name: "رواج" },
+        From: { Email: senderEmail, Name: "Rawaj" },
         To: [{ Email: email }],
-        Subject: "إعادة تعيين كلمة سر رواج",
+        Subject: "Reset your password - rawaj.top",
         HTMLPart: html,
         TextPart: text,
       }],
@@ -1142,7 +1212,7 @@ function socialRedirect(env, provider, status) {
 async function socialCallback(env, request, provider) {
   const url = new URL(request.url);
   if (!metaConfigured(env)) {
-    return new Response(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رواج — ربط الحسابات</title></head><body style="margin:0;background:#0a192f;color:#fff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:520px;padding:36px;text-align:center"><div style="font-size:44px;font-weight:800;color:#e8c55a">رواج</div><p style="font-size:18px;line-height:1.9">${LINKING_PENDING}</p><a href="${env.APP_URL || "https://rawaj.top/"}" style="color:#e8c55a;font-weight:700">ارجع لرواج</a></div></body></html>`,
+    return new Response(`<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رواج — ربط الحسابات</title></head><body style="margin:0;background:#0a192f;color:#fff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:520px;padding:36px;text-align:center"><div style="font-size:44px;font-weight:800;color:#e8c55a">Rawaj</div><p style="font-size:18px;line-height:1.9">${LINKING_PENDING}</p><a href="${env.APP_URL || "https://rawaj.top/"}" style="color:#e8c55a;font-weight:700">ارجع لرواج</a></div></body></html>`,
       { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } });
   }
   const code = url.searchParams.get("code");
@@ -1675,6 +1745,8 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/ready") return await readyCheck(env, request);
       if (url.pathname === "/send-verification" && request.method === "POST") return await sendVerification(env, request);
       if (url.pathname === "/send-password-reset" && request.method === "POST") return await sendPasswordReset(env, request);
+      if (url.pathname === "/auth/verify-email" && request.method === "POST") return await consumeAuthLink(env, request, "verify");
+      if (url.pathname === "/auth/reset-password" && request.method === "POST") return await consumeAuthLink(env, request, "reset");
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
       if (url.pathname === "/account/entitlement" && request.method === "POST") {
         const user = await verifyIdToken(request, env);
