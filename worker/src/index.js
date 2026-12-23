@@ -3,6 +3,7 @@
 // - POST /ai/chat           : personal-assistant models (Workers AI free tier), plan credits enforced server-side
 // - POST /delete-account    : permanently delete Firestore data + Firebase Auth account
 // - POST /admin/users       : owner-only registered-user list (server-authorized)
+// - POST /admin/grant       : owner-only plan/generations grant by email
 // - POST /auth/facebook/start | /auth/instagram/start : begin official Meta OAuth (verified users)
 // - GET  /auth/facebook/callback | /auth/instagram/callback : Meta OAuth callbacks (tokens encrypted server-side)
 // - POST /social/status | /social/publish | /social/disconnect : linked-account status, publishing, unlinking
@@ -779,23 +780,33 @@ async function readEntitlement(env, uid) {
   if (!res.ok) throw new Error("entitlement_read_failed");
   const doc = await res.json();
   const f = doc?.fields || {};
-  return { access, ent: {
+  return { access, ent: parseEntitlementFields(f) };
+}
+function parseEntitlementFields(f = {}) {
+  const intVal = (v) => typeof v?.integerValue === "string" ? Number(v.integerValue) : undefined;
+  return {
     plan: f.plan?.stringValue || "free",
-    credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
+    credits: intVal(f.credits),
+    extraCredits: Math.max(0, intVal(f.extraCredits) || 0),
+    unlimited: !!f.unlimited?.booleanValue,
+    unlimitedExpiresAt: f.unlimitedExpiresAt?.timestampValue || null,
     creditPeriod: f.creditPeriod?.stringValue || "",
     billingPeriod: (f.billingPeriod?.stringValue === "monthly" || f.billingPeriod?.stringValue === "yearly") ? f.billingPeriod.stringValue : null,
     expiresAt: f.expiresAt?.timestampValue || null,
-  } };
+  };
 }
 async function writeEntitlement(access, uid, ent) {
   const fields = {
     plan: { stringValue: ent.plan },
     credits: { integerValue: String(ent.credits) },
     creditPeriod: { stringValue: ent.creditPeriod },
+    extraCredits: { integerValue: String(Math.max(0, Math.floor(ent.extraCredits || 0))) },
+    unlimited: { booleanValue: !!ent.unlimited },
     updatedAt: { timestampValue: new Date().toISOString() },
   };
-  if (ent.billingPeriod) fields.billingPeriod = { stringValue: ent.billingPeriod };
-  if (ent.expiresAt) fields.expiresAt = { timestampValue: ent.expiresAt };
+  fields.billingPeriod = ent.billingPeriod ? { stringValue: ent.billingPeriod } : { nullValue: null };
+  fields.expiresAt = ent.expiresAt ? { timestampValue: ent.expiresAt } : { nullValue: null };
+  fields.unlimitedExpiresAt = ent.unlimitedExpiresAt ? { timestampValue: ent.unlimitedExpiresAt } : { nullValue: null };
   const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`).join("&");
   const res = await fetch(entitlementDocUrl(uid) + "?" + mask, {
     method: "PATCH",
@@ -821,8 +832,9 @@ async function ensureOwnerEntitlement(env, user) {
   if (!(await isOwnerBusiness(env, user))) return null;
   const { access, ent } = await readEntitlement(env, user.sub);
   const period = new Date().toISOString().slice(0, 7);
-  if (ent && ent.plan === "business") return ent;
-  const upgraded = { plan: "business", credits: PLAN_CREDITS.business, creditPeriod: period };
+  if (ent && ent.plan === "business" && ent.unlimited && !ent.unlimitedExpiresAt) return ent;
+  const upgraded = { ...(ent || {}), plan: "business", credits: PLAN_CREDITS.business,
+    creditPeriod: period, unlimited: true, unlimitedExpiresAt: null, expiresAt: null };
   await writeEntitlement(access, user.sub, upgraded);
   return upgraded;
 }
@@ -845,12 +857,145 @@ async function ensureCompGrant(env, user) {
   if (ent && ent.plan === g.plan && ent.billingPeriod === billingPeriod && ent.expiresAt === g.expiresAt) return ent;
   const credits = ent && ent.plan === g.plan && ent.creditPeriod === period && typeof ent.credits === "number"
     ? ent.credits : PLAN_CREDITS[g.plan];
-  const granted = { plan: g.plan, credits, creditPeriod: period, billingPeriod, expiresAt: g.expiresAt };
+  const granted = { ...(ent || {}), plan: g.plan, credits, creditPeriod: period, billingPeriod, expiresAt: g.expiresAt };
   await writeEntitlement(access, user.sub, granted);
   return granted;
 }
 async function ensureGrantedEntitlement(env, user) {
-  return (await ensureOwnerEntitlement(env, user)) || (await ensureCompGrant(env, user));
+  return (await ensureOwnerEntitlement(env, user)) ||
+    (await ensurePendingAdminGrant(env, user)) || (await ensureCompGrant(env, user));
+}
+
+
+function adminGrantDocUrl(id) {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/adminGrants/${id}`;
+}
+function applyGrantToEntitlement(ent, grant) {
+  const now = Date.now();
+  const current = planState(ent || { plan: "free" });
+  const next = { ...(ent || {}), plan: current.plan, credits: current.baseCredits,
+    creditPeriod: current.period, extraCredits: current.extraCredits,
+    unlimited: current.unlimited, unlimitedExpiresAt: ent?.unlimitedExpiresAt || null,
+    billingPeriod: ent?.billingPeriod || null, expiresAt: ent?.expiresAt || null };
+  if (grant.plan) {
+    const days = Number(grant.durationDays || 0);
+    const expiresAt = days > 0 ? new Date(now + days * 86400_000).toISOString() : null;
+    if (grant.plan === "unlimited") {
+      next.plan = "business"; next.credits = PLAN_CREDITS.business;
+      next.creditPeriod = new Date().toISOString().slice(0, 7);
+      next.unlimited = true; next.unlimitedExpiresAt = expiresAt;
+      next.billingPeriod = days >= 365 ? "yearly" : days > 0 ? "monthly" : null;
+      next.expiresAt = expiresAt;
+    } else {
+      next.plan = grant.plan;
+      next.credits = PLAN_CREDITS[grant.plan];
+      next.creditPeriod = grant.plan === "free" ? new Date().toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 7);
+      next.unlimited = false; next.unlimitedExpiresAt = null;
+      next.billingPeriod = grant.plan === "free" ? null : days >= 365 ? "yearly" : days > 0 ? "monthly" : null;
+      next.expiresAt = grant.plan === "free" ? null : expiresAt;
+    }
+  }
+  if (grant.generations > 0) next.extraCredits += grant.generations;
+  return next;
+}
+async function grantEntitlementByUid(env, uid, grant) {
+  const access = await googleAccessToken(env);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+    let ent = null, updateTime = null;
+    if (res.ok) { const doc = await res.json(); updateTime = doc.updateTime; ent = parseEntitlementFields(doc.fields || {}); }
+    else if (res.status !== 404) throw new Error("entitlement_read_failed");
+    const next = applyGrantToEntitlement(ent, grant);
+    const fields = {
+      plan: { stringValue: next.plan }, credits: { integerValue: String(next.credits) },
+      extraCredits: { integerValue: String(next.extraCredits) },
+      unlimited: { booleanValue: !!next.unlimited },
+      creditPeriod: { stringValue: next.creditPeriod },
+      updatedAt: { timestampValue: new Date().toISOString() },
+    };
+    fields.billingPeriod = next.billingPeriod ? { stringValue: next.billingPeriod } : { nullValue: null };
+    fields.expiresAt = next.expiresAt ? { timestampValue: next.expiresAt } : { nullValue: null };
+    fields.unlimitedExpiresAt = next.unlimitedExpiresAt ? { timestampValue: next.unlimitedExpiresAt } : { nullValue: null };
+    const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
+    const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
+      method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name, fields },
+        updateMask: { fieldPaths: Object.keys(fields) },
+        currentDocument: updateTime ? { updateTime } : { exists: false } }] }) });
+    if (commit.ok) return next;
+    if (commit.status !== 409 && commit.status !== 400) throw new Error("grant_write_failed");
+  }
+  throw new Error("grant_conflict");
+}
+async function ensurePendingAdminGrant(env, user) {
+  const email = String(user?.email || "").trim().toLowerCase();
+  if (!email || !user?.email_verified) return null;
+  const id = await sha256Hex(email);
+  const access = await googleAccessToken(env);
+  const res = await fetch(adminGrantDocUrl(id), { headers: { Authorization: `Bearer ${access}` } });
+  if (res.status === 404) return null;
+  if (!res.ok) return null;
+  const doc = await res.json().catch(() => null);
+  if (!doc) return null;
+  const f = doc.fields || {};
+  const grant = { plan: f.plan?.stringValue || "",
+    generations: Number(f.generations?.integerValue || 0),
+    durationDays: Number(f.durationDays?.integerValue || 0) };
+  // مطالبة ذرية: حذف مشروط حتى لا يُطبق المنح مرتين.
+  const claim = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
+    method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ writes: [{ delete: doc.name, currentDocument: { updateTime: doc.updateTime } }] }) });
+  if (!claim.ok) return null;
+  try {
+    return await grantEntitlementByUid(env, user.sub, grant);
+  } catch (e) {
+    // إعادة المنح المعلّق حتى لا يضيع عند فشل الكتابة.
+    await fetch(adminGrantDocUrl(id), { method: "PATCH",
+      headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: f }) }).catch(() => null);
+    throw e;
+  }
+}
+async function adminGrant(env, request) {
+  const user = await verifyIdToken(request, env);
+  if (!user.email_verified || !(await isOwnerBusiness(env, user)))
+    return json(env, request, 403, { error: "forbidden" });
+  if (await rateLimitedDurable(env, "admingrant:" + user.sub, 120, 3600_000))
+    return json(env, request, 429, { error: "rate_limited" });
+  const body = await readJsonBody(request, 8192);
+  const email = String(body.email || "").trim().toLowerCase();
+  const plan = ["free", "pro", "business", "unlimited"].includes(body.plan) ? body.plan : "";
+  const generations = Math.max(0, Math.min(100000, Math.floor(Number(body.generations) || 0)));
+  const durationDays = [0, 30, 365].includes(Number(body.durationDays)) ? Number(body.durationDays) : 30;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!plan && !generations))
+    return json(env, request, 400, { error: "bad_request" });
+  const access = await googleAccessToken(env);
+  const lookup = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
+    { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: [email] }), signal: AbortSignal.timeout(10000) });
+  if (!lookup.ok) return json(env, request, 502, { error: "grant_lookup_failed" });
+  const data = await lookup.json().catch(() => ({}));
+  const account = Array.isArray(data.users) ? data.users[0] : null;
+  const grant = { plan, generations, durationDays };
+  if (account?.localId) {
+    const ent = await grantEntitlementByUid(env, account.localId, grant);
+    logEvent("admin_grant_applied", { plan, generations });
+    return json(env, request, 200, { ok: true, applied: true, pending: false,
+      plan: ent.plan, unlimited: !!ent.unlimited, extraCredits: ent.extraCredits });
+  }
+  const id = await sha256Hex(email);
+  const save = await fetch(adminGrantDocUrl(id), { method: "PATCH",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: {
+      email: { stringValue: email }, plan: { stringValue: plan },
+      generations: { integerValue: String(generations) },
+      durationDays: { integerValue: String(durationDays) },
+      createdAt: { timestampValue: new Date().toISOString() } } }) });
+  if (!save.ok) return json(env, request, 502, { error: "grant_save_failed" });
+  logEvent("admin_grant_pending", { plan, generations });
+  return json(env, request, 200, { ok: true, applied: false, pending: true });
 }
 
 // ---------- إدارة المالك: المستخدمون المسجلون ----------
@@ -900,7 +1045,7 @@ async function adminUsers(env, request) {
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:batchGet`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ documents: names,
-          mask: { fieldPaths: ["plan", "billingPeriod", "expiresAt", "updatedAt"] } }),
+          mask: { fieldPaths: ["plan", "credits", "extraCredits", "unlimited", "unlimitedExpiresAt", "creditPeriod", "billingPeriod", "expiresAt", "updatedAt"] } }),
         signal: AbortSignal.timeout(10000) });
     if (batchRes.ok) {
       const rows = await batchRes.json().catch(() => []);
@@ -911,11 +1056,10 @@ async function adminUsers(env, request) {
         const collection = parts[parts.length - 2], uid = parts[parts.length - 1];
         const f = doc.fields || {};
         if (collection === "entitlements") {
-          const ent = { plan: f.plan?.stringValue || "free",
-            billingPeriod: f.billingPeriod?.stringValue || null,
-            expiresAt: f.expiresAt?.timestampValue || null };
-          plans.set(uid, { plan: planState(ent).plan, billingPeriod: ent.billingPeriod,
-            expiresAt: ent.expiresAt });
+          const ent = parseEntitlementFields(f);
+          const ps = planState(ent);
+          plans.set(uid, { plan: ps.plan, credits: ps.credits, extraCredits: ps.extraCredits,
+            unlimited: ps.unlimited, billingPeriod: ent.billingPeriod, expiresAt: ent.expiresAt });
         } else if (collection === "users" && f.updatedAt?.timestampValue) {
           workUpdated.set(uid, f.updatedAt.timestampValue);
         }
@@ -953,6 +1097,8 @@ async function adminUsers(env, request) {
       emailVerified: !!u.emailVerified,
       disabled: !!u.disabled,
       plan: ent.plan,
+      credits: ent.credits ?? null, extraCredits: ent.extraCredits || 0,
+      unlimited: !!ent.unlimited,
       billingPeriod: ent.billingPeriod,
       planExpiresAt: ent.expiresAt,
       signedUpAt: adminIsoFromMs(u.createdAt),
@@ -972,23 +1118,25 @@ async function reserveCredit(env, uid) {
     let ent = null, updateTime = null;
     if (res.ok) { const doc = await res.json(); updateTime = doc.updateTime;
       const f = doc.fields || {};
-      ent = { plan: f.plan?.stringValue || "free",
-        credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
-        creditPeriod: f.creditPeriod?.stringValue || "",
-        expiresAt: f.expiresAt?.timestampValue || null };
+      ent = parseEntitlementFields(f);
     } else if (res.status !== 404) throw new Error("entitlement_read_failed");
     const ps = planState(ent);
+    if (ps.unlimited) return { access, ps, reserved: true };
     if (ps.credits <= 0) return { access, ps, reserved: false };
+    const nextBase = ps.baseCredits > 0 ? ps.baseCredits - 1 : 0;
+    const nextExtra = ps.baseCredits > 0 ? ps.extraCredits : ps.extraCredits - 1;
     const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
     const write = { update: { name, fields: {
-        plan: { stringValue: ps.plan }, credits: { integerValue: String(ps.credits - 1) },
+        plan: { stringValue: ps.plan }, credits: { integerValue: String(nextBase) },
+        extraCredits: { integerValue: String(nextExtra) },
+        unlimited: { booleanValue: false },
         creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
-      updateMask: { fieldPaths: ["plan","credits","creditPeriod","updatedAt"] },
+      updateMask: { fieldPaths: ["plan","credits","extraCredits","unlimited","creditPeriod","updatedAt"] },
       currentDocument: updateTime ? { updateTime } : { exists: false } };
     const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ writes: [write] }) });
-    if (commit.ok) return { access, ps: { ...ps, credits: ps.credits - 1 }, reserved: true };
+    if (commit.ok) return { access, ps: { ...ps, credits: ps.credits - 1, baseCredits: nextBase, extraCredits: nextExtra }, reserved: true };
     if (commit.status !== 409 && commit.status !== 400) throw new Error("credit_reserve_failed");
   }
   throw new Error("credit_reserve_conflict");
@@ -1009,17 +1157,16 @@ async function refundCredit(env, uid, plan, period) {
       if (!res.ok) continue;
       const doc = await res.json();
       const f = doc.fields || {};
-      const ent = { plan: f.plan?.stringValue || plan,
-        credits: typeof f.credits?.integerValue === "string" ? Number(f.credits.integerValue) : undefined,
-        creditPeriod: f.creditPeriod?.stringValue || period,
-        expiresAt: f.expiresAt?.timestampValue || null };
+      const ent = parseEntitlementFields(f);
+      if (!ent.plan) ent.plan = plan;
       const ps = planState(ent);
-      if (ps.credits >= ps.limit) return true;
+      if (ps.unlimited || ps.baseCredits >= PLAN_CREDITS[ps.plan]) return true;
       const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
       const write = { update: { name, fields: {
-          plan: { stringValue: ps.plan }, credits: { integerValue: String(ps.credits + 1) },
+          plan: { stringValue: ps.plan }, credits: { integerValue: String(ps.baseCredits + 1) },
+          extraCredits: { integerValue: String(ps.extraCredits) },
           creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
-        updateMask: { fieldPaths: ["plan","credits","creditPeriod","updatedAt"] },
+        updateMask: { fieldPaths: ["plan","credits","extraCredits","creditPeriod","updatedAt"] },
         currentDocument: { updateTime: doc.updateTime } };
       const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -1083,17 +1230,19 @@ async function reconcilePendingRefunds(env, uid) {
   } catch (e) { console.error("pending_refund_reconcile_failed", String(e && e.message || e)); }
 }
 function planState(work) {
-  // work here is the server-only entitlement, never client-writable data.
   const expired = work && work.expiresAt && Date.parse(work.expiresAt) <= Date.now();
   const plan = !expired && work && Object.hasOwn(PLAN_CREDITS, work.plan) ? work.plan : "free";
-  const limit = PLAN_CREDITS[plan];
-  // المجانية تتجدد يومياً (توليدان كل يوم)، والمدفوعة شهرياً.
+  const baseLimit = PLAN_CREDITS[plan];
   const period = plan === "free" ? new Date().toISOString().slice(0, 10)
     : new Date().toISOString().slice(0, 7);
-  let credits = work && typeof work.credits === "number" ? work.credits : limit;
-  if (work && work.creditPeriod && work.creditPeriod !== period) credits = limit;
-  credits = Math.max(0, Math.min(limit, credits));
-  return { plan, limit, credits, period };
+  let baseCredits = work && typeof work.credits === "number" ? work.credits : baseLimit;
+  if (work && work.creditPeriod && work.creditPeriod !== period) baseCredits = baseLimit;
+  baseCredits = Math.max(0, Math.min(baseLimit, baseCredits));
+  const extraCredits = Math.max(0, Math.floor(work?.extraCredits || 0));
+  const unlimited = !!(work?.unlimited &&
+    (!work.unlimitedExpiresAt || Date.parse(work.unlimitedExpiresAt) > Date.now()));
+  return { plan, limit: baseLimit + extraCredits, baseLimit, baseCredits,
+    extraCredits, credits: baseCredits + extraCredits, unlimited, period };
 }
 
 async function deleteAccount(env, request) {
@@ -1251,7 +1400,7 @@ async function aiChat(env, request) {
   await ensureGrantedEntitlement(env, user);
   const reserved = await reserveCredit(env, user.sub);
   const ps = reserved.ps;
-  if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0 });
+  if (!reserved.reserved) return json(env, request, 402, { error: "plan_limit", plan: ps.plan, limit: ps.limit, credits: 0, unlimited: false });
   let context = "";
   try {
     const c = typeof body.context === "string" ? JSON.parse(body.context) : body.context;
@@ -1286,7 +1435,7 @@ async function aiChat(env, request) {
         || result?.result?.response || "";
       if (text) {
         return json(env, request, 200, { ok: true, reply: String(text).trim(), model: m,
-          plan: ps.plan, limit: ps.limit, credits: ps.credits });
+          plan: ps.plan, limit: ps.limit, credits: ps.credits, unlimited: ps.unlimited });
       }
     } catch (e) { lastErr = e; }
   }
@@ -1969,10 +2118,11 @@ async function routeRequest(request, env, ctx) {
         const ownerEnt = await ensureGrantedEntitlement(env, user);
         const { ent } = ownerEnt ? { ent: ownerEnt } : await readEntitlement(env, user.sub);
         const ps = planState(ent);
-        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null, isOwner: await isOwnerBusiness(env, user) });
+        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, extraCredits: ps.extraCredits, unlimited: ps.unlimited, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null, isOwner: await isOwnerBusiness(env, user) });
       }
       if (url.pathname === "/pay/binance/verify" && request.method === "POST") return await binanceVerify(env, request);
       if (url.pathname === "/admin/users" && request.method === "POST") return await adminUsers(env, request);
+      if (url.pathname === "/admin/grant" && request.method === "POST") return await adminGrant(env, request);
       if (url.pathname === "/devices/register" && request.method === "POST") return await devicesRegister(env, request);
       if (url.pathname === "/devices/list" && request.method === "POST") return await devicesList(env, request);
       if (url.pathname === "/devices/revoke" && request.method === "POST") return await devicesRevoke(env, request);

@@ -3995,7 +3995,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   var FREE_CREDITS = 2;
   var PLAN_CREDITS = { free:2, pro:300, business:1000 };
   var state = { tool:"post", plan:"free", planName:"المجانية", credits:FREE_CREDITS,
-                creditLimit:FREE_CREDITS, billing:"monthly", made:0, last:[], history:[],
+                creditLimit:FREE_CREDITS, unlimited:false, isOwner:false, billing:"monthly", made:0, last:[], history:[],
                 projects:[], saved:[], products:[], designs:0, calDays:7, calText:"",
                 calItems:[], brandApplied:false, brand:{name:"", audience:"", edge:"", dialect:"شامية", avoid:""} };
   /* علم تغيير الشغل: الحفظ الدوري ما بيشتغل إلا إذا تغيّر شي فعلاً */
@@ -4130,10 +4130,10 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     $("dProjects").textContent = state.products.length + state.designs;
     $("dPlanSub").textContent = "خطتك: " + state.planName;
     var guestNow = window.__rawajIsGuest && window.__rawajIsGuest();
-    $("dCredits").textContent = guestNow ? 0 : state.credits;
-    $("dCreditsSub").textContent = guestNow ? "من 0" : "من " + state.creditLimit + (state.plan === "free" ? " مجانية" : " توليدة بالخطة");
-    $("creditsTxt").textContent = guestNow ? "0 من 0" : state.credits + " من " + state.creditLimit;
-    $("creditsBar").style.width = (guestNow ? 0 : Math.max(0, Math.min(100, state.credits / state.creditLimit * 100))) + "%";
+    $("dCredits").textContent = guestNow ? 0 : state.unlimited ? "∞" : state.credits;
+    $("dCreditsSub").textContent = guestNow ? "من 0" : state.unlimited ? "لا نهائي" : "من " + state.creditLimit + (state.plan === "free" ? " مجانية" : " توليدة بالخطة");
+    $("creditsTxt").textContent = guestNow ? "0 من 0" : state.unlimited ? "∞ لا نهائي" : state.credits + " من " + state.creditLimit;
+    $("creditsBar").style.width = (guestNow ? 0 : state.unlimited ? 100 : Math.max(0, Math.min(100, state.credits / state.creditLimit * 100))) + "%";
     renderOnboard();
   }
   function renderOnboard(){
@@ -4502,14 +4502,14 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   }
 
   $("genBtn").addEventListener("click", function(){
-    if (state.credits <= 0){
+    if (!state.unlimited && state.credits <= 0){
       if (state.plan === "free"){ showDailyLimit(); return; }
       showLimit("خلص رصيد توليدات خطتك",
         "خطتك الحالية (" + state.planName + ") رصيدها " + state.creditLimit +
         " توليدة وخلصته. شغلك المحفوظ باقٍ كما هو وما انحذف منه شي. رقّي خطتك لرصيد أكبر: Pro ‏300 وBusiness ‏1000 توليدة شهرياً.");
       return;
     }
-    state.credits--;
+    if (!state.unlimited) state.credits--;
     state.made++;
     var tool = TOOLS.filter(function(t){ return t.id === state.tool; })[0];
     var list = generate();
@@ -4517,7 +4517,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     state.history.unshift({tool:tool.title, name:$("fName").value.trim() || "بدون اسم", list:list});
     state.history = state.history.slice(0, 6);
     renderHistory(); refreshDash();
-    if (state.credits === 0){
+    if (!state.unlimited && state.credits === 0){
       toast("هذه آخر توليدة برصيد خطتك الحالي");
     }
   });
@@ -5853,7 +5853,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   }
   function staleSessionError(){ var e = new Error("stale session"); e.staleSession = true; return e; }
   function resetWorkState(){
-    state.plan="free"; state.planName="المجانية"; state.credits=FREE_CREDITS; state.creditLimit=FREE_CREDITS;
+    state.plan="free"; state.planName="المجانية"; state.credits=FREE_CREDITS; state.creditLimit=FREE_CREDITS; state.unlimited=false;
     state.made=0; state.last=[]; state.history=[]; state.projects=[]; state.saved=[]; state.products=[];
     state.designs=0; state.calDays=7; state.calText=""; state.calItems=[]; state.brandApplied=false;
     state.brand={name:"",audience:"",edge:"",dialect:"شامية",avoid:""};
@@ -6057,7 +6057,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       btnTxt.textContent = "حسابي";
       $("accEmailTxt").textContent = authUser.email;
       $("accPlanTxt").textContent = state.planName;
-      $("accCreditsTxt").textContent = "رصيدك " + state.credits + " من " + state.creditLimit + " توليدة";
+      $("accCreditsTxt").textContent = state.unlimited ? "رصيدك لا نهائي ∞" : "رصيدك " + state.credits + " من " + state.creditLimit + " توليدة";
     } else {
       btnTxt.textContent = "تسجيل الدخول";
     }
@@ -6222,7 +6222,8 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         if (ent && PLAN_CREDITS[ent.plan]){
           state.plan = ent.plan;
           state.planPeriod = (ent.billingPeriod === "monthly" || ent.billingPeriod === "yearly") ? ent.billingPeriod : null;
-          state.planName = ent.plan === "pro" ? "Pro" : ent.plan === "business" ? "الأعمال Business" : "المجانية";
+          state.unlimited = !!ent.unlimited;
+          state.planName = state.isOwner ? "المالك — لا نهائي" : ent.unlimited ? "لا نهائي" : ent.plan === "pro" ? "Pro" : ent.plan === "business" ? "الأعمال Business" : "المجانية";
           state.creditLimit = ent.limit; state.credits = ent.credits;
           $("planBadge").textContent = "الخطة: " + state.planName; renderSubBadges();
           renderPlans(); refreshDash();
@@ -6684,6 +6685,47 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   function adminPlanName(plan){
     return plan === "business" ? "Business" : plan === "pro" ? "Pro" : "المجانية";
   }
+
+  function adminGrantFormHtml(){
+    return '<form data-admin-grant style="border:1px solid #d4af37;border-radius:16px;padding:14px;margin:10px 0">' +
+      '<b style="display:block;margin-bottom:10px">منح خطة أو توليدات</b>' +
+      '<label style="display:block;margin:8px 0">بريد الحساب<input name="email" type="email" required dir="ltr" placeholder="name@example.com" style="display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border-radius:12px;box-sizing:border-box"></label>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' +
+      '<label>الخطة<select name="plan" style="display:block;width:100%;min-height:44px;margin-top:4px;border-radius:12px">' +
+      '<option value="">بدون تغيير الخطة</option><option value="free">المجانية</option>' +
+      '<option value="pro">Pro</option><option value="business">Business</option>' +
+      '<option value="unlimited">لا نهائي</option></select></label>' +
+      '<label>المدة<select name="durationDays" style="display:block;width:100%;min-height:44px;margin-top:4px;border-radius:12px">' +
+      '<option value="30">شهر</option><option value="365">سنة</option><option value="0">دائم</option></select></label>' +
+      '<label>توليدات إضافية<input name="generations" type="number" min="0" max="100000" step="1" value="0" style="display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border-radius:12px;box-sizing:border-box"></label></div>' +
+      '<button type="submit" class="btn btn-primary" style="min-height:44px;padding:0 18px;margin-top:12px">تطبيق المنح</button>' +
+      '<p data-admin-grant-msg style="margin:8px 2px;color:var(--muted)"></p></form>';
+  }
+  function bindAdminGrantForm(panel){
+    var form = panel.querySelector("[data-admin-grant]"); if (!form) return;
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var btn = form.querySelector("[type=submit]"), msg = form.querySelector("[data-admin-grant-msg]");
+      var payload = { email: form.email.value.trim(), plan: form.plan.value,
+        durationDays: Number(form.durationDays.value), generations: Number(form.generations.value || 0) };
+      if (!payload.plan && !payload.generations){ msg.textContent = "اختر خطة أو أدخل توليدات إضافية."; return; }
+      btn.disabled = true; msg.textContent = "جارٍ تطبيق المنح…";
+      ensureToken().then(function(token){
+        return fetch(RAWAJ_API_BASE + "/admin/grant", { method:"POST",
+          headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + token },
+          body: JSON.stringify(payload) });
+      }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { ok:r.ok, data:d }; }); })
+      .then(function(result){
+        if (!result.ok) throw new Error("grant");
+        msg.textContent = result.data.pending ?
+          "حُفظ المنح، وسيُطبق تلقائياً عند تسجيل هذا البريد وتوثيقه." :
+          "تم تطبيق المنح على الحساب.";
+        toast(msg.textContent, true);
+        if (!result.data.pending) loadOwnerAdmin(true);
+      }).catch(function(){ msg.textContent = "تعذّر تطبيق المنح. تأكد من البريد وحاول مرة ثانية."; })
+      .then(function(){ btn.disabled = false; });
+    });
+  }
   function renderOwnerAdmin(){
     var panel = $("ownerAdminPanel"); if (!panel) return;
     var q = "";
@@ -6697,7 +6739,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       return '<article style="border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:14px;margin:10px 0;background:var(--card,transparent)">' +
         '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">' +
         '<b style="font-size:16px">' + adminEsc(u.name || "بدون اسم") + '</b>' +
-        '<span style="font-weight:800;color:#b8912f">' + adminEsc(adminPlanName(u.plan)) + '</span></div>' +
+         '<span style="font-weight:800;color:#b8912f">' + adminEsc(u.unlimited ? "لا نهائي" : adminPlanName(u.plan)) + (u.extraCredits ? " · +" + u.extraCredits + " توليدة" : "") + '</span></div>' +
         '<div dir="ltr" style="text-align:start;overflow-wrap:anywhere;margin-top:4px">' + adminEsc(u.email || "—") + '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px;color:var(--muted)">' +
         '<span>التسجيل<br><b style="color:var(--text)">' + adminEsc(adminDate(u.signedUpAt)) + '</b></span>' +
@@ -6705,7 +6747,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         '<span>حالة البريد<br><b style="color:var(--text)">' + (u.emailVerified ? "موثّق" : "غير موثّق") + (u.disabled ? " · موقوف" : "") + '</b></span>' +
         '</div></article>';
     }).join("");
-    panel.innerHTML =
+    panel.innerHTML = adminGrantFormHtml() +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
       '<input data-admin-search type="search" placeholder="ابحث بالاسم أو البريد" value="' + adminEsc(q) + '" ' +
       'style="flex:1 1 220px;min-height:44px;padding:0 12px;border-radius:12px">' +
@@ -6713,6 +6755,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       '<p style="color:var(--muted);margin:10px 2px">المعروض الآن: ' + rows.length + ' من ' + ownerAdminUsers.length + ' مستخدم محمّل</p>' +
       (list || '<p style="padding:14px 2px">لا يوجد مستخدمون مطابقون.</p>') +
       (ownerAdminNext ? '<button type="button" class="btn btn-primary" data-admin-more style="min-height:44px;padding:0 18px">تحميل المزيد</button>' : '');
+    bindAdminGrantForm(panel);
     var input = panel.querySelector("[data-admin-search]");
     input.addEventListener("input", function(){
       var pos = input.selectionStart; renderOwnerAdmin();
@@ -6724,10 +6767,16 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     if (more) more.addEventListener("click", function(){ loadOwnerAdmin(false); });
   }
   function loadOwnerAdmin(reset){
-    var panel = $("ownerAdminPanel"); if (!panel || !authUser || !state.isOwner) return;
+    var panel = $("ownerAdminPanel"); if (!panel) return;
+    panel.hidden = false;
+    if (!authUser || !state.isOwner){
+      panel.innerHTML = adminGrantFormHtml() +
+        '<p style="padding:14px 2px">جارٍ التحقق من صلاحية المالك… حدّث الصفحة وسجّل دخولك بحساب المالك الموثّق إذا بقيت هذه الرسالة.</p>';
+      bindAdminGrantForm(panel); return;
+    }
     if (reset || ownerAdminUid !== authUser.uid){ ownerAdminUsers = []; ownerAdminNext = null; ownerAdminLoaded = false; ownerAdminUid = authUser.uid; }
     panel.hidden = false;
-    if (!ownerAdminUsers.length) panel.innerHTML = '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>';
+    if (!ownerAdminUsers.length){ panel.innerHTML = adminGrantFormHtml() + '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>'; bindAdminGrantForm(panel); }
     var tag = sessionTag();
     ensureToken().then(function(token){
       return fetch(RAWAJ_API_BASE + "/admin/users", { method:"POST",
@@ -6744,20 +6793,24 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       renderOwnerAdmin();
     }).catch(function(){
       if (!sessionAlive(tag)) return;
-      panel.innerHTML = '<p style="padding:14px 2px">تعذّر تحميل المستخدمين الآن. جرّب التحديث بعد قليل.</p>' +
+      panel.innerHTML = adminGrantFormHtml() + '<p style="padding:14px 2px">تعذّر تحميل المستخدمين الآن. جرّب التحديث بعد قليل.</p>' +
         '<button type="button" class="btn btn-ghost" data-admin-retry style="min-height:44px;padding:0 16px">إعادة المحاولة</button>';
+      bindAdminGrantForm(panel);
       panel.querySelector("[data-admin-retry]").addEventListener("click", function(){ loadOwnerAdmin(true); });
     });
   }
-  (function(){
-    var btn = $("ownerAdminBtn"); if (!btn) return;
-    btn.addEventListener("click", function(){
-      var panel = $("ownerAdminPanel");
-      if (!panel.hidden){ panel.hidden = true; return; }
-      panel.hidden = false;
-      if (ownerAdminLoaded && ownerAdminUid === authUser.uid) renderOwnerAdmin(); else loadOwnerAdmin(true);
-    });
-  })();
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest && ev.target.closest("#ownerAdminBtn");
+    if (!btn) return;
+    var panel = $("ownerAdminPanel"); if (!panel) return;
+    if (!panel.hidden && panel.innerHTML){ panel.hidden = true; return; }
+    panel.hidden = false;
+    panel.innerHTML = adminGrantFormHtml() + '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>';
+    bindAdminGrantForm(panel);
+    try { panel.scrollIntoView({ behavior:"smooth", block:"nearest" }); } catch(e){}
+    if (ownerAdminLoaded && authUser && ownerAdminUid === authUser.uid) renderOwnerAdmin();
+    else loadOwnerAdmin(true);
+  }, true);
 
   /* الأجهزة المرتبطة */
   function rawajDeviceId(){
@@ -7447,6 +7500,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       typing.remove();
       if (typeof data.credits === "number"){
         state.credits = data.credits;
+        if (typeof data.unlimited === "boolean") state.unlimited = data.unlimited;
         if (data.limit) state.creditLimit = data.limit;
         refreshDash(); updateAccountUI();
       }
@@ -7851,7 +7905,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       txt("accEmail2", acc.user.email || "—");
       txt("accVerified2", "موثّق ✓");
       txt("accPlan2", acc.state.planName || "—");
-      txt("accCredits2", acc.state.credits + " من " + acc.state.creditLimit + " توليدة");
+      txt("accCredits2", acc.state.unlimited ? "لا نهائي ∞" : acc.state.credits + " من " + acc.state.creditLimit + " توليدة");
       txt("accLimits2", acc.limits.projects + " مشاريع · " + acc.limits.saved + " منشورات · " + acc.limits.products + " منتجات");
       txt("accRenew2", acc.state.plan === "free" ? "خطة مجانية — بدون تجديد" : "حسب دورة اشتراكك (شهري أو سنوي)");
       txt("accProjects2", acc.state.projects.length);
