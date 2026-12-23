@@ -35,29 +35,26 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
 <main class="card">
   <img class="logo" src="/favicon.svg" alt="">
   <h1>تطبيق رواج لأندرويد</h1>
-  <p class="ver">الإصدار 1.3 · أندرويد 7 فأعلى · 1.5MB</p>
+  <p class="ver">الإصدار 1.4 · أندرويد 7 فأعلى · 11.0MB</p>
   <button class="btn" id="dlBtn" type="button">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
     نزّل تطبيق أندرويد
   </button>
   <p id="status">جارٍ تجهيز الملف…</p>
   <p class="note">بعد التنزيل اضغط على الملف لتثبيت التطبيق.<br>قد يطلب الهاتف السماح بالتثبيت من المتصفح مرة واحدة.</p>
-  <p class="sha"><b>SHA-256</b><code>b89b1b13ff84ad5f359b0c40a8474f56419c86f1a6de73f1864451b0f099abe8</code></p>
+  <p class="sha"><b>SHA-256</b><code>e9a9391f142e20c5f1f6cfd45b643ff083f29e55eb311eec1b0d9587b2ac3615</code></p>
   <a class="home" href="/">rawaj.top</a>
 </main>
 <script>
 (function(){
 "use strict";
-var EXPECTED="b89b1b13ff84ad5f359b0c40a8474f56419c86f1a6de73f1864451b0f099abe8";
+var EXPECTED="e9a9391f142e20c5f1f6cfd45b643ff083f29e55eb311eec1b0d9587b2ac3615";
 var btn=document.getElementById("dlBtn"), status=document.getElementById("status");
 var blobUrl=null, preparing=null;
 function setStatus(t){status.textContent=t;}
 function prepare(){
   if(preparing) return preparing;
-  preparing=fetch("/rawaj-apk.txt",{cache:"no-cache"}).then(function(r){
-    if(!r.ok) throw new Error("fetch");
-    return r.text();
-  }).then(function(b64){
+  preparing=Promise.all([0,1,2,3,4].map(function(i){return fetch("/rawaj-apk-part-0"+i,{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("fetch");return r.text();});})).then(function(parts){return parts.join("");}).then(function(b64){
     var bin=atob(b64.replace(/\s+/g,""));
     var bytes=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
