@@ -5198,7 +5198,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     toast("انضاف «" + name + "» لكتالوجك ✓");
   });
   document.addEventListener("rawaj-lang-change", function(){ setTimeout(function(){ renderProducts(); renderSaved(); renderProjects(); }, 0); });
-  function csvCell(v){ return '"' + String(v || "").replace(/"/g, '""') + '"'; }
+  function csvCell(v){ var s=String(v || ""); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"' + s.replace(/"/g, '""') + '"'; }
   $("exportCsvBtn").addEventListener("click", function(){
     if (!state.products.length){ toast("أضف منتجاً واحداً على الأقل قبل التصدير"); return; }
     var rows = [["الاسم","السعر","الحالة","المزايا"]].concat(state.products.map(function(prod){
@@ -6643,7 +6643,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       document.getElementById("addPassCancel").addEventListener("click", function(){ box.remove(); });
       document.getElementById("addPassSave").addEventListener("click", function(){
         var p1 = document.getElementById("addPass1").value, p2 = document.getElementById("addPass2").value;
-        if (p1.length < 6){ toast("كلمة السر 6 أحرف على الأقل."); return; }
+        if (p1.length < 8){ toast("كلمة السر 8 أحرف على الأقل."); return; }
         if (p1 !== p2){ toast("كلمتا السر مش متطابقتين."); return; }
         var saveBtn = document.getElementById("addPassSave");
         saveBtn.disabled = true; saveBtn.textContent = "جارٍ الإضافة…";

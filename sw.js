@@ -1,5 +1,5 @@
 /* Rawaj offline shell: network-first, cached copy when offline */
-var CACHE = "rawaj-shell-v1";
+var CACHE = "rawaj-shell-v2";
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(["/", "/index.html", "/favicon.svg"]); }).then(function(){ return self.skipWaiting(); }));
 });
@@ -14,15 +14,14 @@ self.addEventListener("fetch", function(e){
   if (url.origin !== location.origin) return;
   e.respondWith(
     fetch(e.request).then(function(res){
-      if (res && res.ok && (e.request.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html")){
+      if (res && res.ok && (url.pathname === "/" || url.pathname === "/index.html")){
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put("/index.html", copy); });
       }
       return res;
     }).catch(function(){
-      return caches.match(e.request).then(function(hit){
-        return hit || caches.match("/index.html");
-      });
+      if (e.request.mode !== "navigate") return caches.match(e.request);
+      return caches.match("/index.html");
     })
   );
 });
