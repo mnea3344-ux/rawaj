@@ -3681,7 +3681,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       <a class="set-row2" href="#social"><span class="set-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span class="set-txt"><b>ربط الحسابات</b><small>فيسبوك وإنستغرام</small></span><span class="set-chev">‹</span></a>
       <button type="button" class="set-row2" id="setPassBtn"><span class="set-ic" style="--c:#5f28bf"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b><small>يُرسل رابط إلى بريدك الإلكتروني</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2" id="setDevicesBtn"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>الأجهزة المرتبطة</b><small>الأجهزة المسجلة على حسابك</small></span><span class="set-chev">‹</span></button><div id="devicesPanel" hidden style="padding:8px 4px"></div>
-      <button type="button" class="set-row2" id="ownerAdminBtn" hidden><span class="set-ic" style="--c:#d4af37"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>المستخدمون المسجلون</b><small>إدارة المالك فقط</small></span><span class="set-chev">‹</span></button><div id="ownerAdminPanel" hidden style="padding:10px 4px"></div>
+      <button type="button" class="set-row2" id="ownerAdminBtn" hidden><span class="set-ic" style="--c:#d4af37"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>المستخدمون المسجلون</b><small>إدارة المالك فقط</small></span><span class="set-chev">‹</span></button><button type="button" class="set-row2" id="ownerGrantBtn" hidden><span class="set-ic" style="--c:#d4af37"><span class="set-txt"><b>منح خطة أو توليدات</b><small>إدارة المالك فقط</small></span></span><span class="set-chev">‹</span></button><div id="ownerGrantPanel" hidden style="padding:10px 4px"></div><div id="ownerAdminPanel" hidden style="padding:10px 4px"></div>
       <button type="button" class="set-row2" id="setRevokeBtn"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تسجيل الخروج من كل الأجهزة</b><small>إنهاء جميع الجلسات</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2" id="accLogoutBtn2"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b><small>خروج من هذا الجهاز بس</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2 danger" id="setDeleteBtn"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b><small>حذف نهائي للحساب والبيانات</small></span><span class="set-chev">‹</span></button>
@@ -6064,7 +6064,9 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     renderSubBadges();
     var ownerBtn = $("ownerAdminBtn");
     if (ownerBtn) ownerBtn.hidden = !(authUser && authUser.verified && state.isOwner);
+    var grantBtn=$("ownerGrantBtn"); if(grantBtn) grantBtn.hidden=!(authUser && authUser.verified && state.isOwner);
     if ((!authUser || !state.isOwner) && $("ownerAdminPanel")){ $("ownerAdminPanel").hidden = true; $("ownerAdminPanel").innerHTML = ""; }
+    if ((!authUser || !state.isOwner) && $("ownerGrantPanel")){ $("ownerGrantPanel").hidden=true; $("ownerGrantPanel").innerHTML=""; }
     var passBtn = $("setPassBtn");
     if (passBtn && authUser && authUser.verified && authUser.hasPassword === false){
       var pb = passBtn.querySelector(".set-txt b"), ps = passBtn.querySelector(".set-txt small");
@@ -6747,7 +6749,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         '<span>حالة البريد<br><b style="color:var(--text)">' + (u.emailVerified ? "موثّق" : "غير موثّق") + (u.disabled ? " · موقوف" : "") + '</b></span>' +
         '</div></article>';
     }).join("");
-    panel.innerHTML = adminGrantFormHtml() +
+    panel.innerHTML =
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
       '<input data-admin-search type="search" placeholder="ابحث بالاسم أو البريد" value="' + adminEsc(q) + '" ' +
       'style="flex:1 1 220px;min-height:44px;padding:0 12px;border-radius:12px">' +
@@ -6770,13 +6772,13 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     var panel = $("ownerAdminPanel"); if (!panel) return;
     panel.hidden = false;
     if (!authUser || !state.isOwner){
-      panel.innerHTML = adminGrantFormHtml() +
+      panel.innerHTML =
         '<p style="padding:14px 2px">جارٍ التحقق من صلاحية المالك… حدّث الصفحة وسجّل دخولك بحساب المالك الموثّق إذا بقيت هذه الرسالة.</p>';
       bindAdminGrantForm(panel); return;
     }
     if (reset || ownerAdminUid !== authUser.uid){ ownerAdminUsers = []; ownerAdminNext = null; ownerAdminLoaded = false; ownerAdminUid = authUser.uid; }
     panel.hidden = false;
-    if (!ownerAdminUsers.length){ panel.innerHTML = adminGrantFormHtml() + '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>'; bindAdminGrantForm(panel); }
+    if (!ownerAdminUsers.length){ panel.innerHTML = '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>'; bindAdminGrantForm(panel); }
     var tag = sessionTag();
     ensureToken().then(function(token){
       return fetch(RAWAJ_API_BASE + "/admin/users", { method:"POST",
@@ -6793,19 +6795,20 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       renderOwnerAdmin();
     }).catch(function(){
       if (!sessionAlive(tag)) return;
-      panel.innerHTML = adminGrantFormHtml() + '<p style="padding:14px 2px">تعذّر تحميل المستخدمين الآن. جرّب التحديث بعد قليل.</p>' +
+      panel.innerHTML = '<p style="padding:14px 2px">تعذّر تحميل المستخدمين الآن. جرّب التحديث بعد قليل.</p>' +
         '<button type="button" class="btn btn-ghost" data-admin-retry style="min-height:44px;padding:0 16px">إعادة المحاولة</button>';
       bindAdminGrantForm(panel);
       panel.querySelector("[data-admin-retry]").addEventListener("click", function(){ loadOwnerAdmin(true); });
     });
   }
   document.addEventListener("click", function(ev){
+    var gbtn=ev.target.closest&&ev.target.closest("#ownerGrantBtn"); if(gbtn){var gp=$("ownerGrantPanel"); if(!gp.hidden&&gp.innerHTML){gp.hidden=true;return;} gp.hidden=false; gp.innerHTML=adminGrantFormHtml(); bindAdminGrantForm(gp); return;}
     var btn = ev.target.closest && ev.target.closest("#ownerAdminBtn");
     if (!btn) return;
     var panel = $("ownerAdminPanel"); if (!panel) return;
     if (!panel.hidden && panel.innerHTML){ panel.hidden = true; return; }
     panel.hidden = false;
-    panel.innerHTML = adminGrantFormHtml() + '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>';
+    panel.innerHTML = '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>';
     bindAdminGrantForm(panel);
     try { panel.scrollIntoView({ behavior:"smooth", block:"nearest" }); } catch(e){}
     if (ownerAdminLoaded && authUser && ownerAdminUid === authUser.uid) renderOwnerAdmin();
