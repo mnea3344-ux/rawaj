@@ -1,12 +1,12 @@
 {
   "app": "Rawaj",
   "package": "top.rawaj.app",
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apkUrl": "https://rawaj.top/download.html",
   "downloadPage": "https://rawaj.top/download.html",
-  "sha256": "e9a9391f142e20c5f1f6cfd45b643ff083f29e55eb311eec1b0d9587b2ac3615",
+  "sha256": "ca1e254ed1c1d768fdf0b051e721beeeaf2736fa9f4d727ff438e42c58bd75ff",
   "sizeBytes": 11505334,
   "minAndroid": "7.0",
-  "notes": "قوالب وفيديو شرح وخطوط داخل التطبيق، مشاركة وحفظ ملفات وإشعارات وتذكير بالنشر، وواجهة أوفلاين كاملة."
+  "notes": "إصلاح إغلاق التطبيق عند الفتح، مع قوالب وفيديو شرح وواجهة أوفلاين كاملة."
 }
