@@ -1,12 +1,12 @@
 {
   "app": "Rawaj",
   "package": "top.rawaj.app",
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.6",
   "apkUrl": "https://rawaj.top/download.html",
   "downloadPage": "https://rawaj.top/download.html",
-  "sha256": "ca1e254ed1c1d768fdf0b051e721beeeaf2736fa9f4d727ff438e42c58bd75ff",
-  "sizeBytes": 11505334,
+  "sha256": "95e0f5f0e1825bbe789f73812da09644d9450716b41f2b84481190ceea8a06e7",
+  "sizeBytes": 11493046,
   "minAndroid": "7.0",
-  "notes": "إصلاح إغلاق التطبيق عند الفتح، مع قوالب وفيديو شرح وواجهة أوفلاين كاملة."
+  "notes": "نسخة مستقرة مبسطة: إزالة كود الإشعارات والتحديث والاعتراض من بدء التشغيل."
 }
