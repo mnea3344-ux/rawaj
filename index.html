@@ -6771,7 +6771,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   function loadOwnerAdmin(reset){
     var panel = $("ownerAdminPanel"); if (!panel) return;
     panel.hidden = false;
-    if (!authUser || !state.isOwner){
+    if (!authUser || !authUser.verified){
       panel.innerHTML =
         '<p style="padding:14px 2px">جارٍ التحقق من صلاحية المالك… حدّث الصفحة وسجّل دخولك بحساب المالك الموثّق إذا بقيت هذه الرسالة.</p>';
       bindAdminGrantForm(panel); return;
