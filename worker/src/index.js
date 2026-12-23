@@ -410,7 +410,23 @@ async function googleAccessToken(env) {
 
 
 // ---------- Rawaj auth links: rawaj.top only, 60 minutes, single use ----------
-async function createAuthLink(env, type, oobLink) {
+const AUTH_LANGS=["ar","en","fr","es","tr","ur","hi","pt","id"];
+function authLang(v){const l=String(v||"").toLowerCase().slice(0,2);return AUTH_LANGS.includes(l)?l:"ar";}
+const AUTH_TEXT={
+ar:{dir:"rtl",verify:{subject:"توثيق بريدك الإلكتروني - rawaj.top",heading:"توثيق بريدك الإلكتروني",intro:"أكّد بريدك الإلكتروني لتفعيل حسابك في رواج. هذا الرابط صالح لمدة 60 دقيقة ويُستخدم مرة واحدة فقط.",button:"توثيق البريد",ignore:"إذا لم تنشئ هذا الحساب، تجاهل هذه الرسالة.",page:"أكّد بريدك الإلكتروني. هذا الرابط صالح لمدة 60 دقيقة ويُستخدم مرة واحدة فقط.",done:"تم توثيق بريدك الإلكتروني."},reset:{subject:"إعادة تعيين كلمة السر - rawaj.top",heading:"إعادة تعيين كلمة السر",intro:"اختر كلمة سر جديدة لحسابك في رواج. هذا الرابط صالح لمدة 60 دقيقة ويُستخدم مرة واحدة فقط.",button:"إعادة تعيين كلمة السر",ignore:"إذا لم تطلب هذا، تجاهل هذه الرسالة ولن تتغير كلمة سرك.",page:"اختر كلمة سر جديدة. هذا الرابط صالح لمدة 60 دقيقة ويُستخدم مرة واحدة فقط.",done:"تمت إعادة تعيين كلمة سرك."},wait:"انتظر قليلاً...",continue:"المتابعة إلى rawaj.top",weak:"يجب أن تكون كلمة السر 6 أحرف على الأقل.",mismatch:"كلمتا السر غير متطابقتين.",newPass:"كلمة السر الجديدة",confirmPass:"تأكيد كلمة السر الجديدة",expired:"انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلب رابطاً جديداً من rawaj.top.",error:"حدث خطأ. حاول مرة أخرى.",footer:"هذه رسالة تلقائية. يرجى عدم الرد عليها."},
+en:{dir:"ltr",verify:{subject:"Verify your email - rawaj.top",heading:"Verify your email",intro:"Confirm your email address to activate your Rawaj account. This link expires in 60 minutes and can be used only once.",button:"Verify email",ignore:"If you did not create this account, ignore this email.",page:"Confirm your email address. This link expires in 60 minutes and can be used only once.",done:"Your email has been verified."},reset:{subject:"Reset your password - rawaj.top",heading:"Reset your password",intro:"Choose a new password for your Rawaj account. This link expires in 60 minutes and can be used only once.",button:"Reset password",ignore:"If you did not request this, ignore this email and your password will not change.",page:"Choose a new password. This link expires in 60 minutes and can be used only once.",done:"Your password has been reset."},wait:"Please wait...",continue:"Continue to rawaj.top",weak:"Password must be at least 6 characters.",mismatch:"Passwords do not match.",newPass:"New password",confirmPass:"Confirm new password",expired:"This link has expired or has already been used. Request a new link from rawaj.top.",error:"Something went wrong. Please try again.",footer:"This is an automated email. Please do not reply."},
+fr:{dir:"ltr",verify:{subject:"Vérifiez votre e-mail - rawaj.top",heading:"Vérifiez votre e-mail",intro:"Confirmez votre adresse e-mail pour activer votre compte Rawaj. Ce lien expire dans 60 minutes et ne peut être utilisé qu'une seule fois.",button:"Vérifier l'e-mail",ignore:"Si vous n'avez pas créé ce compte, ignorez cet e-mail.",page:"Confirmez votre adresse e-mail. Ce lien expire dans 60 minutes et ne peut être utilisé qu'une seule fois.",done:"Votre e-mail a été vérifié."},reset:{subject:"Réinitialisez votre mot de passe - rawaj.top",heading:"Réinitialisez votre mot de passe",intro:"Choisissez un nouveau mot de passe pour votre compte Rawaj. Ce lien expire dans 60 minutes et ne peut être utilisé qu'une seule fois.",button:"Réinitialiser le mot de passe",ignore:"Si vous n'avez pas demandé ceci, ignorez cet e-mail et votre mot de passe ne changera pas.",page:"Choisissez un nouveau mot de passe. Ce lien expire dans 60 minutes et ne peut être utilisé qu'une seule fois.",done:"Votre mot de passe a été réinitialisé."},wait:"Veuillez patienter...",continue:"Continuer vers rawaj.top",weak:"Le mot de passe doit contenir au moins 6 caractères.",mismatch:"Les mots de passe ne correspondent pas.",newPass:"Nouveau mot de passe",confirmPass:"Confirmez le nouveau mot de passe",expired:"Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien sur rawaj.top.",error:"Une erreur s'est produite. Réessayez.",footer:"Ceci est un e-mail automatique. Merci de ne pas y répondre."},
+es:{dir:"ltr",verify:{subject:"Verifica tu correo - rawaj.top",heading:"Verifica tu correo",intro:"Confirma tu dirección de correo para activar tu cuenta de Rawaj. Este enlace caduca en 60 minutos y solo puede usarse una vez.",button:"Verificar correo",ignore:"Si no creaste esta cuenta, ignora este correo.",page:"Confirma tu dirección de correo. Este enlace caduca en 60 minutos y solo puede usarse una vez.",done:"Tu correo ha sido verificado."},reset:{subject:"Restablece tu contraseña - rawaj.top",heading:"Restablece tu contraseña",intro:"Elige una contraseña nueva para tu cuenta de Rawaj. Este enlace caduca en 60 minutos y solo puede usarse una vez.",button:"Restablecer contraseña",ignore:"Si no solicitaste esto, ignora este correo y tu contraseña no cambiará.",page:"Elige una contraseña nueva. Este enlace caduca en 60 minutos y solo puede usarse una vez.",done:"Tu contraseña ha sido restablecida."},wait:"Espera un momento...",continue:"Continuar a rawaj.top",weak:"La contraseña debe tener al menos 6 caracteres.",mismatch:"Las contraseñas no coinciden.",newPass:"Contraseña nueva",confirmPass:"Confirma la contraseña nueva",expired:"Este enlace caducó o ya se usó. Solicita uno nuevo en rawaj.top.",error:"Algo salió mal. Inténtalo de nuevo.",footer:"Este es un correo automático. No respondas."},
+tr:{dir:"ltr",verify:{subject:"E-postanızı doğrulayın - rawaj.top",heading:"E-postanızı doğrulayın",intro:"Rawaj hesabınızı etkinleştirmek için e-posta adresinizi onaylayın. Bu bağlantı 60 dakika içinde sona erer ve yalnızca bir kez kullanılabilir.",button:"E-postayı doğrula",ignore:"Bu hesabı siz oluşturmadıysanız bu e-postayı yok sayın.",page:"E-posta adresinizi onaylayın. Bu bağlantı 60 dakika içinde sona erer ve yalnızca bir kez kullanılabilir.",done:"E-postanız doğrulandı."},reset:{subject:"Şifrenizi sıfırlayın - rawaj.top",heading:"Şifrenizi sıfırlayın",intro:"Rawaj hesabınız için yeni bir şifre seçin. Bu bağlantı 60 dakika içinde sona erer ve yalnızca bir kez kullanılabilir.",button:"Şifreyi sıfırla",ignore:"Bunu siz istemediyseniz bu e-postayı yok sayın; şifreniz değişmez.",page:"Yeni bir şifre seçin. Bu bağlantı 60 dakika içinde sona erer ve yalnızca bir kez kullanılabilir.",done:"Şifreniz sıfırlandı."},wait:"Lütfen bekleyin...",continue:"rawaj.top adresine devam et",weak:"Şifre en az 6 karakter olmalıdır.",mismatch:"Şifreler eşleşmiyor.",newPass:"Yeni şifre",confirmPass:"Yeni şifreyi onaylayın",expired:"Bu bağlantının süresi doldu veya zaten kullanıldı. rawaj.top üzerinden yeni bir bağlantı isteyin.",error:"Bir şeyler ters gitti. Lütfen tekrar deneyin.",footer:"Bu otomatik bir e-postadır. Lütfen yanıtlamayın."},
+ur:{dir:"rtl",verify:{subject:"اپنا ای میل تصدیق کریں - rawaj.top",heading:"اپنا ای میل تصدیق کریں",intro:"اپنا Rawaj اکاؤنٹ فعال کرنے کے لیے اپنا ای میل ایڈریس تصدیق کریں۔ یہ لنک 60 منٹ میں ختم ہو جاتا ہے اور صرف ایک بار استعمال ہو سکتا ہے۔",button:"ای میل تصدیق کریں",ignore:"اگر آپ نے یہ اکاؤنٹ نہیں بنایا تو اس ای میل کو نظر انداز کریں۔",page:"اپنا ای میل ایڈریس تصدیق کریں۔ یہ لنک 60 منٹ میں ختم ہو جاتا ہے اور صرف ایک بار استعمال ہو سکتا ہے۔",done:"آپ کا ای میل تصدیق ہو گیا ہے۔"},reset:{subject:"اپنا پاس ورڈ دوبارہ ترتیب دیں - rawaj.top",heading:"اپنا پاس ورڈ دوبارہ ترتیب دیں",intro:"اپنے Rawaj اکاؤنٹ کے لیے نیا پاس ورڈ منتخب کریں۔ یہ لنک 60 منٹ میں ختم ہو جاتا ہے اور صرف ایک بار استعمال ہو سکتا ہے۔",button:"پاس ورڈ دوبارہ ترتیب دیں",ignore:"اگر آپ نے یہ درخواست نہیں کی تو اس ای میل کو نظر انداز کریں؛ آپ کا پاس ورڈ نہیں بدلے گا۔",page:"نیا پاس ورڈ منتخب کریں۔ یہ لنک 60 منٹ میں ختم ہو جاتا ہے اور صرف ایک بار استعمال ہو سکتا ہے۔",done:"آپ کا پاس ورڈ دوبارہ ترتیب دے دیا گیا ہے۔"},wait:"براہ کرم انتظار کریں...",continue:"rawaj.top پر جاری رکھیں",weak:"پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے۔",mismatch:"پاس ورڈ مماثل نہیں ہیں۔",newPass:"نیا پاس ورڈ",confirmPass:"نئے پاس ورڈ کی تصدیق کریں",expired:"اس لنک کی میعاد ختم ہو گئی ہے یا یہ پہلے استعمال ہو چکا ہے۔ rawaj.top سے نیا لنک طلب کریں۔",error:"کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔",footer:"یہ خودکار ای میل ہے۔ براہ کرم جواب نہ دیں۔"},
+hi:{dir:"ltr",verify:{subject:"अपना ईमेल सत्यापित करें - rawaj.top",heading:"अपना ईमेल सत्यापित करें",intro:"अपना Rawaj खाता सक्रिय करने के लिए अपना ईमेल पता पुष्टि करें। यह लिंक 60 मिनट में समाप्त हो जाता है और केवल एक बार उपयोग किया जा सकता है।",button:"ईमेल सत्यापित करें",ignore:"यदि आपने यह खाता नहीं बनाया है, तो इस ईमेल को अनदेखा करें।",page:"अपना ईमेल पता पुष्टि करें। यह लिंक 60 मिनट में समाप्त हो जाता है और केवल एक बार उपयोग किया जा सकता है।",done:"आपका ईमेल सत्यापित हो गया है।"},reset:{subject:"अपना पासवर्ड रीसेट करें - rawaj.top",heading:"अपना पासवर्ड रीसेट करें",intro:"अपने Rawaj खाते के लिए नया पासवर्ड चुनें। यह लिंक 60 मिनट में समाप्त हो जाता है और केवल एक बार उपयोग किया जा सकता है।",button:"पासवर्ड रीसेट करें",ignore:"यदि आपने यह अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें; आपका पासवर्ड नहीं बदलेगा।",page:"नया पासवर्ड चुनें। यह लिंक 60 मिनट में समाप्त हो जाता है और केवल एक बार उपयोग किया जा सकता है।",done:"आपका पासवर्ड रीसेट हो गया है।"},wait:"कृपया प्रतीक्षा करें...",continue:"rawaj.top पर जारी रखें",weak:"पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।",mismatch:"पासवर्ड मेल नहीं खाते।",newPass:"नया पासवर्ड",confirmPass:"नए पासवर्ड की पुष्टि करें",expired:"यह लिंक समाप्त हो गया है या पहले ही उपयोग किया जा चुका है। rawaj.top से नया लिंक मांगें।",error:"कुछ गलत हो गया। कृपया फिर से प्रयास करें।",footer:"यह स्वचालित ईमेल है। कृपया उत्तर न दें।"},
+pt:{dir:"ltr",verify:{subject:"Verifique seu e-mail - rawaj.top",heading:"Verifique seu e-mail",intro:"Confirme seu endereço de e-mail para ativar sua conta Rawaj. Este link expira em 60 minutos e só pode ser usado uma vez.",button:"Verificar e-mail",ignore:"Se você não criou esta conta, ignore este e-mail.",page:"Confirme seu endereço de e-mail. Este link expira em 60 minutos e só pode ser usado uma vez.",done:"Seu e-mail foi verificado."},reset:{subject:"Redefina sua senha - rawaj.top",heading:"Redefina sua senha",intro:"Escolha uma nova senha para sua conta Rawaj. Este link expira em 60 minutos e só pode ser usado uma vez.",button:"Redefinir senha",ignore:"Se você não solicitou isto, ignore este e-mail e sua senha não mudará.",page:"Escolha uma nova senha. Este link expira em 60 minutos e só pode ser usado uma vez.",done:"Sua senha foi redefinida."},wait:"Aguarde...",continue:"Continuar para rawaj.top",weak:"A senha deve ter pelo menos 6 caracteres.",mismatch:"As senhas não coincidem.",newPass:"Nova senha",confirmPass:"Confirme a nova senha",expired:"Este link expirou ou já foi usado. Solicite um novo em rawaj.top.",error:"Algo deu errado. Tente novamente.",footer:"Este é um e-mail automático. Não responda."},
+id:{dir:"ltr",verify:{subject:"Verifikasi email Anda - rawaj.top",heading:"Verifikasi email Anda",intro:"Konfirmasi alamat email Anda untuk mengaktifkan akun Rawaj. Tautan ini kedaluwarsa dalam 60 menit dan hanya dapat digunakan sekali.",button:"Verifikasi email",ignore:"Jika Anda tidak membuat akun ini, abaikan email ini.",page:"Konfirmasi alamat email Anda. Tautan ini kedaluwarsa dalam 60 menit dan hanya dapat digunakan sekali.",done:"Email Anda telah diverifikasi."},reset:{subject:"Atur ulang kata sandi Anda - rawaj.top",heading:"Atur ulang kata sandi Anda",intro:"Pilih kata sandi baru untuk akun Rawaj Anda. Tautan ini kedaluwarsa dalam 60 menit dan hanya dapat digunakan sekali.",button:"Atur ulang kata sandi",ignore:"Jika Anda tidak memintanya, abaikan email ini dan kata sandi Anda tidak akan berubah.",page:"Pilih kata sandi baru. Tautan ini kedaluwarsa dalam 60 menit dan hanya dapat digunakan sekali.",done:"Kata sandi Anda telah diatur ulang."},wait:"Mohon tunggu...",continue:"Lanjutkan ke rawaj.top",weak:"Kata sandi harus minimal 6 karakter.",mismatch:"Kata sandi tidak cocok.",newPass:"Kata sandi baru",confirmPass:"Konfirmasi kata sandi baru",expired:"Tautan ini telah kedaluwarsa atau sudah digunakan. Minta tautan baru dari rawaj.top.",error:"Terjadi kesalahan. Silakan coba lagi.",footer:"Ini email otomatis. Mohon jangan dibalas."}
+};
+function authCopy(lang,type){const t=AUTH_TEXT[authLang(lang)];return {...t,...t[type]};}
+
+async function createAuthLink(env, type, oobLink, lang) {
+  lang = authLang(lang);
   const code = new URL(oobLink).searchParams.get("oobCode");
   if (!code) throw new Error("oob_missing");
   const token = bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -423,12 +439,12 @@ async function createAuthLink(env, type, oobLink) {
       body: JSON.stringify({ fields: {
         type: { stringValue: type },
         vault: { stringValue: await encryptSocial(env, { oobCode: code }) },
-        used: { booleanValue: false },
+        used: { booleanValue: false }, lang: { stringValue: lang },
         expiresAt: { timestampValue: new Date(now + 3600_000).toISOString() },
         createdAt: { timestampValue: new Date(now).toISOString() },
       } }) });
   if (!res.ok) throw new Error("auth_link_store_failed");
-  return `https://rawaj.top/${type === "verify" ? "activation" : "reset-password"}/${token}`;
+  return `https://rawaj.top/${type === "verify" ? "activation" : "reset-password"}/${token}?lang=${lang}`;
 }
 async function consumeAuthLink(env, request, type) {
   const body = await readJsonBody(request).catch(() => ({}));
@@ -477,36 +493,40 @@ async function consumeAuthLink(env, request, type) {
 }
 
 
-function authPage(type) {
+function authPage(type, lang) {
+  lang = authLang(lang);
+  const c = authCopy(lang, type);
   const verify = type === "verify";
-  const title = verify ? "Verify your email" : "Reset your password";
   const body = verify
-    ? `<p>Confirm your email address. This link expires in 60 minutes and can be used only once.</p><div id="form"><button id="go">Verify email</button></div>`
-    : `<p>Choose a new password. This link expires in 60 minutes and can be used only once.</p><div id="form"><input id="p1" type="password" autocomplete="new-password" placeholder="New password"><input id="p2" type="password" autocomplete="new-password" placeholder="Confirm new password"><button id="go">Reset password</button></div>`;
+    ? `<p>${c.page}</p><div id="form"><button id="go">${c.button}</button></div>`
+    : `<p>${c.page}</p><div id="form"><input id="p1" type="password" autocomplete="new-password" placeholder="${c.newPass}"><input id="p2" type="password" autocomplete="new-password" placeholder="${c.confirmPass}"><button id="go">${c.button}</button></div>`;
   const script = verify
     ? `document.getElementById('go').onclick=()=>send('');`
-    : `document.getElementById('go').onclick=()=>{const a=document.getElementById('p1').value,b=document.getElementById('p2').value;if(a!==b){msg.textContent='Passwords do not match.';return;}send(a);};`;
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${title} - rawaj.top</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#120826;color:#fff;font-family:Arial,sans-serif;padding:20px;box-sizing:border-box}main{width:min(440px,100%);background:#1d0f3d;border:1px solid #f2b63c66;border-radius:24px;padding:36px;box-sizing:border-box;text-align:center}h1{margin:0 0 12px;font-size:30px}p{color:#ddd6fe;line-height:1.6}input{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #8b5cf6;font-size:16px}button,a.btn{display:block;width:100%;box-sizing:border-box;padding:15px;margin-top:16px;border:0;border-radius:999px;background:linear-gradient(135deg,#f2b63c,#ffd76a);color:#2a1060;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer}.logo{color:#ffd76a;font-size:42px;font-weight:800;margin-bottom:18px}.site{color:#c4b5fd;margin-bottom:24px}</style></head><body><main><div class="logo">Rawaj</div><div class="site">rawaj.top</div><h1>${title}</h1>${body}<p id="msg" role="status"></p></main><script>
+    : `document.getElementById('go').onclick=()=>{const a=document.getElementById('p1').value,b=document.getElementById('p2').value;if(a!==b){msg.textContent=${JSON.stringify(c.mismatch)};return;}send(a);};`;
+  return new Response(`<!doctype html><html lang="${lang}" dir="${c.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${c.subject}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#120826;color:#fff;font-family:Arial,sans-serif;padding:20px;box-sizing:border-box}main{width:min(440px,100%);background:#1d0f3d;border:1px solid #f2b63c66;border-radius:24px;padding:36px;box-sizing:border-box;text-align:center}h1{margin:0 0 12px;font-size:30px}p{color:#ddd6fe;line-height:1.6}input{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #8b5cf6;font-size:16px}button,a.btn{display:block;width:100%;box-sizing:border-box;padding:15px;margin-top:16px;border:0;border-radius:999px;background:linear-gradient(135deg,#f2b63c,#ffd76a);color:#2a1060;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer}.logo{color:#ffd76a;font-size:42px;font-weight:800;margin-bottom:18px}.site{color:#c4b5fd;margin-bottom:24px}</style></head><body><main><div class="logo">Rawaj</div><div class="site">rawaj.top</div><h1>${c.heading}</h1>${body}<p id="msg" role="status"></p></main><script>
 const token=location.pathname.split('/').filter(Boolean).pop()||'';
+try{localStorage.setItem('rawaj-lang',${JSON.stringify(lang)})}catch(e){}
 history.replaceState(null,'','/${verify ? "activation" : "reset-password"}');
 const msg=document.getElementById('msg');
-async function send(password){msg.textContent='Please wait...';try{const r=await fetch('/auth/${verify ? "verify-email" : "reset-password"}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password})});const d=await r.json().catch(()=>({}));
-if(r.ok){msg.textContent='${verify ? "Your email has been verified." : "Your password has been reset."}';document.getElementById('form').innerHTML='<a class="btn" href="https://rawaj.top/">Continue to rawaj.top</a>';}
-else if(d.error==='weak_password')msg.textContent='Password must be at least 6 characters.';
-else if(d.error==='try_again')msg.textContent='Something went wrong. Please try again.';
-else msg.textContent='This link has expired or has already been used. Request a new link from rawaj.top.';}catch(e){msg.textContent='Something went wrong. Please try again.';}}
+async function send(password){msg.textContent=${JSON.stringify(c.wait)};try{const r=await fetch('/auth/${verify ? "verify-email" : "reset-password"}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password})});const d=await r.json().catch(()=>({}));
+if(r.ok){msg.textContent=${JSON.stringify(c.done)};document.getElementById('form').innerHTML='<a class="btn" href="https://rawaj.top/">${c.continue}</a>';}
+else if(d.error==='weak_password')msg.textContent=${JSON.stringify(c.weak)};
+else if(d.error==='try_again')msg.textContent=${JSON.stringify(c.error)};
+else msg.textContent=${JSON.stringify(c.expired)};}catch(e){msg.textContent=${JSON.stringify(c.error)};}}
 ${script}</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" } });
 }
 
 // ---------- Styled verification email (exact approved design) ----------
 function verificationEmailHtml(link, opts = {}) {
-  const title = opts.title || "Verify your email - rawaj.top";
-  const heading = opts.heading || "Verify your email";
-  const intro = opts.intro || "Confirm your email address to activate your Rawaj account. This link expires in 60 minutes and can be used only once.";
-  const button = opts.button || "Verify email";
-  const ignore = opts.ignore || "If you did not create this account, ignore this email.";
+  const lang = authLang(opts.lang);
+  const c = authCopy(lang, opts.type || "verify");
+  const title = c.subject;
+  const heading = c.heading;
+  const intro = c.intro;
+  const button = c.button;
+  const ignore = c.ignore;
   const safe = link.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  return `<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8">
+  return `<!DOCTYPE html><html lang="${lang}" dir="${c.dir}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head>
 <body style="margin:0;padding:0;background:#eef1f6;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:24px 12px;"><tr><td align="center">
@@ -514,7 +534,7 @@ function verificationEmailHtml(link, opts = {}) {
 <tr><td style="background:#0a192f;border-top:8px solid #c9a227;padding:36px 32px 30px;text-align:center;">
 <div style="font-size:52px;font-weight:800;color:#e8c55a;line-height:1.2;">Rawaj</div>
 <div style="font-size:16px;color:#ffffff;margin-top:6px;">rawaj.top</div></td></tr>
-<tr><td style="padding:34px 36px 8px;text-align:left;">
+<tr><td style="padding:34px 36px 8px;text-align:${c.dir === "rtl" ? "right" : "left"};">
 <div style="font-size:26px;font-weight:800;color:#0a192f;">${heading}</div>
 <p style="font-size:17px;line-height:1.9;color:#1b2230;margin:14px 0 0;">${intro}</p></td></tr>
 <tr><td style="padding:26px 36px;text-align:center;">
@@ -524,11 +544,14 @@ function verificationEmailHtml(link, opts = {}) {
 <p style="font-size:12px;line-height:1.8;color:#9aa3b2;margin:14px 0 0;direction:ltr;word-break:break-all;">${safe}</p></td></tr>
 <tr><td style="padding:18px 36px 30px;text-align:center;border-top:1px solid #e5e7eb;">
 <div style="font-size:15px;font-weight:700;color:#102a4c;">Rawaj - rawaj.top</div>
-<div style="font-size:13px;color:#6b7280;margin-top:5px;">This is an automated email. Please do not reply.</div></td></tr>
+<div style="font-size:13px;color:#6b7280;margin-top:5px;">${c.footer}</div></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
 async function sendVerification(env, request) {
+  const reqBody = await readJsonBody(request).catch(() => ({}));
+  const lang = authLang(reqBody.lang);
+  const c = authCopy(lang, "verify");
   const user = await verifyIdToken(request, env);
   if (!user.email) return json(env, request, 400, { error: "no_email" });
   if (await rateLimitedDurable(env, "verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
@@ -548,9 +571,9 @@ async function sendVerification(env, request) {
   const linkData = await linkRes.json();
   if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
-  const rawajLink = await createAuthLink(env, "verify", linkData.oobLink);
-  const html = verificationEmailHtml(rawajLink);
-  const text = `Verify your email - rawaj.top\n${rawajLink}\nThis link expires in 60 minutes and can be used only once.`;
+  const rawajLink = await createAuthLink(env, "verify", linkData.oobLink, lang);
+  const html = verificationEmailHtml(rawajLink, { lang, type: "verify" });
+  const text = `${c.subject}\n${rawajLink}\n${c.intro}`;
   let mailRes;
   if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
     mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
@@ -563,7 +586,7 @@ async function sendVerification(env, request) {
         Messages: [{
           From: { Email: senderEmail, Name: "Rawaj" },
           To: [{ Email: user.email }],
-          Subject: "Verify your email - rawaj.top",
+          Subject: c.subject,
           HTMLPart: html,
           TextPart: text,
         }],
@@ -576,7 +599,7 @@ async function sendVerification(env, request) {
       body: JSON.stringify({
         sender: { name: "Rawaj", email: senderEmail },
         to: [{ email: user.email }],
-        subject: "Verify your email - rawaj.top",
+        subject: c.subject,
         htmlContent: html,
         textContent: text,
       }),
@@ -592,6 +615,8 @@ async function sendVerification(env, request) {
 async function sendPasswordReset(env, request) {
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const lang = authLang(body.lang);
+  const c = authCopy(lang, "reset");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(env, request, 400, { error: "bad_email" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (await rateLimitedDurable(env, "reset:" + email, 3, 3600_000) || await rateLimitedDurable(env, "reset-ip:" + ip, 10, 3600_000)) return json(env, request, 200, { ok: true });
@@ -609,15 +634,9 @@ async function sendPasswordReset(env, request) {
   });
   const linkData = await linkRes.json();
   if (!linkData.oobLink) return json(env, request, 200, { ok: true });
-  const rawajLink = await createAuthLink(env, "reset", linkData.oobLink);
-  const html = verificationEmailHtml(rawajLink, {
-    title: "Reset your password - rawaj.top",
-    heading: "Reset your password",
-    intro: "Choose a new password for your Rawaj account. This link expires in 60 minutes and can be used only once.",
-    button: "Reset password",
-    ignore: "If you did not request this, ignore this email and your password will not change.",
-  });
-  const text = `Reset your password - rawaj.top\n${rawajLink}\nThis link expires in 60 minutes and can be used only once.`;
+  const rawajLink = await createAuthLink(env, "reset", linkData.oobLink, lang);
+  const html = verificationEmailHtml(rawajLink, { lang, type: "reset" });
+  const text = `${c.subject}\n${rawajLink}\n${c.intro}`;
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
   const mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
     method: "POST",
@@ -629,7 +648,7 @@ async function sendPasswordReset(env, request) {
       Messages: [{
         From: { Email: senderEmail, Name: "Rawaj" },
         To: [{ Email: email }],
-        Subject: "Reset your password - rawaj.top",
+        Subject: c.subject,
         HTMLPart: html,
         TextPart: text,
       }],
@@ -1746,8 +1765,8 @@ async function binanceVerify(env, request) {
 
 async function routeRequest(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname.startsWith("/activation/")) return authPage("verify");
-    if (request.method === "GET" && url.pathname.startsWith("/reset-password/")) return authPage("reset");
+    if (request.method === "GET" && url.pathname.startsWith("/activation/")) return authPage("verify", url.searchParams.get("lang"));
+    if (request.method === "GET" && url.pathname.startsWith("/reset-password/")) return authPage("reset", url.searchParams.get("lang"));
     if (url.pathname.startsWith("/__/auth/") || url.pathname.startsWith("/__/firebase/")) {
       return await firebaseAuthProxy(request);
     }

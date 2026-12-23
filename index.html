@@ -2010,6 +2010,20 @@ input[aria-invalid="true"]{border-color:#b42318!important;outline:2px solid rgba
 .logo-svg{width:64%;height:64%;display:block}
 .avatar-dot .ava-svg{width:60%;height:60%;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* rawaj-lang-settings-2026-12: لغة الواجهة من إعدادات حسابي بقائمة مصممة */
+
+/* rawaj-outside-lang-2026-12 */
+.outside-lang{position:relative;flex:none}
+.outside-lang-btn{display:flex;align-items:center;gap:7px;min-height:42px;padding:8px 14px;border-radius:999px;border:1px solid rgba(242,182,60,.55);background:linear-gradient(145deg,rgba(68,46,107,.92),rgba(28,16,54,.92));color:#f8f3e4;font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 22px rgba(18,8,38,.22)}
+.outside-lang-btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.outside-lang-btn svg{width:17px;height:17px;fill:none;stroke:var(--gold-2,#ffd76a);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.outside-lang-panel{position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:400;width:220px;padding:8px;border-radius:18px;background:var(--card,#fff);border:1px solid rgba(242,182,60,.45);box-shadow:0 24px 60px rgba(18,8,38,.28)}
+.outside-lang-panel[hidden]{display:none}
+.outside-lang-opt{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 13px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-align:start}
+.outside-lang-opt:hover,.outside-lang-opt:focus-visible{background:var(--gold-soft,rgba(242,182,60,.16))}
+.outside-lang-opt[aria-selected="true"]{background:linear-gradient(145deg,#442e6b,#24173b);color:#f8f3e4}
+.auth-lang-row{display:flex;justify-content:center;margin:14px 0 4px}
+@media(max-width:560px){.outside-lang-name{display:none}.outside-lang-btn{padding:8px 11px}}
+
 .lang-dd{position:relative;flex:none}
 .lang-dd-btn{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 18px;border-radius:999px;
  border:1px solid rgba(185,138,36,.5);background:linear-gradient(145deg,var(--surface),var(--surface2));
@@ -2873,6 +2887,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
 <header class="appbar">
   <a class="appbar-brand" href="#dashboard"><span class="brand-mark"><img class="logo-img" src="/favicon.svg" alt="" aria-hidden="true"></span><span>رواج</span></a>
   <div class="appbar-actions">
+    <div class="outside-lang" data-outside-lang><button type="button" class="outside-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="لغة الواجهة"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span class="outside-lang-name">العربية</span><span aria-hidden="true">▾</span></button><div class="outside-lang-panel" role="listbox" aria-label="لغة الواجهة" hidden><button type="button" class="outside-lang-opt" role="option" data-lang="ar" aria-selected="true"><span>العربية</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="en" aria-selected="false"><span>English</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="fr" aria-selected="false"><span>Français</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="es" aria-selected="false"><span>Español</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="tr" aria-selected="false"><span>Türkçe</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="ur" aria-selected="false"><span>اردو</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="hi" aria-selected="false"><span>हिन्दी</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="pt" aria-selected="false"><span>Português</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="id" aria-selected="false"><span>Bahasa Indonesia</span><span aria-hidden="true">✓</span></button></div></div>
     <button type="button" class="icon-btn" data-open-search aria-label="بحث"><svg class="ic-svg" aria-hidden="true"><use href="#i-compass"></use></svg></button>
     <div class="dd">
       <button type="button" class="icon-btn" id="sectionsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sectionsPanel" aria-label="كل الأقسام"><svg class="ic-svg" aria-hidden="true"><use href="#i-grid"></use></svg></button>
@@ -3733,6 +3748,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         <h3 id="authTitle">أهلاً بك في رواج</h3>
         <p>الدخول إلى الحساب يتطلب توثيق البريد الإلكتروني.</p>
       </div>
+      <div class="auth-lang-row"><div class="outside-lang" data-outside-lang><button type="button" class="outside-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="لغة الواجهة"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span class="outside-lang-name">العربية</span><span aria-hidden="true">▾</span></button><div class="outside-lang-panel" role="listbox" aria-label="لغة الواجهة" hidden><button type="button" class="outside-lang-opt" role="option" data-lang="ar" aria-selected="true"><span>العربية</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="en" aria-selected="false"><span>English</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="fr" aria-selected="false"><span>Français</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="es" aria-selected="false"><span>Español</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="tr" aria-selected="false"><span>Türkçe</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="ur" aria-selected="false"><span>اردو</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="hi" aria-selected="false"><span>हिन्दी</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="pt" aria-selected="false"><span>Português</span><span aria-hidden="true">✓</span></button><button type="button" class="outside-lang-opt" role="option" data-lang="id" aria-selected="false"><span>Bahasa Indonesia</span><span aria-hidden="true">✓</span></button></div></div></div>
       <div class="seg auth-tabs" role="group" aria-label="تسجيل الدخول أو إنشاء حساب">
         <button type="button" id="authTabLogin" aria-pressed="true">تسجيل الدخول</button>
         <button type="button" id="authTabRegister" aria-pressed="false">حساب جديد</button>
@@ -4057,6 +4073,25 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     $("limitUpgradeBtn").textContent = state.plan === "business" ? "شوف خطط الاشتراك" : "شوف خطط الترقية";
     $("limitOverlay").hidden = false;
     $("limitCloseBtn").focus();
+  }
+
+  var DAILY_LIMIT_TEXT={
+    ar:{t:"خلص حدّك المجاني لليوم",b:"استخدمت توليدتيك المجانيتين لليوم. بيتجدد حدّك بكرة، أو اشترك بـPro عشان تكمل هلقيت بـ300 توليدة شهرياً. شغلك المحفوظ باقٍ كما هو.",u:"شوف خطط الاشتراك",c:"تمام، فهمت"},
+    en:{t:"Your free limit for today is finished",b:"You have used your 2 free generations for today. Your limit renews tomorrow, or subscribe to Pro to continue now with 300 generations a month. Your saved work stays as it is.",u:"View subscription plans",c:"OK, got it"},
+    fr:{t:"Votre limite gratuite du jour est atteinte",b:"Vous avez utilisé vos 2 générations gratuites du jour. Votre limite se renouvelle demain, ou abonnez-vous à Pro pour continuer maintenant avec 300 générations par mois. Votre travail enregistré reste inchangé.",u:"Voir les forfaits",c:"D'accord"},
+    es:{t:"Tu límite gratuito de hoy terminó",b:"Usaste tus 2 generaciones gratuitas de hoy. Tu límite se renueva mañana, o suscríbete a Pro para seguir ahora con 300 generaciones al mes. Tu trabajo guardado queda como está.",u:"Ver planes de suscripción",c:"Entendido"},
+    tr:{t:"Bugünkü ücretsiz limitiniz doldu",b:"Bugünkü 2 ücretsiz üretiminizi kullandınız. Limitiniz yarın yenilenir ya da şimdi ayda 300 üretimle devam etmek için Pro'ya abone olun. Kaydedilen işiniz olduğu gibi kalır.",u:"Abonelik planlarını gör",c:"Tamam, anladım"},
+    ur:{t:"آج کی مفت حد ختم ہو گئی",b:"آپ نے آج کی 2 مفت تخلیقات استعمال کر لی ہیں۔ آپ کی حد کل تجدید ہوگی، یا ابھی ماہانہ 300 تخلیقات کے ساتھ جاری رکھنے کے لیے Pro کی رکنیت لیں۔ آپ کا محفوظ کام ویسا ہی رہے گا۔",u:"رکنیت کے پلان دیکھیں",c:"ٹھیک ہے، سمجھ گیا"},
+    hi:{t:"आज की मुफ़्त सीमा समाप्त हो गई",b:"आपने आज की 2 मुफ़्त रचनाएँ उपयोग कर ली हैं। आपकी सीमा कल नवीनीकृत होगी, या अभी प्रति माह 300 रचनाओं के साथ जारी रखने के लिए Pro की सदस्यता लें। आपका सहेजा काम वैसा ही रहेगा।",u:"सदस्यता योजनाएँ देखें",c:"ठीक है, समझ गया"},
+    pt:{t:"Seu limite gratuito de hoje acabou",b:"Você usou suas 2 gerações gratuitas de hoje. Seu limite renova amanhã, ou assine o Pro para continuar agora com 300 gerações por mês. Seu trabalho salvo continua como está.",u:"Ver planos de assinatura",c:"Entendi"},
+    id:{t:"Batas gratis hari ini habis",b:"Anda telah menggunakan 2 generasi gratis hari ini. Batas Anda diperbarui besok, atau berlangganan Pro untuk lanjut sekarang dengan 300 generasi per bulan. Pekerjaan tersimpan Anda tetap seperti semula.",u:"Lihat paket berlangganan",c:"Baik, mengerti"}
+  };
+  function showDailyLimit(){
+    var lang="ar"; try{lang=localStorage.getItem("rawaj-lang")||"ar";}catch(e){}
+    var s=DAILY_LIMIT_TEXT[lang]||DAILY_LIMIT_TEXT.ar;
+    showLimit(s.t,s.b);
+    $("limitUpgradeBtn").textContent=s.u;
+    $("limitCloseBtn").textContent=s.c;
   }
   function hideLimit(){
     $("limitOverlay").hidden = true;
@@ -4467,6 +4502,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
 
   $("genBtn").addEventListener("click", function(){
     if (state.credits <= 0){
+      if (state.plan === "free"){ showDailyLimit(); return; }
       showLimit("خلص رصيد توليدات خطتك",
         "خطتك الحالية (" + state.planName + ") رصيدها " + state.creditLimit +
         " توليدة وخلصته. شغلك المحفوظ باقٍ كما هو وما انحذف منه شي. رقّي خطتك لرصيد أكبر: Pro ‏300 وBusiness ‏1000 توليدة شهرياً.");
@@ -6123,7 +6159,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         return fetch(RAWAJ_API_BASE.replace(/\/+$/, "") + "/send-verification", {
           method:"POST",
           headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token},
-          body:JSON.stringify({email:user.email})
+          body:JSON.stringify({email:user.email,lang:(localStorage.getItem("rawaj-lang")||"ar")})
         });
       }).then(function(res){
         if (!sessionAlive(tag)) throw staleSessionError();
@@ -6456,7 +6492,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       setAuthMsg("authMsg", "اكتب إيميلك فوق أولاً، وبعدها اضغط «نسيت كلمة المرور».");
       $("authEmail").focus(); return;
     }
-    fetch(RAWAJ_API_BASE + "/send-password-reset", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email:email})})
+    fetch(RAWAJ_API_BASE + "/send-password-reset", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email:email,lang:(localStorage.getItem("rawaj-lang")||"ar")})})
       .then(function(r){ if (!r.ok) throw new Error("reset_failed"); return r.json(); })
       .then(function(){
         setAuthMsg("authMsg", "أرسلنا رابط إعادة تعيين كلمة المرور إلى " + email + " — افتح إيميلك وكمّل من هناك.", true);
@@ -7330,6 +7366,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       if (epochAtSend !== sessionEpoch || !authUser || authUser.uid !== uidAtSend) return;
       if (err && err.message === "plan_limit"){
         state.credits = 0; refreshDash();
+        if (state.plan === "free" || (err.planData && err.planData.plan === "free")){ showDailyLimit(); return; }
         addChatMsg("ai", "خلص رصيد خطتك الحالية (" + state.planName + ")، فالمساعد واقف لحد ما ترقّي أو يتجدد رصيدك الشهري. شغلك المحفوظ باقٍ كما هو.",
           [{label:"شوف خطط الترقية", fn:function(){ location.hash = "#plans"; }}]);
         return;
@@ -7747,7 +7784,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     msg.textContent = "جارٍ إرسال رابط تغيير كلمة المرور…";
     fetch("https://rawaj-api.mnea2026.workers.dev/send-password-reset", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({email: acc.user.email})
+      body: JSON.stringify({email: acc.user.email, lang:(localStorage.getItem("rawaj-lang")||"ar")})
     }).then(function(){
       msg.textContent = "أُرسل رابط تغيير كلمة المرور إلى بريدك الإلكتروني.";
       if (window.rawajNotice) window.rawajNotice("انبعت رابط تغيير كلمة السر",
@@ -7870,7 +7907,7 @@ function trString(key){
 }
 var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1};
 var skipIds={langDd:1,chatMsgs:1,outBody:1,checkOut:1,replyOut:1,calGrid:1,historyList:1,savedList:1,projectsList:1,productGrid:1,searchResults:1,occGrid:1,tplGrid:1,ideaTitle:1,ideaDesc:1,waLinkOut:1};
-function skipped(node){ var el=node.parentElement; while(el){ if(SKIP[el.tagName])return true; if(el.id&&skipIds[el.id])return true; if(el.isContentEditable)return true; el=el.parentElement; } return false; }
+function skipped(node){ var el=node.parentElement; while(el){ if(el.hasAttribute&&el.hasAttribute('data-outside-lang'))return true; if(SKIP[el.tagName])return true; if(el.id&&skipIds[el.id])return true; if(el.isContentEditable)return true; el=el.parentElement; } return false; }
 function trText(node){
   if(skipped(node))return;
   var raw=node.nodeValue; if(!raw||!raw.trim())return;
@@ -7906,6 +7943,13 @@ function syncLangDd(lang){
   if(name)name.textContent=LANG_NAMES[lang]||LANG_NAMES.ar;
   document.querySelectorAll(".lang-dd-opt").forEach(function(o){
     o.setAttribute("aria-selected",o.getAttribute("data-lang")===lang?"true":"false");
+  });
+  document.querySelectorAll("[data-outside-lang]").forEach(function(dd){
+    var nm=dd.querySelector(".outside-lang-name");
+    if(nm)nm.textContent=LANG_NAMES[lang]||LANG_NAMES.ar;
+    dd.querySelectorAll(".outside-lang-opt").forEach(function(o){
+      o.setAttribute("aria-selected",o.getAttribute("data-lang")===lang?"true":"false");
+    });
   });
 }
 function apply(lang){
@@ -7960,6 +8004,22 @@ function apply(lang){
     else if(e.key==="End"&&isOpen()){e.preventDefault();opts[opts.length-1].focus();}
   });
 })();
+
+document.querySelectorAll("[data-outside-lang]").forEach(function(dd){
+  var btn=dd.querySelector(".outside-lang-btn"),panel=dd.querySelector(".outside-lang-panel");
+  if(!btn||!panel)return;
+  function close(){panel.hidden=true;btn.setAttribute("aria-expanded","false");}
+  btn.addEventListener("click",function(e){e.stopPropagation();
+    var open=panel.hidden;
+    document.querySelectorAll(".outside-lang-panel").forEach(function(p){p.hidden=true;});
+    panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");});
+  panel.querySelectorAll(".outside-lang-opt").forEach(function(o){
+    o.addEventListener("click",function(){apply(o.getAttribute("data-lang"));close();btn.focus();});
+  });
+  document.addEventListener("click",function(e){if(!dd.contains(e.target))close();});
+  dd.addEventListener("keydown",function(e){if(e.key==="Escape"){close();btn.focus();}});
+});
+window.__rawajSetLang=apply;
 var pending=false;
 new MutationObserver(function(muts){
   if(cur==="ar"||pending)return; pending=true;
@@ -7976,7 +8036,7 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-save-confirm-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 --><!-- rawaj-offline-queue-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-save-confirm-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 --><!-- rawaj-offline-queue-2026-12 --><!-- rawaj-auth-lang-outside-daily-limit-2026-12 -->
 
 <style id="rawaj-ux5-style">
 :root{--kb:0px}
