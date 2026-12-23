@@ -8154,7 +8154,37 @@ document.addEventListener("click",function(e){
 })();
 </script>
 <!-- rawaj-ux5-2026-12 -->
-<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").then(function(r){try{r.update();}catch(e){}}).catch(function(){});});}</script>
+<script>
+/* Rawaj app update notice: only inside Android app (RawajAndroid UA).
+   Platform itself loads live (network-first SW), so platform updates
+   reach the app automatically; this only prompts for a newer APK,
+   which installs over the same app (same package + signing key). */
+(function(){
+  var m=/RawajAndroid\/([0-9]+(?:\.[0-9]+)*)/.exec(navigator.userAgent||"");
+  if(!m) return;
+  function cmp(a,b){a=a.split(".").map(Number);b=b.split(".").map(Number);
+    for(var i=0;i<Math.max(a.length,b.length);i++){var d=(a[i]||0)-(b[i]||0);if(d)return d;}return 0;}
+  fetch("/app-version.json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(v){
+    if(!v||!v.versionName||cmp(v.versionName,m[1])<=0) return;
+    var ar=(localStorage.getItem("rawaj-lang")||"ar")==="ar";
+    var d=document.createElement("div");
+    d.setAttribute("dir",ar?"rtl":"ltr");
+    d.style.cssText="position:fixed;left:12px;right:12px;bottom:86px;z-index:99999;background:linear-gradient(160deg,#2a1060,#160a30);color:#f4f0ff;border:1px solid rgba(242,182,60,.55);border-radius:18px;padding:14px 16px;box-shadow:0 18px 44px rgba(0,0,0,.45);font-family:inherit;display:flex;gap:12px;align-items:center;justify-content:space-between";
+    var s=document.createElement("span");
+    s.textContent=ar?("في تحديث جديد للتطبيق ("+v.versionName+") — بينثبّت فوق نفس التطبيق بدون ما يروح شغلك.")
+                    :("A new app update ("+v.versionName+") is available — it installs over the same app, keeping your work.");
+    var a=document.createElement("a");
+    a.href=v.downloadPage||"/download.html"; a.textContent=ar?"حدّث الآن":"Update now";
+    a.style.cssText="background:linear-gradient(135deg,#ffd76a,#f2b63c);color:#2a1060;font-weight:800;text-decoration:none;border-radius:999px;padding:10px 18px;white-space:nowrap";
+    var x=document.createElement("button"); x.textContent="×";
+    x.style.cssText="background:none;border:0;color:#cdc2ea;font-size:20px;cursor:pointer";
+    x.onclick=function(){d.remove();};
+    d.appendChild(s); d.appendChild(a); d.appendChild(x);
+    document.body.appendChild(d);
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
 

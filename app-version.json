@@ -1,12 +1,12 @@
 {
   "app": "Rawaj",
   "package": "top.rawaj.app",
-  "versionCode": 7,
-  "versionName": "1.6",
+  "versionCode": 8,
+  "versionName": "1.7",
   "apkUrl": "https://rawaj.top/download.html",
   "downloadPage": "https://rawaj.top/download.html",
-  "sha256": "95e0f5f0e1825bbe789f73812da09644d9450716b41f2b84481190ceea8a06e7",
-  "sizeBytes": 11493046,
+  "sha256": "6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b",
+  "sizeBytes": 11497142,
   "minAndroid": "7.0",
-  "notes": "نسخة مستقرة مبسطة: إزالة كود الإشعارات والتحديث والاعتراض من بدء التشغيل."
+  "notes": "أحدث منصة (أوفلاين ومزامنة واختيار لغة) + تنبيه تحديث داخل التطبيق يثبّت فوق نفس التطبيق."
 }
