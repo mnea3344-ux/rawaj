@@ -6224,6 +6224,11 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       else showVerify();
     }).catch(function(){
       if (!sessionAlive(tag)) return; /* جلسة أحدث دخلت أثناء الاسترجاع: لا نمسحها */
+      var q = readOfflineQueue(user.uid);
+      if (!navigator.onLine && q && q.verified){
+        /* أوفلاين: ما بنطرد المستخدم، بيكمل بشغله المحفوظ وبيتزامن عند رجوع النت */
+        user.verified = true; enterAccount(); return;
+      }
       authUser = null; clearSession(); updateAccountUI();
     });
   })();
@@ -6867,6 +6872,38 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   }
   var cloudSavingTag = null;
   var cloudUpdateTime = null; /* نسخة المستند التي بُني عليها هذا التبويب */
+  /* ---------- أوفلاين: شغل محفوظ على الجهاز ويتزامن عند رجوع النت ---------- */
+  function offlineKey(uid){ return "rawaj-offline-v1-" + (uid || (authUser && authUser.uid) || ""); }
+  function readOfflineQueue(uid){
+    try{ var q = JSON.parse(localStorage.getItem(offlineKey(uid)) || "null");
+      return (q && q.uid === (uid || (authUser && authUser.uid))) ? q : null; }catch(e){ return null; }
+  }
+  function queueOfflineWork(){
+    if (!authUser || !authUser.uid || cloudLoadedUid !== authUser.uid) return;
+    try{
+      var json = JSON.stringify(serializeWork());
+      if (json === lastSavedJson){ localStorage.removeItem(offlineKey()); return; }
+      localStorage.setItem(offlineKey(), JSON.stringify({
+        uid:authUser.uid, email:authUser.email, verified:!!authUser.verified,
+        baseJson:lastSavedJson || "", baseUpdateTime:cloudUpdateTime || null,
+        pendingJson:json, updatedAt:Date.now()
+      }));
+    }catch(e){}
+  }
+  function clearOfflineQueue(){ try{ localStorage.removeItem(offlineKey()); }catch(e){} }
+  function offlineStatus(){
+    updateSyncStatus("", "بدون إنترنت — شغلك محفوظ على جهازك وحيتزامن لحاله لما يرجع النت ✓");
+  }
+  window.addEventListener("online", function(){
+    if (authUser && authUser.verified && cloudLoadedUid === authUser.uid){
+      toast("رجع النت — عم نزامن شغلك ✓", true); saveCloud(true);
+    } else if (authUser && authUser.refreshToken && !authUser.idToken){
+      refreshIdToken().then(lookupUser).then(function(){
+        if (authUser && authUser.verified) enterAccount();
+      }).catch(function(){});
+    }
+  });
+  window.addEventListener("offline", function(){ queueOfflineWork(); if (authUser) offlineStatus(); });
 
   /* دمج ثلاثي: الأساس هو آخر نسخة أكّدها الخادم لهذا التبويب.
      تعديلان على عنصرين مختلفين يندمجان، وتعديلان متعارضان على نفس العنصر
@@ -6956,6 +6993,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     if (!force && !workDirty && lastSavedJson) return Promise.resolve(true);
     var tag = sessionTag(), user = authUser, seqAtSave = workDirtySeq;
     var json = JSON.stringify(serializeWork());
+    if (!navigator.onLine){ queueOfflineWork(); workDirty = true; offlineStatus(); return Promise.resolve(false); }
     if (json === lastSavedJson){ if (workDirtySeq === seqAtSave) workDirty = false; return Promise.resolve(true); }
     /* يبقى الحفظ «جارٍ» طوال الدمج وإعادة المحاولة، فلا يتداخل حفظ ثانٍ
        من المؤقّت ويعلن النجاح قبل أن يصل هذا التعديل فعلاً. */
@@ -7017,6 +7055,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
           if (!doc || !doc.updateTime) throw new Error("save-unconfirmed");
           cloudUpdateTime = doc.updateTime;
           lastSavedJson = json;
+          clearOfflineQueue();
           saveFailNotified = false;
           if (workDirtySeq === seqAtSave) workDirty = false;
           var now = new Date();
@@ -7030,7 +7069,9 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       finishSave();
       if ((err && err.staleSession) || !sessionAlive(tag)) return false;
       workDirty = true;
-      updateSyncStatus("err", "تعديلك ما انحفظ بعد. حنعيد المحاولة تلقائياً — لا تغلق الصفحة.");
+      queueOfflineWork();
+      if (!navigator.onLine){ offlineStatus(); return false; }
+      updateSyncStatus("err", "تعديلك محفوظ على جهازك وحنعيد مزامنته تلقائياً — بتقدر تكمل شغل وتسكر الصفحة.");
       if (!saveFailNotified){
         saveFailNotified = true;
         toast("تعديلك ما انحفظ بعد — حنعيد المحاولة تلقائياً");
@@ -7092,6 +7133,18 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
           workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
           lastSavedJson = JSON.stringify(serializeWork());
           workDirty = false;
+          var q = readOfflineQueue(uidAtStart);
+          if (q && q.pendingJson && q.pendingJson !== lastSavedJson){
+            /* شغل أوفلاين بانتظار المزامنة: نعرضه ونزامنه بدمج ثلاثي آمن */
+            lastSavedJson = q.baseJson || lastSavedJson;
+            cloudUpdateTime = q.baseUpdateTime || cloudUpdateTime;
+            try{ applyWork(JSON.parse(q.pendingJson)); }catch(e){}
+            workDirty = true;
+            updateSyncStatus("", "عندك شغل محفوظ على جهازك — جارٍ مزامنته مع حسابك…");
+            updateChatContext();
+            return saveCloud(true);
+          }
+          clearOfflineQueue();
           updateSyncStatus("on", "رجع شغلك من حسابك ✓ — " + user.email);
           updateChatContext();
           return true;
@@ -7117,12 +7170,24 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       return finishFirstLogin();
     }).catch(function(err){
       if ((err && err.staleSession) || !sessionAlive(tag)) return false;
-      updateSyncStatus("err", "تعذّر تحميل بيانات الحساب حالياً. حدّث الصفحة وحاول مرة أخرى.");
+      var q = readOfflineQueue(uidAtStart);
+      if (q && q.pendingJson){
+        try{
+          resetWorkState();
+          if (applyWork(JSON.parse(q.pendingJson))){
+            workOwnerUid = uidAtStart; cloudLoadedUid = uidAtStart;
+            lastSavedJson = q.baseJson || ""; cloudUpdateTime = q.baseUpdateTime || null;
+            workDirty = true; offlineStatus(); updateChatContext();
+            return true;
+          }
+        }catch(e){}
+      }
+      updateSyncStatus("err", "بدون إنترنت حالياً — شغلك المحفوظ على الجهاز بيظهر هنا، وكمل شغل عادي.");
       return false;
     });
   }
   setInterval(function(){
-    if (authUser && authUser.verified) saveCloud();
+    if (authUser && authUser.verified){ queueOfflineWork(); saveCloud(); }
     updateChatContext();
   }, 3000);
   document.addEventListener("visibilitychange", function(){
@@ -7911,7 +7976,7 @@ apply(cur);
 window.__rawajSetLang=apply;
 })();
 </script>
-<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-save-confirm-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 -->
+<!-- rawaj-i18n-2026-12 --><!-- rawaj-review-fixes-2026-12 --><!-- rawaj-frameguard-2026-12 --><!-- rawaj-seo-errors-2026-12 --><!-- rawaj-qa-fixes-2026-12 --><!-- rawaj-save-confirm-2026-12 --><!-- rawaj-security2-2026-12 --><!-- rawaj-greet-plural-2026-12 --><!-- rawaj-logo-2026-12 --><!-- rawaj-lang-settings-2026-12 --><!-- rawaj-perf-2026-12 --><!-- rawaj-offline-queue-2026-12 -->
 
 <style id="rawaj-ux5-style">
 :root{--kb:0px}
@@ -7920,7 +7985,7 @@ body{padding-bottom:var(--kb)}
 #rawajOfflineBar button{background:#f2b63c;color:#2a1060;border:0;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer}
 @media (max-width:1023px){dialog,.modal,.sheet{max-height:calc(100dvh - var(--kb) - 16px)!important}}
 </style>
-<div id="rawajOfflineBar" role="alert"><span>انقطع الاتصال — بياناتك محفوظة، جرّب من جديد.</span><button type="button" id="rawajRetryBtn">إعادة المحاولة</button></div>
+<div id="rawajOfflineBar" role="alert"><span>بدون إنترنت — كمل شغل عادي، شغلك بينحفظ على جهازك وبيتزامن لما يرجع النت.</span><button type="button" id="rawajRetryBtn">إعادة المحاولة</button></div>
 <script id="rawaj-ux5-2026-12">
 (function(){
 "use strict";
@@ -7943,7 +8008,7 @@ var bar=document.getElementById("rawajOfflineBar");
 function netState(){ if(bar) bar.style.display=navigator.onLine?"none":"flex"; }
 window.addEventListener("offline",netState); window.addEventListener("online",netState); netState();
 var retry=document.getElementById("rawajRetryBtn");
-if(retry) retry.addEventListener("click",function(){ if(navigator.onLine) location.reload(); else netState(); });
+if(retry) retry.addEventListener("click",function(){ netState(); });
 
 /* 4) الأرقام العربية ٠١٢٣ والمشرقية ۰۱۲۳ في الحقول الرقمية */
 function normDigits(v){return String(v).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)})
@@ -8029,6 +8094,7 @@ document.addEventListener("click",function(e){
 })();
 </script>
 <!-- rawaj-ux5-2026-12 -->
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 </body>
 </html>
 
