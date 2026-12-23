@@ -815,18 +815,14 @@ async function writeEntitlement(access, uid, ent) {
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
-// حساب صاحب الموقع: قائمة OWNER_BUSINESS_EMAILS السرية فقط (Worker secret،
-// لا بريد ولا بصمة بريد في الكود العام — البصمة بدون salt يقدر أي حدا
-// يتحقق منها بتخمين البريد). خطة Business المفعّلة أصلاً محفوظة في
+// حساب صاحب الموقع واحد فقط بطلب المالك، والتحقق من البريد الموثّق داخل التوكن. خطة Business المفعّلة أصلاً محفوظة في
 // مستند entitlements الخادمي وتتجدد شهرياً حتى بدون هذه القائمة؛
 // إضافتها كسرّ تتيح إعادة المنح لو حُذف المستند. لا طريقة تفعيل عامة،
 // والتحقق من بريد موثّق داخل توكن Firebase نفسه.
+const OWNER_EMAIL = "mosabdeleteband123@gmail.com";
 async function isOwnerBusiness(env, user) {
   const email = String(user?.email || "").trim().toLowerCase();
-  if (!email || !user?.email_verified) return false;
-  return String(env.OWNER_BUSINESS_EMAILS || "")
-    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
-    .includes(email);
+  return !!user?.email_verified && email === OWNER_EMAIL;
 }
 async function ensureOwnerEntitlement(env, user) {
   if (!(await isOwnerBusiness(env, user))) return null;
@@ -999,7 +995,7 @@ async function adminGrant(env, request) {
 }
 
 // ---------- إدارة المالك: المستخدمون المسجلون ----------
-// الصلاحية من الخادم فقط: توكن Firebase موثّق + بريد ضمن قائمة المالك السرية.
+// الصلاحية من الخادم فقط: توكن Firebase موثّق + بريد المالك الوحيد.
 // لا تُعاد أي أسرار أو محتوى عمل؛ فقط بيانات حساب أساسية وخطة ونشاط.
 function adminIsoFromMs(value) {
   const n = Number(value || 0);

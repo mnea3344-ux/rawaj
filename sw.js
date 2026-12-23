@@ -1,5 +1,5 @@
 /* Rawaj offline shell: network-first, cached copy when offline */
-var CACHE = "rawaj-shell-v6";
+var CACHE = "rawaj-shell-v7";
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(["/", "/index.html", "/favicon.svg"]); }).then(function(){ return self.skipWaiting(); }));
 });

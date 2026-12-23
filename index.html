@@ -6062,11 +6062,12 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       btnTxt.textContent = "تسجيل الدخول";
     }
     renderSubBadges();
+    var exactOwner = !!(authUser && authUser.verified && String(authUser.email || "").trim().toLowerCase() === "mosabdeleteband123@gmail.com" && state.isOwner);
     var ownerBtn = $("ownerAdminBtn");
-    if (ownerBtn) ownerBtn.hidden = !(authUser && authUser.verified && state.isOwner);
-    var grantBtn=$("ownerGrantBtn"); if(grantBtn) grantBtn.hidden=!(authUser && authUser.verified && state.isOwner);
-    if ((!authUser || !state.isOwner) && $("ownerAdminPanel")){ $("ownerAdminPanel").hidden = true; $("ownerAdminPanel").innerHTML = ""; }
-    if ((!authUser || !state.isOwner) && $("ownerGrantPanel")){ $("ownerGrantPanel").hidden=true; $("ownerGrantPanel").innerHTML=""; }
+    if (ownerBtn) ownerBtn.hidden = !exactOwner;
+    var grantBtn=$("ownerGrantBtn"); if(grantBtn) grantBtn.hidden=!exactOwner;
+    if (!exactOwner && $("ownerAdminPanel")){ $("ownerAdminPanel").hidden = true; $("ownerAdminPanel").innerHTML = ""; }
+    if (!exactOwner && $("ownerGrantPanel")){ $("ownerGrantPanel").hidden=true; $("ownerGrantPanel").innerHTML=""; }
     var passBtn = $("setPassBtn");
     if (passBtn && authUser && authUser.verified && authUser.hasPassword === false){
       var pb = passBtn.querySelector(".set-txt b"), ps = passBtn.querySelector(".set-txt small");
@@ -6220,7 +6221,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body:"{}"});
       }).then(function(r){ return r && r.ok ? r.json() : null; }).then(function(ent){
         if (!sessionAlive(tag)) return;
-        state.isOwner = !!(ent && ent.isOwner);
+        state.isOwner = !!(ent && ent.isOwner && authUser && authUser.verified && String(authUser.email || "").trim().toLowerCase() === "mosabdeleteband123@gmail.com");
         if (ent && PLAN_CREDITS[ent.plan]){
           state.plan = ent.plan;
           state.planPeriod = (ent.billingPeriod === "monthly" || ent.billingPeriod === "yearly") ? ent.billingPeriod : null;
@@ -6723,7 +6724,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
           "حُفظ المنح، وسيُطبق تلقائياً عند تسجيل هذا البريد وتوثيقه." :
           "تم تطبيق المنح على الحساب.";
         toast(msg.textContent, true);
-        if (!result.data.pending) loadOwnerAdmin(true);
+        if (!result.data.pending && !$("ownerAdminPanel").hidden) loadOwnerAdmin(true);
       }).catch(function(){ msg.textContent = "تعذّر تطبيق المنح. تأكد من البريد وحاول مرة ثانية."; })
       .then(function(){ btn.disabled = false; });
     });
@@ -6771,19 +6772,21 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   function loadOwnerAdmin(reset){
     var panel = $("ownerAdminPanel"); if (!panel) return;
     panel.hidden = false;
-    if (!authUser || !authUser.verified){
-      panel.innerHTML =
-        '<p style="padding:14px 2px">جارٍ التحقق من صلاحية المالك… حدّث الصفحة وسجّل دخولك بحساب المالك الموثّق إذا بقيت هذه الرسالة.</p>';
-      bindAdminGrantForm(panel); return;
+    if (!authUser || !authUser.verified || String(authUser.email || "").trim().toLowerCase() !== "mosabdeleteband123@gmail.com"){
+      panel.innerHTML = '<p style="padding:14px 2px">هذه اللوحة لحساب المالك الموثّق فقط.</p>'; return;
     }
     if (reset || ownerAdminUid !== authUser.uid){ ownerAdminUsers = []; ownerAdminNext = null; ownerAdminLoaded = false; ownerAdminUid = authUser.uid; }
     panel.hidden = false;
     if (!ownerAdminUsers.length){ panel.innerHTML = '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>'; bindAdminGrantForm(panel); }
     var tag = sessionTag();
     ensureToken().then(function(token){
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 15000) : null;
       return fetch(RAWAJ_API_BASE + "/admin/users", { method:"POST",
         headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + token },
-        body: JSON.stringify({ limit:25, pageToken: ownerAdminNext || "" }) });
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify({ limit:25, pageToken: ownerAdminNext || "" }) })
+        .then(function(r){ if (timer) clearTimeout(timer); return r; }, function(e){ if (timer) clearTimeout(timer); throw e; });
     }).then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(d){ return { ok:r.ok, data:d }; });
     }).then(function(result){
@@ -6802,9 +6805,10 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     });
   }
   document.addEventListener("click", function(ev){
-    var gbtn=ev.target.closest&&ev.target.closest("#ownerGrantBtn"); if(gbtn){var gp=$("ownerGrantPanel"); if(!gp.hidden&&gp.innerHTML){gp.hidden=true;return;} gp.hidden=false; gp.innerHTML=adminGrantFormHtml(); bindAdminGrantForm(gp); return;}
+    var gbtn=ev.target.closest&&ev.target.closest("#ownerGrantBtn"); if(gbtn){ if(!authUser||!authUser.verified||String(authUser.email||"").trim().toLowerCase()!=="mosabdeleteband123@gmail.com") return;var gp=$("ownerGrantPanel"); if(!gp.hidden&&gp.innerHTML){gp.hidden=true;return;} gp.hidden=false; gp.innerHTML=adminGrantFormHtml(); bindAdminGrantForm(gp); return;}
     var btn = ev.target.closest && ev.target.closest("#ownerAdminBtn");
     if (!btn) return;
+    if (!authUser || !authUser.verified || String(authUser.email || "").trim().toLowerCase() !== "mosabdeleteband123@gmail.com") return;
     var panel = $("ownerAdminPanel"); if (!panel) return;
     if (!panel.hidden && panel.innerHTML){ panel.hidden = true; return; }
     panel.hidden = false;
