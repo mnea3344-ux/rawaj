@@ -3681,6 +3681,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       <a class="set-row2" href="#social"><span class="set-ic" style="--c:#3b82f6"><svg class="ic-svg" aria-hidden="true"><use href="#i-message"></use></svg></span><span class="set-txt"><b>ربط الحسابات</b><small>فيسبوك وإنستغرام</small></span><span class="set-chev">‹</span></a>
       <button type="button" class="set-row2" id="setPassBtn"><span class="set-ic" style="--c:#5f28bf"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تغيير كلمة السر</b><small>يُرسل رابط إلى بريدك الإلكتروني</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2" id="setDevicesBtn"><span class="set-ic" style="--c:#0ea5e9"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>الأجهزة المرتبطة</b><small>الأجهزة المسجلة على حسابك</small></span><span class="set-chev">‹</span></button><div id="devicesPanel" hidden style="padding:8px 4px"></div>
+      <button type="button" class="set-row2" id="ownerAdminBtn" hidden><span class="set-ic" style="--c:#d4af37"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>المستخدمون المسجلون</b><small>إدارة المالك فقط</small></span><span class="set-chev">‹</span></button><div id="ownerAdminPanel" hidden style="padding:10px 4px"></div>
       <button type="button" class="set-row2" id="setRevokeBtn"><span class="set-ic" style="--c:#f59e0b"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>تسجيل الخروج من كل الأجهزة</b><small>إنهاء جميع الجلسات</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2" id="accLogoutBtn2"><span class="set-ic" style="--c:#64748b"><svg class="ic-svg" aria-hidden="true"><use href="#i-user"></use></svg></span><span class="set-txt"><b>تسجيل الخروج</b><small>خروج من هذا الجهاز بس</small></span><span class="set-chev">‹</span></button>
       <button type="button" class="set-row2 danger" id="setDeleteBtn"><span class="set-ic" style="--c:#ef4444"><svg class="ic-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span><span class="set-txt"><b>حذف الحساب نهائياً</b><small>حذف نهائي للحساب والبيانات</small></span><span class="set-chev">‹</span></button>
@@ -6061,6 +6062,9 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
       btnTxt.textContent = "تسجيل الدخول";
     }
     renderSubBadges();
+    var ownerBtn = $("ownerAdminBtn");
+    if (ownerBtn) ownerBtn.hidden = !(authUser && authUser.verified && state.isOwner);
+    if ((!authUser || !state.isOwner) && $("ownerAdminPanel")){ $("ownerAdminPanel").hidden = true; $("ownerAdminPanel").innerHTML = ""; }
     var passBtn = $("setPassBtn");
     if (passBtn && authUser && authUser.verified && authUser.hasPassword === false){
       var pb = passBtn.querySelector(".set-txt b"), ps = passBtn.querySelector(".set-txt small");
@@ -6214,6 +6218,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body:"{}"});
       }).then(function(r){ return r && r.ok ? r.json() : null; }).then(function(ent){
         if (!sessionAlive(tag)) return;
+        state.isOwner = !!(ent && ent.isOwner);
         if (ent && PLAN_CREDITS[ent.plan]){
           state.plan = ent.plan;
           state.planPeriod = (ent.billingPeriod === "monthly" || ent.billingPeriod === "yearly") ? ent.billingPeriod : null;
@@ -6231,7 +6236,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   }
   function logout(){
     sessionEpoch++;
-    authUser = null; clearSession();
+    authUser = null; clearSession(); state.isOwner = false; ownerAdminUsers = []; ownerAdminNext = null; ownerAdminLoaded = false; ownerAdminUid = "";
     lastSavedJson = ""; cloudLoadedUid = ""; workOwnerUid = "";
     resetWorkState();
     clearInterval(resendTimer);
@@ -6663,6 +6668,95 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
         });
       });
     }, true);
+  })();
+
+  /* إدارة المالك: المستخدمون المسجلون (الخادم يتحقق من الصلاحية) */
+  var ownerAdminUsers = [], ownerAdminNext = null, ownerAdminLoaded = false, ownerAdminUid = "";
+  function adminEsc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function adminDate(v){
+    if (!v) return "—";
+    var d = new Date(v); if (isNaN(d.getTime())) return "—";
+    try { return new Intl.DateTimeFormat(document.documentElement.lang || "ar",
+      { dateStyle:"medium", timeStyle:"short" }).format(d); }
+    catch(e){ return d.toLocaleString(); }
+  }
+  function adminPlanName(plan){
+    return plan === "business" ? "Business" : plan === "pro" ? "Pro" : "المجانية";
+  }
+  function renderOwnerAdmin(){
+    var panel = $("ownerAdminPanel"); if (!panel) return;
+    var q = "";
+    var search = panel.querySelector("[data-admin-search]");
+    if (search) q = search.value.trim().toLowerCase();
+    var rows = ownerAdminUsers.filter(function(u){
+      return !q || String(u.name || "").toLowerCase().indexOf(q) >= 0 ||
+        String(u.email || "").toLowerCase().indexOf(q) >= 0;
+    });
+    var list = rows.map(function(u){
+      return '<article style="border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:14px;margin:10px 0;background:var(--card,transparent)">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<b style="font-size:16px">' + adminEsc(u.name || "بدون اسم") + '</b>' +
+        '<span style="font-weight:800;color:#b8912f">' + adminEsc(adminPlanName(u.plan)) + '</span></div>' +
+        '<div dir="ltr" style="text-align:start;overflow-wrap:anywhere;margin-top:4px">' + adminEsc(u.email || "—") + '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px;color:var(--muted)">' +
+        '<span>التسجيل<br><b style="color:var(--text)">' + adminEsc(adminDate(u.signedUpAt)) + '</b></span>' +
+        '<span>آخر نشاط<br><b style="color:var(--text)">' + adminEsc(adminDate(u.lastActiveAt)) + '</b></span>' +
+        '<span>حالة البريد<br><b style="color:var(--text)">' + (u.emailVerified ? "موثّق" : "غير موثّق") + (u.disabled ? " · موقوف" : "") + '</b></span>' +
+        '</div></article>';
+    }).join("");
+    panel.innerHTML =
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+      '<input data-admin-search type="search" placeholder="ابحث بالاسم أو البريد" value="' + adminEsc(q) + '" ' +
+      'style="flex:1 1 220px;min-height:44px;padding:0 12px;border-radius:12px">' +
+      '<button type="button" class="btn btn-ghost" data-admin-refresh style="min-height:44px;padding:0 16px">تحديث</button></div>' +
+      '<p style="color:var(--muted);margin:10px 2px">المعروض الآن: ' + rows.length + ' من ' + ownerAdminUsers.length + ' مستخدم محمّل</p>' +
+      (list || '<p style="padding:14px 2px">لا يوجد مستخدمون مطابقون.</p>') +
+      (ownerAdminNext ? '<button type="button" class="btn btn-primary" data-admin-more style="min-height:44px;padding:0 18px">تحميل المزيد</button>' : '');
+    var input = panel.querySelector("[data-admin-search]");
+    input.addEventListener("input", function(){
+      var pos = input.selectionStart; renderOwnerAdmin();
+      var next = panel.querySelector("[data-admin-search]");
+      next.focus(); try { next.setSelectionRange(pos, pos); } catch(e){}
+    });
+    panel.querySelector("[data-admin-refresh]").addEventListener("click", function(){ loadOwnerAdmin(true); });
+    var more = panel.querySelector("[data-admin-more]");
+    if (more) more.addEventListener("click", function(){ loadOwnerAdmin(false); });
+  }
+  function loadOwnerAdmin(reset){
+    var panel = $("ownerAdminPanel"); if (!panel || !authUser || !state.isOwner) return;
+    if (reset || ownerAdminUid !== authUser.uid){ ownerAdminUsers = []; ownerAdminNext = null; ownerAdminLoaded = false; ownerAdminUid = authUser.uid; }
+    panel.hidden = false;
+    if (!ownerAdminUsers.length) panel.innerHTML = '<p style="padding:14px 2px">جارٍ تحميل المستخدمين…</p>';
+    var tag = sessionTag();
+    ensureToken().then(function(token){
+      return fetch(RAWAJ_API_BASE + "/admin/users", { method:"POST",
+        headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + token },
+        body: JSON.stringify({ limit:25, pageToken: ownerAdminNext || "" }) });
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){ return { ok:r.ok, data:d }; });
+    }).then(function(result){
+      if (!sessionAlive(tag)) return;
+      if (!result.ok || !Array.isArray(result.data.users)) throw new Error("admin");
+      ownerAdminUsers = ownerAdminUsers.concat(result.data.users);
+      ownerAdminNext = result.data.nextPageToken || null;
+      ownerAdminLoaded = true;
+      renderOwnerAdmin();
+    }).catch(function(){
+      if (!sessionAlive(tag)) return;
+      panel.innerHTML = '<p style="padding:14px 2px">تعذّر تحميل المستخدمين الآن. جرّب التحديث بعد قليل.</p>' +
+        '<button type="button" class="btn btn-ghost" data-admin-retry style="min-height:44px;padding:0 16px">إعادة المحاولة</button>';
+      panel.querySelector("[data-admin-retry]").addEventListener("click", function(){ loadOwnerAdmin(true); });
+    });
+  }
+  (function(){
+    var btn = $("ownerAdminBtn"); if (!btn) return;
+    btn.addEventListener("click", function(){
+      var panel = $("ownerAdminPanel");
+      if (!panel.hidden){ panel.hidden = true; return; }
+      panel.hidden = false;
+      if (ownerAdminLoaded && ownerAdminUid === authUser.uid) renderOwnerAdmin(); else loadOwnerAdmin(true);
+    });
   })();
 
   /* الأجهزة المرتبطة */

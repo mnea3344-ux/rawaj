@@ -42,6 +42,7 @@ const checks = [
   ["owner alert deduped", worker.includes("alertServerError") && worker.includes("600_000")],
   ["durable ops queue retry", worker.includes("enqueueOpsJob") && worker.includes("processOpsJobs") && worker.includes('"dead"')],
   ["ops queue atomic claim", worker.includes("pending -> processing") && worker.includes("currentDocument: { updateTime: doc.updateTime }")],
+  ["admin users owner-only", worker.includes('url.pathname === "/admin/users"') && worker.includes("!user.email_verified || !(await isOwnerBusiness(env, user))") && html.includes('id="ownerAdminBtn" hidden')],
   ["sidebar labels wrap", html.includes(".side-nav .side-link{white-space:normal")],
 ];
 let fail = 0;

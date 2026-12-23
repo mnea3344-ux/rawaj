@@ -2,6 +2,7 @@
 // - POST /send-verification : styled Arabic verification email (exact navy/gold design)
 // - POST /ai/chat           : personal-assistant models (Workers AI free tier), plan credits enforced server-side
 // - POST /delete-account    : permanently delete Firestore data + Firebase Auth account
+// - POST /admin/users       : owner-only registered-user list (server-authorized)
 // - POST /auth/facebook/start | /auth/instagram/start : begin official Meta OAuth (verified users)
 // - GET  /auth/facebook/callback | /auth/instagram/callback : Meta OAuth callbacks (tokens encrypted server-side)
 // - POST /social/status | /social/publish | /social/disconnect : linked-account status, publishing, unlinking
@@ -850,6 +851,119 @@ async function ensureCompGrant(env, user) {
 }
 async function ensureGrantedEntitlement(env, user) {
   return (await ensureOwnerEntitlement(env, user)) || (await ensureCompGrant(env, user));
+}
+
+// ---------- إدارة المالك: المستخدمون المسجلون ----------
+// الصلاحية من الخادم فقط: توكن Firebase موثّق + بريد ضمن قائمة المالك السرية.
+// لا تُعاد أي أسرار أو محتوى عمل؛ فقط بيانات حساب أساسية وخطة ونشاط.
+function adminIsoFromMs(value) {
+  const n = Number(value || 0);
+  return Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : null;
+}
+function latestIso(values) {
+  let best = null, bestMs = 0;
+  for (const value of values) {
+    const ms = Date.parse(value || "");
+    if (Number.isFinite(ms) && ms > bestMs) { bestMs = ms; best = new Date(ms).toISOString(); }
+  }
+  return best;
+}
+async function adminUsers(env, request) {
+  const user = await verifyIdToken(request, env);
+  if (!user.email_verified || !(await isOwnerBusiness(env, user)))
+    return json(env, request, 403, { error: "forbidden" });
+  if (await rateLimitedDurable(env, "adminusers:" + user.sub, 120, 3600_000))
+    return json(env, request, 429, { error: "rate_limited" });
+  const body = await readJsonBody(request, 8192);
+  const limit = Math.max(1, Math.min(25, Number(body.limit) || 25));
+  const pageToken = String(body.pageToken || "").slice(0, 4096);
+  const access = await googleAccessToken(env);
+  const params = new URLSearchParams({ maxResults: String(limit) });
+  if (pageToken) params.set("nextPageToken", pageToken);
+  const authRes = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchGet?${params}`,
+    { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(10000) });
+  if (!authRes.ok) return json(env, request, 502, { error: "admin_users_failed" });
+  const authData = await authRes.json().catch(() => ({}));
+  const accounts = Array.isArray(authData.users) ? authData.users : [];
+  const uids = accounts.map((u) => String(u.localId || "")).filter(Boolean);
+
+  // الخطة وآخر تحديث للعمل عبر batchGet بماسك حقول ضيق، بدون قراءة محتوى العمل.
+  const plans = new Map(), workUpdated = new Map();
+  if (uids.length) {
+    const names = [];
+    for (const uid of uids) {
+      names.push(`projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`);
+      names.push(`projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`);
+    }
+    const batchRes = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:batchGet`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ documents: names,
+          mask: { fieldPaths: ["plan", "billingPeriod", "expiresAt", "updatedAt"] } }),
+        signal: AbortSignal.timeout(10000) });
+    if (batchRes.ok) {
+      const rows = await batchRes.json().catch(() => []);
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const doc = row && row.found;
+        if (!doc || !doc.name) continue;
+        const parts = String(doc.name).split("/");
+        const collection = parts[parts.length - 2], uid = parts[parts.length - 1];
+        const f = doc.fields || {};
+        if (collection === "entitlements") {
+          const ent = { plan: f.plan?.stringValue || "free",
+            billingPeriod: f.billingPeriod?.stringValue || null,
+            expiresAt: f.expiresAt?.timestampValue || null };
+          plans.set(uid, { plan: planState(ent).plan, billingPeriod: ent.billingPeriod,
+            expiresAt: ent.expiresAt });
+        } else if (collection === "users" && f.updatedAt?.timestampValue) {
+          workUpdated.set(uid, f.updatedAt.timestampValue);
+        }
+      }
+    }
+  }
+
+  // آخر ظهور جهاز معروف لهذه الصفحة فقط.
+  const deviceSeen = new Map();
+  if (uids.length) {
+    const q = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
+          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "IN",
+            value: { arrayValue: { values: uids.map((uid) => ({ stringValue: uid })) } } } },
+          limit: 500 } }), signal: AbortSignal.timeout(10000) });
+    if (q.ok) {
+      const rows = await q.json().catch(() => []);
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const f = row?.document?.fields || {};
+        const uid = f.uid?.stringValue || "", seen = f.lastSeen?.timestampValue || "";
+        if (uid && seen && (!deviceSeen.has(uid) || seen > deviceSeen.get(uid)))
+          deviceSeen.set(uid, seen);
+      }
+    }
+  }
+
+  const users = accounts.map((u) => {
+    const uid = String(u.localId || "");
+    const ent = plans.get(uid) || { plan: "free", billingPeriod: null, expiresAt: null };
+    return {
+      name: String(u.displayName || "").slice(0, 120),
+      email: String(u.email || "").slice(0, 254),
+      emailVerified: !!u.emailVerified,
+      disabled: !!u.disabled,
+      plan: ent.plan,
+      billingPeriod: ent.billingPeriod,
+      planExpiresAt: ent.expiresAt,
+      signedUpAt: adminIsoFromMs(u.createdAt),
+      lastActiveAt: latestIso([
+        adminIsoFromMs(u.lastRefreshAt), adminIsoFromMs(u.lastLoginAt),
+        deviceSeen.get(uid), workUpdated.get(uid)]),
+    };
+  }).sort((a, b) => String(b.signedUpAt || "").localeCompare(String(a.signedUpAt || "")));
+  logEvent("admin_users_listed", { count: users.length });
+  return json(env, request, 200, { ok: true, users,
+    nextPageToken: authData.nextPageToken || null });
 }
 async function reserveCredit(env, uid) {
   const access = await googleAccessToken(env);
@@ -1855,9 +1969,10 @@ async function routeRequest(request, env, ctx) {
         const ownerEnt = await ensureGrantedEntitlement(env, user);
         const { ent } = ownerEnt ? { ent: ownerEnt } : await readEntitlement(env, user.sub);
         const ps = planState(ent);
-        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null });
+        return json(env, request, 200, { ok: true, plan: ps.plan, limit: ps.limit, credits: ps.credits, billingPeriod: ent && ent.billingPeriod ? ent.billingPeriod : null, isOwner: await isOwnerBusiness(env, user) });
       }
       if (url.pathname === "/pay/binance/verify" && request.method === "POST") return await binanceVerify(env, request);
+      if (url.pathname === "/admin/users" && request.method === "POST") return await adminUsers(env, request);
       if (url.pathname === "/devices/register" && request.method === "POST") return await devicesRegister(env, request);
       if (url.pathname === "/devices/list" && request.method === "POST") return await devicesList(env, request);
       if (url.pathname === "/devices/revoke" && request.method === "POST") return await devicesRevoke(env, request);
