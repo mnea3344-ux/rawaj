@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تنزيل تطبيق رواج لأندرويد</title>
+<meta name="description" content="تنزيل تطبيق رواج الرسمي لأندرويد من rawaj.top">
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;
+ font-family:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;color:#f4f0ff;
+ background:radial-gradient(900px 520px at 85% -10%,rgba(124,58,237,.5),transparent 60%),
+ linear-gradient(160deg,#160a30,#2a1060 58%,#160a30)}
+.card{width:100%;max-width:480px;text-align:center;padding:34px 26px 28px;border-radius:26px;
+ background:rgba(255,255,255,.05);border:1px solid rgba(242,182,60,.45);
+ box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.logo{width:76px;height:76px;border-radius:20px}
+h1{margin:16px 0 6px;font-size:27px;color:#fff}
+.ver{margin:0 0 22px;color:#cdc2ea;font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 30px;border:0;border-radius:999px;cursor:pointer;
+ font:inherit;font-size:17px;font-weight:800;color:#2a1060;text-decoration:none;
+ background:linear-gradient(135deg,#ffd76a,#f2b63c);box-shadow:0 10px 26px rgba(242,182,60,.35)}
+.btn:disabled{opacity:.55;cursor:wait}
+#status{margin:18px 0 0;font-size:14px;color:#e9e2ff;min-height:22px}
+.note{margin:12px 0 0;font-size:13px;line-height:1.9;color:#cdc2ea}
+.sha{margin:20px 0 0;padding-top:16px;border-top:1px solid rgba(242,182,60,.28);
+ font-size:11px;line-height:1.8;color:#a99bd6;word-break:break-all}
+.sha b{color:#cdc2ea}
+.sha code{direction:ltr;display:block;font-family:ui-monospace,monospace;font-size:10.5px}
+.home{display:inline-block;margin-top:18px;color:#ffc95e;font-size:14px;font-weight:700}
+</style>
+</head>
+<body>
+<main class="card">
+  <img class="logo" src="/favicon.svg" alt="">
+  <h1>تطبيق رواج لأندرويد</h1>
+  <p class="ver">الإصدار 1.3 · أندرويد 7 فأعلى · 1.5MB</p>
+  <button class="btn" id="dlBtn" type="button">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
+    نزّل تطبيق أندرويد
+  </button>
+  <p id="status">جارٍ تجهيز الملف…</p>
+  <p class="note">بعد التنزيل اضغط على الملف لتثبيت التطبيق.<br>قد يطلب الهاتف السماح بالتثبيت من المتصفح مرة واحدة.</p>
+  <p class="sha"><b>SHA-256</b><code>b89b1b13ff84ad5f359b0c40a8474f56419c86f1a6de73f1864451b0f099abe8</code></p>
+  <a class="home" href="/">rawaj.top</a>
+</main>
+<script>
+(function(){
+"use strict";
+var EXPECTED="b89b1b13ff84ad5f359b0c40a8474f56419c86f1a6de73f1864451b0f099abe8";
+var btn=document.getElementById("dlBtn"), status=document.getElementById("status");
+var blobUrl=null, preparing=null;
+function setStatus(t){status.textContent=t;}
+function prepare(){
+  if(preparing) return preparing;
+  preparing=fetch("/rawaj-apk.txt",{cache:"no-cache"}).then(function(r){
+    if(!r.ok) throw new Error("fetch");
+    return r.text();
+  }).then(function(b64){
+    var bin=atob(b64.replace(/\s+/g,""));
+    var bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    return crypto.subtle.digest("SHA-256",bytes).then(function(buf){
+      var hex=Array.from(new Uint8Array(buf)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");
+      if(hex!==EXPECTED) throw new Error("hash");
+      blobUrl=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.android.package-archive"}));
+      return blobUrl;
+    });
+  });
+  return preparing;
+}
+function download(){
+  return prepare().then(function(url){
+    var a=document.createElement("a");
+    a.href=url; a.download="rawaj.apk";
+    document.body.appendChild(a); a.click(); a.remove();
+    setStatus("بدأ التنزيل. اضغط على ملف rawaj.apk بعد اكتماله لتثبيت التطبيق.");
+  }).catch(function(){
+    setStatus("تعذّر تجهيز الملف. تحقق من الاتصال وحاول مرة أخرى.");
+  });
+}
+btn.addEventListener("click",function(){ btn.disabled=true; download().then(function(){btn.disabled=false;}); });
+prepare().then(function(){
+  setStatus("الملف جاهز وتم التحقق منه.");
+  if(!/[?&]manual=1/.test(location.search)) download();
+}).catch(function(){
+  setStatus("تعذّر تجهيز الملف. تحقق من الاتصال وحاول مرة أخرى.");
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "app": "Rawaj",
+  "package": "top.rawaj.app",
+  "versionCode": 4,
+  "versionName": "1.3",
+  "apkUrl": "https://rawaj.top/download.html",
+  "downloadPage": "https://rawaj.top/download.html",
+  "sha256": "b89b1b13ff84ad5f359b0c40a8474f56419c86f1a6de73f1864451b0f099abe8",
+  "sizeBytes": 1513552,
+  "minAndroid": "7.0",
+  "notes": "إشعار بالتحديثات داخل التطبيق ووضع بدون إنترنت أوضح."
+}
