@@ -12,7 +12,7 @@ on:
       - ".github/workflows/api-checks.yml"
 
 jobs:
-  typecheck:
+  typecheck-and-test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,3 +24,4 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm test
