@@ -311,6 +311,7 @@ function deviceDocUrl(uid, deviceId) {
 }
 async function devicesRegister(env, request) {
   const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "devreg:" + user.sub, 240, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const body = await readJsonBody(request);
   const deviceId = String(body.deviceId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
@@ -339,6 +340,7 @@ async function devicesRegister(env, request) {
 }
 async function devicesList(env, request) {
   const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "devlist:" + user.sub, 240, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const access = await googleAccessToken(env);
   const q = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
@@ -358,6 +360,7 @@ async function devicesList(env, request) {
 }
 async function devicesRevoke(env, request) {
   const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "devrevoke:" + user.sub, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const body = await readJsonBody(request);
   const deviceId = String(body.deviceId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
@@ -374,6 +377,7 @@ async function devicesRevoke(env, request) {
 // وcheckRevoked أعلاه يرفض رموز الدخول القديمة فوراً عندنا.
 async function revokeSessions(env, request) {
   const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "revoke:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const access = await googleAccessToken(env);
   const validSince = String(Math.floor(Date.now() / 1000));
@@ -1690,6 +1694,7 @@ async function fetchMetaEntry(env, userToken) {
 }
 async function socialAutoLink(env, request) {
   const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = ["facebook", "google", "microsoft", "yahoo"].includes(body.provider)
     ? body.provider : "";
@@ -1720,6 +1725,7 @@ async function socialAutoLink(env, request) {
 }
 async function socialDisconnect(env, request) {
   const user = await verifyIdToken(request, env);
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "social-disconnect:" + user.sub, 30, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = ["facebook", "instagram", "google", "microsoft", "yahoo", "x"]
