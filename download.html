@@ -22,6 +22,8 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
  font:inherit;font-size:17px;font-weight:800;color:#2a1060;text-decoration:none;
  background:linear-gradient(135deg,#ffd76a,#f2b63c);box-shadow:0 10px 26px rgba(242,182,60,.35)}
 .btn:disabled{opacity:.55;cursor:wait}
+.actions{display:flex;flex-direction:column;align-items:center;gap:12px}
+.store-btn{color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(242,182,60,.65);box-shadow:none}
 #status{margin:18px 0 0;font-size:14px;color:#e9e2ff;min-height:22px}
 .note{margin:12px 0 0;font-size:13px;line-height:1.9;color:#cdc2ea}
 .sha{margin:20px 0 0;padding-top:16px;border-top:1px solid rgba(242,182,60,.28);
@@ -36,10 +38,16 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
   <img class="logo" src="/favicon.svg" alt="">
   <h1>تطبيق رواج لأندرويد</h1>
   <p class="ver">الإصدار 1.7 · أندرويد 7 فأعلى · 11.0MB</p>
+  <div class="actions">
   <button class="btn" id="dlBtn" type="button">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
     نزّل تطبيق أندرويد
   </button>
+  <a class="btn store-btn" href="https://top-rawaj-app.en.uptodown.com/android" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
+    نزّله من Uptodown
+  </a>
+  </div>
   <p id="status">جارٍ تجهيز الملف…</p>
   <p class="note">بعد التنزيل اضغط على الملف لتثبيت التطبيق.<br>قد يطلب الهاتف السماح بالتثبيت من المتصفح مرة واحدة.</p>
   <p class="sha"><b>SHA-256</b><code>6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b</code></p>
