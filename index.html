@@ -2826,12 +2826,17 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
 .app-download-btn{min-height:48px;font-size:16px!important;padding:12px 22px!important}
 .app-download-btn.store{background:linear-gradient(135deg,#3b1a78,#24104d)!important;color:#fff!important;border:1.5px solid #f2b63c!important}
 .app-download-meta,.app-download-sha{flex-basis:100%}
-.app-side-dl{position:fixed;left:10px;bottom:104px;z-index:1200;display:flex;flex-direction:column;gap:9px}
-.app-side-dl a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:62px;min-height:62px;padding:7px 3px;border-radius:18px;text-decoration:none!important;font-weight:900;font-size:10.5px;line-height:1.25;text-align:center;box-shadow:0 12px 28px rgba(20,8,50,.38);border:1.5px solid rgba(242,182,60,.85)}
-.app-side-dl .direct{background:linear-gradient(145deg,#ffd76a,#f2b63c);color:#2a1060!important}
-.app-side-dl .store{background:linear-gradient(145deg,#3b1a78,#1d0b42);color:#fff!important}
-.app-side-dl svg{width:23px;height:23px}
-@media(min-width:1024px){.app-side-dl{bottom:26px;left:18px}}
+.dl-fab-wrap{position:fixed!important;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:1300;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:inherit}
+.dl-fab{width:68px;height:68px;border-radius:50%;border:2px solid #f2b63c;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#ffd76a;background:radial-gradient(circle at 32% 26%,#6d3bd1,#3b1a78 58%,#1d0b42);box-shadow:0 14px 34px rgba(20,8,50,.5),0 0 0 4px rgba(242,182,60,.22),inset 0 1px 0 rgba(255,255,255,.35);font:inherit;font-size:10.5px;font-weight:900;line-height:1.1;transition:transform .18s ease,box-shadow .18s ease}
+.dl-fab:hover,.dl-fab:focus-visible{transform:translateY(-2px) scale(1.03);box-shadow:0 18px 40px rgba(20,8,50,.55),0 0 0 5px rgba(242,182,60,.3),inset 0 1px 0 rgba(255,255,255,.4);outline:none}
+.dl-fab svg{width:25px;height:25px}
+.dl-choices{display:flex;flex-direction:column;gap:8px;width:218px;padding:10px;border-radius:20px;background:linear-gradient(160deg,rgba(59,26,120,.97),rgba(29,11,66,.97));border:1.5px solid rgba(242,182,60,.8);box-shadow:0 20px 44px rgba(20,8,50,.55);backdrop-filter:blur(8px)}
+.dl-choices[hidden]{display:none!important}
+.dl-choices a{display:flex;align-items:center;gap:10px;min-height:50px;padding:10px 14px;border-radius:14px;text-decoration:none!important;font-weight:900;font-size:15px}
+.dl-choices .store{background:rgba(255,255,255,.08);color:#fff!important;border:1px solid rgba(242,182,60,.65)}
+.dl-choices .direct{background:linear-gradient(135deg,#ffd76a,#f2b63c);color:#2a1060!important}
+.dl-choices svg{width:21px;height:21px;flex:none}
+@media(min-width:1024px){.dl-fab-wrap{right:24px;bottom:28px}}
 
 </style>
 </head>
@@ -8353,10 +8358,14 @@ document.addEventListener("click",function(e){
   }).catch(function(){});
 })();
 </script>
-<nav class="app-side-dl" aria-label="تنزيل تطبيق رواج">
-<a class="store" href="https://top-rawaj-app.en.uptodown.com/android" target="_blank" rel="noopener noreferrer" aria-label="نزّل رواج من Uptodown"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc95e" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 4v9a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4"/></svg><span>Uptodown</span></a>
-<a class="direct" href="/download.html" aria-label="تنزيل تطبيق رواج مباشرة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل التطبيق</span></a>
-</nav>
+<div class="dl-fab-wrap">
+<div class="dl-choices" id="dlChoices" hidden role="menu" aria-label="خيارات تنزيل تطبيق رواج">
+<a class="store" role="menuitem" href="https://top-rawaj-app.en.uptodown.com/android" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc95e" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 4v9a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4"/></svg><span>من Uptodown</span></a>
+<a class="direct" role="menuitem" href="/download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل مباشر</span></a>
+</div>
+<button type="button" class="dl-fab" id="dlFab" aria-haspopup="menu" aria-expanded="false" aria-controls="dlChoices" aria-label="تنزيل تطبيق رواج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل</span></button>
+</div>
+<script>(function(){var b=document.getElementById("dlFab"),c=document.getElementById("dlChoices");if(!b||!c)return;function set(o){c.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false")}b.addEventListener("click",function(e){e.stopPropagation();set(c.hidden)});document.addEventListener("click",function(e){if(!c.hidden&&!c.contains(e.target))set(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)})})();</script>
 <script>(function(){fetch("/app-version.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(v){document.querySelectorAll("[data-app-version]").forEach(function(e){e.textContent=v.versionName||e.textContent});document.querySelectorAll("[data-app-sha]").forEach(function(e){e.textContent=v.sha256||e.textContent})}).catch(function(){})})();</script>
 </body>
 </html>
