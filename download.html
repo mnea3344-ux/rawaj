@@ -31,13 +31,14 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
 .sha b{color:#cdc2ea}
 .sha code{direction:ltr;display:block;font-family:ui-monospace,monospace;font-size:10.5px}
 .home{display:inline-block;margin-top:18px;color:#ffc95e;font-size:14px;font-weight:700}
+.side-dl{position:fixed;left:10px;bottom:18px;display:flex;flex-direction:column;gap:9px;z-index:5}.side-dl a{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;min-height:62px;padding:7px 3px;border-radius:18px;text-decoration:none;font-weight:900;font-size:10.5px;text-align:center;border:1.5px solid rgba(242,182,60,.85);box-shadow:0 12px 28px rgba(0,0,0,.4)}.side-dl .store{background:#24104d;color:#fff}.side-dl .direct{background:linear-gradient(145deg,#ffd76a,#f2b63c);color:#2a1060}
 </style>
 </head>
 <body>
 <main class="card">
   <img class="logo" src="/favicon.svg" alt="">
   <h1>تطبيق رواج لأندرويد</h1>
-  <p class="ver">الإصدار 1.7 · أندرويد 7 فأعلى · 11.0MB</p>
+  <p class="ver">الإصدار <span id="appVer">1.7</span> · أندرويد <span id="appMin">7</span> فأعلى · <span id="appSize">11.0MB</span></p>
   <div class="actions">
   <button class="btn" id="dlBtn" type="button">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
@@ -50,13 +51,15 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
   </div>
   <p id="status">جارٍ تجهيز الملف…</p>
   <p class="note">بعد التنزيل اضغط على الملف لتثبيت التطبيق.<br>قد يطلب الهاتف السماح بالتثبيت من المتصفح مرة واحدة.</p>
-  <p class="sha"><b>SHA-256</b><code>6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b</code></p>
+  <p class="sha"><b>SHA-256</b><code id="appSha">6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b</code></p>
   <a class="home" href="/">rawaj.top</a>
 </main>
+<nav class="side-dl" aria-label="تنزيل تطبيق رواج"><a class="store" href="https://top-rawaj-app.en.uptodown.com/android" target="_blank" rel="noopener noreferrer"><span style="font-size:22px;color:#ffc95e">U</span><span>Uptodown</span></a><a class="direct" href="#dlBtn" onclick="document.getElementById('dlBtn').click();return false"><span style="font-size:22px">↓</span><span>تنزيل التطبيق</span></a></nav>
 <script>
 (function(){
 "use strict";
 var EXPECTED="6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b";
+var versionReady=fetch("/app-version.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(v){if(v.versionName)document.getElementById("appVer").textContent=v.versionName;if(v.minAndroid)document.getElementById("appMin").textContent=v.minAndroid;if(v.sizeBytes)document.getElementById("appSize").textContent=(v.sizeBytes/1048576).toFixed(1)+"MB";if(v.sha256){EXPECTED=v.sha256;document.getElementById("appSha").textContent=v.sha256}}).catch(function(){});
 var btn=document.getElementById("dlBtn"), status=document.getElementById("status");
 var blobUrl=null, preparing=null;
 function setStatus(t){status.textContent=t;}
@@ -86,7 +89,7 @@ function download(){
   });
 }
 btn.addEventListener("click",function(){ btn.disabled=true; download().then(function(){btn.disabled=false;}); });
-prepare().then(function(){
+versionReady.then(prepare).then(function(){
   setStatus("الملف جاهز وتم التحقق منه.");
   if(!/[?&]manual=1/.test(location.search)) download();
 }).catch(function(){
