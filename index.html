@@ -6804,8 +6804,8 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
   function loadOwnerAdmin(reset){
     var panel = $("ownerAdminPanel"); if (!panel) return;
     panel.hidden = false;
-    if (!authUser || !authUser.verified || !state.isOwner){
-      panel.innerHTML = '<p style="padding:14px 2px">هذه اللوحة لحساب المالك الموثّق فقط.</p>'; return;
+    if (!authUser){
+      panel.innerHTML = '<p style="padding:14px 2px">سجّل دخولك أولاً.</p>'; return;
     }
     if (reset || ownerAdminUid !== authUser.uid){ ownerAdminUsers = []; ownerAdminNext = null; ownerAdminLoaded = false; ownerAdminUid = authUser.uid; }
     panel.hidden = false;
