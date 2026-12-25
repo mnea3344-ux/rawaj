@@ -1,0 +1,19 @@
+{
+ "name": "رواج — منصة عربية للمحتوى التسويقي",
+ "short_name": "رواج",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#160a30",
+ "theme_color": "#160a30",
+ "icons": [
+  {
+   "src": "/favicon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}

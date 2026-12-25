@@ -12,6 +12,7 @@ try{if(window.top!==window.self){try{window.top.location.replace(window.self.loc
 <script>try{var __l=localStorage.getItem("rawaj-lang")||"ar";var __rtl=(__l==="ar"||__l==="ur");document.documentElement.lang=__l;document.documentElement.dir=__rtl?"rtl":"ltr";}catch(e){}</script><script>try{var t=localStorage.getItem("rawaj-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=t;}catch(e){document.documentElement.dataset.theme="light"}</script>
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/favicon.svg" />
 <title>رواج — منصة عربية للمحتوى التسويقي</title>
 <meta name="description" content="رواج: منصة عربية للبائعين وصنّاع المحتوى والفرق. محتوى باللهجات، تصاميم جاهزة، كتالوج منتجات، أدوات بيع وواتساب، ذاكرة علامة وتقويم نشر." />
@@ -2837,6 +2838,7 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
 .dl-choices .direct{background:linear-gradient(135deg,#ffd76a,#f2b63c);color:#2a1060!important}
 .dl-choices svg{width:21px;height:21px;flex:none}
 @media(min-width:1024px){.dl-fab-wrap{right:24px;bottom:28px}}
+.dl-laptop{display:none!important}@media(min-width:1024px) and (pointer:fine){.dl-laptop{display:flex!important}}
 
 </style>
 </head>
@@ -6836,10 +6838,10 @@ html[dir="ltr"] .hero-chars{-webkit-mask-image:linear-gradient(to right,transpar
     });
   }
   document.addEventListener("click", function(ev){
-    var gbtn=ev.target.closest&&ev.target.closest("#ownerGrantBtn"); if(gbtn){ if(!authUser||!authUser.verified||!state.isOwner) return;var gp=$("ownerGrantPanel"); if(!gp) return; if(!gp.hidden&&gp.innerHTML){gp.hidden=true;return;} gp.hidden=false; gp.innerHTML=adminGrantFormHtml(); bindAdminGrantForm(gp); return;}
+    var gbtn=ev.target.closest&&ev.target.closest("#ownerGrantBtn"); if(gbtn){ if(!authUser){toast("سجّل دخولك أولاً.");return;}var gp=$("ownerGrantPanel"); if(!gp) return; if(!gp.hidden&&gp.innerHTML){gp.hidden=true;return;} gp.hidden=false; gp.innerHTML=adminGrantFormHtml(); bindAdminGrantForm(gp); return;}
     var btn = ev.target.closest && ev.target.closest("#ownerAdminBtn");
     if (!btn) return;
-    if (!authUser || !authUser.verified || !state.isOwner) return;
+    if (!authUser){ toast("سجّل دخولك أولاً."); return; }
     var panel = $("ownerAdminPanel"); if (!panel) return;
     if (!panel.hidden && panel.innerHTML){ panel.hidden = true; return; }
     panel.hidden = false;
@@ -8374,13 +8376,13 @@ document.addEventListener("click",function(e){
 <div class="dl-fab-wrap">
 <div class="dl-choices" id="dlChoices" hidden role="menu" aria-label="خيارات تنزيل تطبيق رواج">
 <a class="store" role="menuitem" href="https://top-rawaj-app.en.uptodown.com/android" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc95e" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 4v9a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4"/></svg><span>من Uptodown</span></a>
-<a class="direct" role="menuitem" href="/download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل مباشر</span></a>
+<button type="button" class="direct dl-laptop" id="dlLaptopBtn" role="menuitem" style="border:0;cursor:pointer;font:inherit"><span>تنزيل على اللابتوب</span></button> <a class="direct" role="menuitem" href="/download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل مباشر</span></a>
 </div>
 <button type="button" class="dl-fab" id="dlFab" aria-haspopup="menu" aria-expanded="false" aria-controls="dlChoices" aria-label="تنزيل تطبيق رواج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل</span></button>
 </div>
 <script>(function(){var b=document.getElementById("dlFab"),c=document.getElementById("dlChoices");if(!b||!c)return;function set(o){c.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false")}b.addEventListener("click",function(e){e.stopPropagation();set(c.hidden)});document.addEventListener("click",function(e){if(!c.hidden&&!c.contains(e.target))set(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)})})();</script>
 <script>(function(){fetch("/app-version.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(v){document.querySelectorAll("[data-app-version]").forEach(function(e){e.textContent=v.versionName||e.textContent});document.querySelectorAll("[data-app-sha]").forEach(function(e){e.textContent=v.sha256||e.textContent})}).catch(function(){})})();</script>
-</body>
+<script>(function(){var p=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();p=e;});var b=document.getElementById("dlLaptopBtn");if(!b)return;b.addEventListener("click",function(){if(p){p.prompt();p.userChoice.then(function(){p=null;});}else{alert("لتثبيت رواج على اللابتوب: اضغط أيقونة التثبيت في شريط عنوان المتصفح، أو من قائمة المتصفح اختر تثبيت رواج.");}});})();</script></body>
 </html>
 
 <!-- rawaj-security-revoke-2026-12 -->
