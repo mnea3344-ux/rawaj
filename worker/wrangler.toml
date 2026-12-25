@@ -12,6 +12,9 @@ routes = [
   { pattern = "rawaj.top/auth/reset-password", zone_name = "rawaj.top" },
 ]
 
+[triggers]
+crons = ["*/10 * * * *"]
+
 [ai]
 binding = "AI"
 
@@ -24,7 +27,12 @@ TELEGRAM_OWNER_USER_ID = "9112374103"
 
 # Secrets are set in the Cloudflare dashboard / wrangler secret put — never here:
 #   FIREBASE_SERVICE_ACCOUNT_JSON
-#   MAILJET_API_KEY
-#   MAILJET_SECRET_KEY
-#   SENDER_EMAIL
-#   TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, OPENROUTER_API_KEY (بوت فريق رواج)
+#   OWNER_BUSINESS_EMAILS (comma-separated verified owner email(s))
+#   COMP_GRANTS_JSON (optional timed grants JSON)
+#   MAILJET_API_KEY, MAILJET_SECRET_KEY, SENDER_EMAIL
+#   BREVO_API_KEY, BREVO_SENDER_EMAIL (optional mail fallback)
+#   META_APP_SECRET
+#   X_CLIENT_ID, X_CLIENT_SECRET
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, TELEGRAM_ADMIN_SECRET
+#   OPENROUTER_API_KEY, AI_TEAM_MODEL_*, AI_TEAM_FALLBACK_MODEL
+#   TELEGRAM_ALLOWED_CHAT_IDS, TELEGRAM_ALLOWED_USER_IDS

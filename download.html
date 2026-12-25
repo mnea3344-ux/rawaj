@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;
  font-family:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;color:#f4f0ff;
- background:radial-gradient(900px 520px at 85% -10%,rgba(1.6,58,237,.5),transparent 60%),
+ background:radial-gradient(900px 520px at 85% -10%,rgba(124,58,237,.5),transparent 60%),
  linear-gradient(160deg,#160a30,#2a1060 58%,#160a30)}
 .card{width:100%;max-width:480px;text-align:center;padding:34px 26px 28px;border-radius:26px;
  background:rgba(255,255,255,.05);border:1px solid rgba(242,182,60,.45);
@@ -67,22 +67,25 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
 <div class="dl-fab-wrap">
 <div class="dl-choices" id="dlChoices" hidden role="menu" aria-label="خيارات تنزيل تطبيق رواج">
 <a class="store" role="menuitem" href="https://top-rawaj-app.en.uptodown.com/android" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc95e" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 4v9a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4"/></svg><span>من Uptodown</span></a>
-<a class="direct" role="menuitem" href="#dlBtn" onclick="document.getElementById('dlBtn').click();return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل مباشر</span></a>
+<a class="direct" role="menuitem" id="dlFabDirect" href="#dlBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل مباشر</span></a>
 </div>
 <button type="button" class="dl-fab" id="dlFab" aria-haspopup="menu" aria-expanded="false" aria-controls="dlChoices" aria-label="تنزيل تطبيق رواج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg><span>تنزيل</span></button>
 </div>
-<script>(function(){var b=document.getElementById("dlFab"),c=document.getElementById("dlChoices");if(!b||!c)return;function set(o){c.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false")}b.addEventListener("click",function(e){e.stopPropagation();set(c.hidden)});document.addEventListener("click",function(e){if(!c.hidden&&!c.contains(e.target))set(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)})})();</script>
+<script>(function(){var b=document.getElementById("dlFab"),c=document.getElementById("dlChoices"),d=document.getElementById("dlFabDirect");if(!b||!c)return;function set(o){c.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false")}b.addEventListener("click",function(e){e.stopPropagation();set(c.hidden)});if(d)d.addEventListener("click",function(e){e.preventDefault();set(false);var target=document.getElementById("dlBtn");if(target)target.click()});document.addEventListener("click",function(e){if(!c.hidden&&!c.contains(e.target))set(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)})})();</script>
 <script>
 (function(){
 "use strict";
 var EXPECTED="6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b";
-var versionReady=fetch("/app-version.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(v){if(v.versionName)document.getElementById("appVer").textContent=v.versionName;if(v.minAndroid)document.getElementById("appMin").textContent=v.minAndroid;if(v.sizeBytes)document.getElementById("appSize").textContent=(v.sizeBytes/1048576).toFixed(1)+"MB";if(v.sha256){EXPECTED=v.sha256;document.getElementById("appSha").textContent=v.sha256}}).catch(function(){});
+var PART_COUNT=5;
+var versionReady=fetch("/app-version.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(v){if(v.versionName)document.getElementById("appVer").textContent=v.versionName;if(v.minAndroid)document.getElementById("appMin").textContent=v.minAndroid;if(v.sizeBytes)document.getElementById("appSize").textContent=(v.sizeBytes/1048576).toFixed(1)+"MB";if(typeof v.apkParts==="number"&&v.apkParts>0)PART_COUNT=v.apkParts;if(v.sha256){EXPECTED=v.sha256;document.getElementById("appSha").textContent=v.sha256}}).catch(function(){});
 var btn=document.getElementById("dlBtn"), status=document.getElementById("status");
 var blobUrl=null, preparing=null;
 function setStatus(t){status.textContent=t;}
 function prepare(){
   if(preparing) return preparing;
-  preparing=Promise.all([0,1,2,3,4].map(function(i){return fetch("/rawaj-apk-part-0"+i,{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("fetch");return r.text();});})).then(function(parts){return parts.join("");}).then(function(b64){
+  var indices=[];
+  for(var idx=0;idx<PART_COUNT;idx++) indices.push(String(idx).padStart(2,"0"));
+  preparing=Promise.all(indices.map(function(i){return fetch("/rawaj-apk-part-"+i,{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("fetch");return r.text();});})).then(function(parts){return parts.join("");}).then(function(b64){
     var bin=atob(b64.replace(/\s+/g,""));
     var bytes=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
@@ -102,6 +105,7 @@ function download(){
     document.body.appendChild(a); a.click(); a.remove();
     setStatus("بدأ التنزيل. اضغط على ملف rawaj.apk بعد اكتماله لتثبيت التطبيق.");
   }).catch(function(){
+    preparing=null;
     setStatus("تعذّر تجهيز الملف. تحقق من الاتصال وحاول مرة أخرى.");
   });
 }
@@ -110,6 +114,7 @@ versionReady.then(prepare).then(function(){
   setStatus("الملف جاهز وتم التحقق منه.");
   if(!/[?&]manual=1/.test(location.search)) download();
 }).catch(function(){
+  preparing=null;
   setStatus("تعذّر تجهيز الملف. تحقق من الاتصال وحاول مرة أخرى.");
 });
 })();

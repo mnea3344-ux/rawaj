@@ -147,7 +147,11 @@ def ask_model(api_key, member, task, transcript, round_no):
                 "X-Title": "Rawaj AI Team",
             },
         )
-        return data["choices"][0]["message"]["content"].strip()
+        content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
+        text = content.strip() if isinstance(content, str) else ""
+        if not text:
+            raise ValueError("empty_model_response")
+        return text
 
     candidates = []
     for candidate in [member["model"], FALLBACK_MODEL, *FREE_FALLBACKS]:

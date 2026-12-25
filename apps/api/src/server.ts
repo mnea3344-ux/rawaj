@@ -7,13 +7,13 @@ import { checkDatabase, pool } from "./db.js";
 
 const app = Fastify({
   logger: { level: config.LOG_LEVEL },
-  trustProxy: false,
+  trustProxy: config.NODE_ENV === "production",
   bodyLimit: 1_048_576
 });
 
 await app.register(helmet);
 await app.register(cors, {
-  origin: config.CORS_ORIGIN.split(",").map((value) => value.trim()),
+  origin: config.CORS_ORIGIN.split(",").map((value) => value.trim().replace(/\/+$/, "")).filter(Boolean),
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 });

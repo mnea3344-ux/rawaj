@@ -93,13 +93,17 @@ function alertServerError(env, ctx, rawPath, requestId) {
   const path = safePath(rawPath);
   const now = Date.now();
   if (now - (alertSeen.get(path) || 0) < 600_000) return; // تنبيه واحد لكل مسار كل 10 دقائق
+  if (alertSeen.size > 200) {
+    for (const [k, t] of alertSeen) if (now - t >= 600_000) alertSeen.delete(k);
+    if (alertSeen.size > 200) alertSeen.clear();
+  }
   alertSeen.set(path, now);
   const text = `تنبيه رواج: خطأ خادم في ${path}\nرقم الطلب: ${requestId}\nالوقت: ${new Date().toISOString()}`;
   const job = sendOwnerAlert(env, text).then(async (ok) => {
     if (!ok) { logEvent("owner_alert_failed", { path, requestId });
       await enqueueOpsJob(env, "owner_alert", { text }); }
   }).catch(() => {});
-  if (ctx && ctx.waitUntil) ctx.waitUntil(job); else job;
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job);
 }
 
 
@@ -143,21 +147,28 @@ async function processOpsJobs(env, force = false) {
         signal: AbortSignal.timeout(10000),
         body: JSON.stringify({ structuredQuery: {
           from: [{ collectionId: "opsJobs" }],
-          where: { fieldFilter: { field: { fieldPath: "nextAt" }, op: "LESS_THAN_OR_EQUAL",
-            value: { timestampValue: new Date(nowMs).toISOString() } } },
+          where: { compositeFilter: { op: "AND", filters: [
+            { fieldFilter: { field: { fieldPath: "status" }, op: "IN",
+              value: { arrayValue: { values: [{ stringValue: "pending" }, { stringValue: "processing" }] } } } },
+            { fieldFilter: { field: { fieldPath: "nextAt" }, op: "LESS_THAN_OR_EQUAL",
+              value: { timestampValue: new Date(nowMs).toISOString() } } },
+          ] } },
           orderBy: [{ field: { fieldPath: "nextAt" } }],
-          limit: 5,
+          limit: 10,
         } }) });
     if (!q.ok) { logEvent("ops_jobs_query_failed", { status: q.status }); return { processed }; }
     const rows = await q.json();
     for (const row of Array.isArray(rows) ? rows : []) {
       const doc = row.document;
-      if (!doc || doc.fields?.status?.stringValue !== "pending") continue;
+      if (!doc) continue;
+      const status = doc.fields?.status?.stringValue || "";
+      if (status !== "pending" && status !== "processing") continue;
       const attempts = Number(doc.fields?.attempts?.integerValue || 0);
       const type = doc.fields?.type?.stringValue || "";
       let payload = {};
       try { payload = JSON.parse(doc.fields?.payloadJson?.stringValue || "{}"); } catch {}
-      // مطالبة ذرية: pending -> processing بشرط updateTime، حتى لا تعالج نسختان نفس المهمة
+      // مطالبة ذرية: pending -> processing بشرط updateTime وبمهلة 5 دقائق لاستعادة المهام العالقة
+      const leaseUntil = new Date(nowMs + 300_000).toISOString();
       const claim = await fetch(
         `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -165,8 +176,9 @@ async function processOpsJobs(env, force = false) {
           body: JSON.stringify({ writes: [{ update: {
               name: doc.name,
               fields: { status: { stringValue: "processing" },
-                attempts: { integerValue: String(attempts + 1) } } },
-            updateMask: { fieldPaths: ["status", "attempts"] },
+                attempts: { integerValue: String(attempts + 1) },
+                nextAt: { timestampValue: leaseUntil } } },
+            updateMask: { fieldPaths: ["status", "attempts", "nextAt"] },
             currentDocument: { updateTime: doc.updateTime } }] }) });
       if (!claim.ok) continue;
       processed++;
@@ -222,7 +234,7 @@ async function readyCheck(env, request) {
     } catch { checks.firestore = "down"; }
   }
   const ok = checks.firestore === "ok" && checks.firebase === "configured";
-  const body = { ok };
+  const body = { ok, checks };
   readyCache = { at: Date.now(), status: ok ? 200 : 503, body };
   logEvent("ready_check", { ok, firestore: checks.firestore });
   return json(env, request, readyCache.status, body);
@@ -256,8 +268,12 @@ async function verifyIdToken(request, env) {
   if (parts.length !== 3) throw new Error("bad_token");
   const [h, p, sig] = parts;
   if (!h || !p || !sig) throw new Error("bad_token");
-  const header = b64urlJson(h);
-  const payload = b64urlJson(p);
+  let header, payload, sigBytes;
+  try {
+    header = b64urlJson(h);
+    payload = b64urlJson(p);
+    sigBytes = b64urlToBytes(sig);
+  } catch { throw new Error("bad_token"); }
   const now = Math.floor(Date.now() / 1000);
   if (payload.aud !== PROJECT_ID) throw new Error("bad_aud");
   if (payload.iss !== `https://securetoken.google.com/${PROJECT_ID}`) throw new Error("bad_iss");
@@ -270,7 +286,7 @@ async function verifyIdToken(request, env) {
     "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
   );
   const ok = await crypto.subtle.verify(
-    "RSASSA-PKCS1-v1_5", key, b64urlToBytes(sig),
+    "RSASSA-PKCS1-v1_5", key, sigBytes,
     new TextEncoder().encode(`${h}.${p}`)
   );
   if (!ok) throw new Error("bad_sig");
@@ -285,25 +301,35 @@ async function verifyIdToken(request, env) {
 }
 
 
-// validSince لكل مستخدم (ثوانٍ) مع كاش قصير؛ 0 = لا إلغاء
+// validSince لكل مستخدم (ثوانٍ) مع كاش قصير؛ عند فشل الفحص لا نُخزّن 0 حتى لا تمر توكنات ملغاة
 const validSinceCache = new Map();
 async function userValidSince(env, uid) {
   const hit = validSinceCache.get(uid);
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   let v = 0;
+  let ok = false;
   try {
     const access = await googleAccessToken(env);
     const res = await fetch(
       `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
       { method: "POST",
+        signal: AbortSignal.timeout(6000),
         headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ localId: [uid] }) });
-    const data = await res.json().catch(() => ({}));
-    const u = data.users && data.users[0];
-    if (u && u.validSince) v = Number(u.validSince) || 0;
-  } catch { /* فشل الفحص لا يعطّل كل الطلبات؛ الكاش القصير يعيد المحاولة */ }
-  validSinceCache.set(uid, { v, at: Date.now() });
-  return v;
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const u = data.users && data.users[0];
+      if (u && u.validSince) v = Number(u.validSince) || 0;
+      ok = true;
+    }
+  } catch { /* لا نخزّن نتيجة فاشلة في الكاش */ }
+  if (ok) {
+    if (validSinceCache.size > 1000) validSinceCache.clear();
+    validSinceCache.set(uid, { v, at: Date.now() });
+    return v;
+  }
+  // إذا كان لدينا قيمة إلغاء سابقة محفوظة نستخدمها، وإلا نسمح مؤقتاً بآخر قيمة دون تسميم الكاش
+  return hit ? hit.v : 0;
 }
 // ---------- الأجهزة المرتبطة ----------
 function deviceDocUrl(uid, deviceId) {
@@ -313,7 +339,7 @@ async function devicesRegister(env, request) {
   const user = await verifyIdToken(request, env);
   if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "devreg:" + user.sub, 240, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
-  const body = await readJsonBody(request);
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const deviceId = String(body.deviceId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   if (!deviceId) return json(env, request, 400, { error: "bad_device" });
   const access = await googleAccessToken(env);
@@ -346,7 +372,7 @@ async function devicesList(env, request) {
   const q = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
-        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 50 } }) });
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 200 } }) });
   if (!q.ok) return json(env, request, 502, { error: "devices_failed" });
   const rows = await q.json();
   const devices = (Array.isArray(rows) ? rows : []).filter((r) => r.document).map((r) => {
@@ -355,14 +381,15 @@ async function devicesList(env, request) {
       browser: f.browser?.stringValue || "", lastSeen: f.lastSeen?.timestampValue || "",
       revoked: !!(f.revoked && f.revoked.booleanValue) };
   }).filter((d) => d.deviceId && !d.revoked)
-    .sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
+    .sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)))
+    .slice(0, 50);
   return json(env, request, 200, { ok: true, devices });
 }
 async function devicesRevoke(env, request) {
   const user = await verifyIdToken(request, env);
   if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "devrevoke:" + user.sub, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
-  const body = await readJsonBody(request);
+  const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const deviceId = String(body.deviceId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   if (!deviceId) return json(env, request, 400, { error: "bad_device" });
   const access = await googleAccessToken(env);
@@ -426,6 +453,7 @@ async function googleAccessToken(env) {
   const jwt = `${unsigned}.${bytesToB64url(new Uint8Array(sig))}`;
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
   });
@@ -576,23 +604,24 @@ function verificationEmailHtml(link, opts = {}) {
 }
 
 async function sendVerification(env, request) {
-  const reqBody = await readJsonBody(request).catch(() => ({}));
-  const lang = authLang(reqBody.lang);
-  const c = authCopy(lang, "verify");
   const user = await verifyIdToken(request, env);
   if (!user.email) return json(env, request, 400, { error: "no_email" });
   if (await rateLimitedDurable(env, "verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (user.email_verified) return json(env, request, 200, { ok: true, already: true });
+  const reqBody = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
+  const lang = authLang(reqBody.lang);
+  const c = authCopy(lang, "verify");
   const access = await googleAccessToken(env);
   const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       requestType: "VERIFY_EMAIL",
       email: user.email,
       returnOobLink: true,
       targetProjectId: PROJECT_ID,
-      continueUrl: "https://rawaj.top/",
+      continueUrl: env.APP_URL || "https://rawaj.top/",
     }),
   });
   const linkData = await linkRes.json();
@@ -605,6 +634,7 @@ async function sendVerification(env, request) {
   if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
     mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
         "Content-Type": "application/json",
@@ -619,9 +649,10 @@ async function sendVerification(env, request) {
         }],
       }),
     });
-  } else {
+  } else if (env.BREVO_API_KEY) {
     mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         sender: { name: "Rawaj", email: senderEmail },
@@ -631,6 +662,8 @@ async function sendVerification(env, request) {
         textContent: text,
       }),
     });
+  } else {
+    return json(env, request, 503, { error: "mail_not_configured" });
   }
   if (!mailRes.ok) {
     return json(env, request, 502, { error: "mail_failed" });
@@ -650,6 +683,7 @@ async function sendPasswordReset(env, request) {
   const access = await googleAccessToken(env);
   const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       requestType: "PASSWORD_RESET",
@@ -665,22 +699,45 @@ async function sendPasswordReset(env, request) {
   const html = verificationEmailHtml(rawajLink, { lang, type: "reset" });
   const text = `${c.subject}\n${rawajLink}\n${c.intro}`;
   const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
-  const mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      Messages: [{
-        From: { Email: senderEmail, Name: "Rawaj" },
-        To: [{ Email: email }],
-        Subject: c.subject,
-        HTMLPart: html,
-        TextPart: text,
-      }],
-    }),
-  });
+  let mailRes;
+  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
+    mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        Messages: [{
+          From: { Email: senderEmail, Name: "Rawaj" },
+          To: [{ Email: email }],
+          Subject: c.subject,
+          HTMLPart: html,
+          TextPart: text,
+        }],
+      }),
+    });
+  } else if (env.BREVO_API_KEY) {
+    mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sender: { name: "Rawaj", email: senderEmail },
+        to: [{ email }],
+        subject: c.subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+  } else {
+    return json(env, request, 503, { error: "mail_not_configured" });
+  }
+  if (!mailRes.ok) {
+    logEvent("password_reset_mail_failed", { status: mailRes.status });
+    return json(env, request, 502, { error: "mail_failed" });
+  }
   return json(env, request, 200, { ok: true });
 }
 
@@ -688,14 +745,18 @@ async function sendPasswordReset(env, request) {
 // ---------- رصد أخطاء خفيف من المتصفح (بدون محتوى المستخدم) ----------
 async function clientError(env, request) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = ["https://rawaj.top", "https://www.rawaj.top"];
+  const allowed = String(env.ALLOWED_ORIGINS || "https://rawaj.top,https://www.rawaj.top")
+    .split(",").map((s) => s.trim()).filter(Boolean);
   if (!allowed.includes(origin)) return json(env, request, 403, { error: "bad_origin" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (await rateLimitedDurable(env, "clienterr:" + ip, 20, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   // سقف عالمي يومي لكل الأخطاء مجتمعة، حتى لا يغرق أي توزيع IP المجموعة
   if (await rateLimitedDurable(env, "clienterr-global", 500, 86400_000)) return json(env, request, 429, { error: "rate_limited" });
   let body = {};
-  try { body = JSON.parse((await request.text()).slice(0, 2048)); } catch { return json(env, request, 400, { error: "bad_body" }); }
+  try { body = await readJsonBody(request, 2048); } catch (e) {
+    if (e && e.message === "too_large") return json(env, request, 413, { error: "too_large" });
+    return json(env, request, 400, { error: "bad_body" });
+  }
   const clean = (s, n) => String(s || "")
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]")
     .replace(/\/(activation|reset-password)\/[^\s"'/]+/g, "/$1/[redacted]")
@@ -819,14 +880,14 @@ async function writeEntitlement(access, uid, ent) {
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
-// حساب صاحب الموقع واحد فقط بطلب المالك، والتحقق من البريد الموثّق داخل التوكن. خطة Business المفعّلة أصلاً محفوظة في
-// مستند entitlements الخادمي وتتجدد شهرياً حتى بدون هذه القائمة؛
-// إضافتها كسرّ تتيح إعادة المنح لو حُذف المستند. لا طريقة تفعيل عامة،
-// والتحقق من بريد موثّق داخل توكن Firebase نفسه.
-const OWNER_EMAIL = "mosabdeleteband123@gmail.com";
+// قائمة بريد المالكين في سرّ Worker (OWNER_BUSINESS_EMAILS، مفصولة بفواصل):
+// لا بريد إلكتروني ثابت داخل الكود العام، والتحقق من بريد موثّق داخل توكن Firebase نفسه.
 async function isOwnerBusiness(env, user) {
   const email = String(user?.email || "").trim().toLowerCase();
-  return !!user?.email_verified && email === OWNER_EMAIL;
+  if (!email || !user?.email_verified) return false;
+  const list = String(env?.OWNER_BUSINESS_EMAILS || "")
+    .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return list.includes(email);
 }
 async function ensureOwnerEntitlement(env, user) {
   if (!(await isOwnerBusiness(env, user))) return null;
@@ -963,11 +1024,13 @@ async function adminGrant(env, request) {
     return json(env, request, 403, { error: "forbidden" });
   if (await rateLimitedDurable(env, "admingrant:" + user.sub, 120, 3600_000))
     return json(env, request, 429, { error: "rate_limited" });
-  const body = await readJsonBody(request, 8192);
+  const body = await readJsonBody(request, 8192).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const email = String(body.email || "").trim().toLowerCase();
   const plan = ["free", "pro", "business", "unlimited"].includes(body.plan) ? body.plan : "";
   const generations = Math.max(0, Math.min(100000, Math.floor(Number(body.generations) || 0)));
-  const durationDays = [0, 30, 365].includes(Number(body.durationDays)) ? Number(body.durationDays) : 30;
+  const rawDays = body.durationDays;
+  const parsedDays = (rawDays === "" || rawDays === null || rawDays === undefined) ? NaN : Number(rawDays);
+  const durationDays = [0, 30, 365].includes(parsedDays) ? parsedDays : 30;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!plan && !generations))
     return json(env, request, 400, { error: "bad_request" });
   const access = await googleAccessToken(env);
@@ -986,15 +1049,20 @@ async function adminGrant(env, request) {
       plan: ent.plan, unlimited: !!ent.unlimited, extraCredits: ent.extraCredits });
   }
   const id = await sha256Hex(email);
+  const prevRes = await fetch(adminGrantDocUrl(id), { headers: { Authorization: `Bearer ${access}` } });
+  const prev = prevRes.ok ? ((await prevRes.json().catch(() => null))?.fields || {}) : {};
+  const mergedPlan = plan || prev.plan?.stringValue || "";
+  const mergedGenerations = Math.min(100000, generations + Number(prev.generations?.integerValue || 0));
+  const mergedDays = plan ? durationDays : (Number(prev.durationDays?.integerValue || 0) || durationDays);
   const save = await fetch(adminGrantDocUrl(id), { method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields: {
-      email: { stringValue: email }, plan: { stringValue: plan },
-      generations: { integerValue: String(generations) },
-      durationDays: { integerValue: String(durationDays) },
+      email: { stringValue: email }, plan: { stringValue: mergedPlan },
+      generations: { integerValue: String(mergedGenerations) },
+      durationDays: { integerValue: String(mergedDays) },
       createdAt: { timestampValue: new Date().toISOString() } } }) });
   if (!save.ok) return json(env, request, 502, { error: "grant_save_failed" });
-  logEvent("admin_grant_pending", { plan, generations });
+  logEvent("admin_grant_pending", { plan: mergedPlan, generations: mergedGenerations });
   return json(env, request, 200, { ok: true, applied: false, pending: true });
 }
 
@@ -1019,7 +1087,7 @@ async function adminUsers(env, request) {
     return json(env, request, 403, { error: "forbidden" });
   if (await rateLimitedDurable(env, "adminusers:" + user.sub, 120, 3600_000))
     return json(env, request, 429, { error: "rate_limited" });
-  const body = await readJsonBody(request, 8192);
+  const body = await readJsonBody(request, 8192).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const limit = Math.max(1, Math.min(25, Number(body.limit) || 25));
   const pageToken = String(body.pageToken || "").slice(0, 4096);
   const access = await googleAccessToken(env);
@@ -1125,6 +1193,7 @@ async function reserveCredit(env, uid) {
     if (ps.credits <= 0) return { access, ps, reserved: false };
     const nextBase = ps.baseCredits > 0 ? ps.baseCredits - 1 : 0;
     const nextExtra = ps.baseCredits > 0 ? ps.extraCredits : ps.extraCredits - 1;
+    const source = ps.baseCredits > 0 ? "base" : "extra";
     const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
     const write = { update: { name, fields: {
         plan: { stringValue: ps.plan }, credits: { integerValue: String(nextBase) },
@@ -1136,17 +1205,16 @@ async function reserveCredit(env, uid) {
     const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ writes: [write] }) });
-    if (commit.ok) return { access, ps: { ...ps, credits: ps.credits - 1, baseCredits: nextBase, extraCredits: nextExtra }, reserved: true };
+    if (commit.ok) return { access, ps: { ...ps, credits: ps.credits - 1, baseCredits: nextBase, extraCredits: nextExtra }, reserved: true, source };
     if (commit.status !== 409 && commit.status !== 400) throw new Error("credit_reserve_failed");
   }
   throw new Error("credit_reserve_conflict");
 }
-async function refundCredit(env, uid, plan, period) {
-  // رصيد شهر قديم لا يُرد على شهر جديد: الخطط المدفوعة تتجدد كاملة،
-  // فالإرجاع المتأخر عن فترة سابقة يُعتبر مسوّى بدون إضافة.
+async function refundCredit(env, uid, plan, period, source = "base") {
+  // رصيد شهر قديم لا يُرد على شهر جديد للرصيد الأساسي؛ أما extraCredits فلا تنتهي.
   const currentPeriod = plan === "free" ? new Date().toISOString().slice(0, 10)
     : new Date().toISOString().slice(0, 7);
-  if (period && period !== currentPeriod) return true;
+  if (source !== "extra" && period && period !== currentPeriod) return true;
   // إرجاع الرصيد بمعاملة مشروطة مع إعادة محاولة، حتى لا يضيع الإرجاع
   // عند تزامن الطلبات ولا يتجاوز الرصيد حد الخطة.
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -1160,11 +1228,19 @@ async function refundCredit(env, uid, plan, period) {
       const ent = parseEntitlementFields(f);
       if (!ent.plan) ent.plan = plan;
       const ps = planState(ent);
-      if (ps.unlimited || ps.baseCredits >= PLAN_CREDITS[ps.plan]) return true;
+      if (ps.unlimited) return true;
+      let nextBase = ps.baseCredits;
+      let nextExtra = ps.extraCredits;
+      if (source === "extra") {
+        nextExtra += 1;
+      } else {
+        if (ps.baseCredits >= PLAN_CREDITS[ps.plan]) return true;
+        nextBase += 1;
+      }
       const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
       const write = { update: { name, fields: {
-          plan: { stringValue: ps.plan }, credits: { integerValue: String(ps.baseCredits + 1) },
-          extraCredits: { integerValue: String(ps.extraCredits) },
+          plan: { stringValue: ps.plan }, credits: { integerValue: String(nextBase) },
+          extraCredits: { integerValue: String(nextExtra) },
           creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
         updateMask: { fieldPaths: ["plan","credits","extraCredits","creditPeriod","updatedAt"] },
         currentDocument: { updateTime: doc.updateTime } };
@@ -1178,16 +1254,18 @@ async function refundCredit(env, uid, plan, period) {
 }
 // إرجاع رصيد تعذّر بعد كل المحاولات يُسجَّل خادمياً (pendingRefunds، لا يقرأه العميل)
 // ويُسوّى تلقائياً عند أول طلب رصيد/مساعد لاحق لنفس الحساب، حتى لا يضيع بصمت.
-async function recordPendingRefund(env, uid, plan, period) {
+async function recordPendingRefund(env, uid, plan, period, source = "base") {
   try {
     const access = await googleAccessToken(env);
-    const id = `${uid}_${Date.now()}`;
+    const id = `${uid}_${crypto.randomUUID()}`;
     const res = await fetch(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/pendingRefunds?documentId=${encodeURIComponent(id)}`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ fields: {
           uid: { stringValue: uid }, plan: { stringValue: plan },
-          period: { stringValue: period }, createdAt: { timestampValue: new Date().toISOString() },
+          period: { stringValue: period },
+          source: { stringValue: source === "extra" ? "extra" : "base" },
+          createdAt: { timestampValue: new Date().toISOString() },
         } }) });
     if (!res.ok) console.error("pending_refund_record_failed", res.status);
   } catch (e) { console.error("pending_refund_record_failed", String(e && e.message || e)); }
@@ -1209,6 +1287,7 @@ async function listPendingRefunds(env, uid) {
 const lastReconcileByUid = new Map(); // تهدئة الاستعلام لكل حساب (أفضل جهد)
 async function reconcilePendingRefunds(env, uid) {
   const now = Date.now();
+  if (lastReconcileByUid.size > 1000) lastReconcileByUid.clear();
   if (now - (lastReconcileByUid.get(uid) || 0) < 600_000) return;
   lastReconcileByUid.set(uid, now);
   try {
@@ -1224,8 +1303,9 @@ async function reconcilePendingRefunds(env, uid) {
           body: JSON.stringify({ writes: [{ delete: doc.name,
             currentDocument: { updateTime: doc.updateTime } }] }) });
       if (!claim.ok) continue;
-      const ok = await refundCredit(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "");
-      if (!ok) await recordPendingRefund(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "");
+      const src = f.source?.stringValue === "extra" ? "extra" : "base";
+      const ok = await refundCredit(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "", src);
+      if (!ok) await recordPendingRefund(env, uid, f.plan?.stringValue || "free", f.period?.stringValue || "", src);
     }
   } catch (e) { console.error("pending_refund_reconcile_failed", String(e && e.message || e)); }
 }
@@ -1288,7 +1368,7 @@ async function deleteAccount(env, request) {
     const q = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
-          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 100 } }) });
+          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 200 } }) });
     if (q.ok) {
       for (const row of await q.json().catch(() => [])) {
         if (!row.document) continue;
@@ -1299,7 +1379,7 @@ async function deleteAccount(env, request) {
     const qp = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "cryptoPayments" }],
-          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 100 } }) });
+          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 200 } }) });
     if (qp.ok) {
       for (const row of await qp.json().catch(() => [])) {
         if (!row.document) continue;
@@ -1332,6 +1412,7 @@ async function deleteAccount(env, request) {
   const lb = await lookup.json().catch(() => null);
   if (!lb || (Array.isArray(lb.users) && lb.users.length))
     return json(env, request, 502, { error: "delete_unverified" });
+  validSinceCache.delete(user.sub);
   return json(env, request, 200, { ok: true, deleted: true });
 }
 
@@ -1339,6 +1420,13 @@ async function deleteAccount(env, request) {
 const rate = new Map(); // طبقة ذاكرة سريعة (أفضل جهد لكل isolate)
 function rateLimited(uid, limit = 30, windowMs = 3600_000) {
   const now = Date.now();
+  if (rate.size > 2000) {
+    for (const [k, list] of rate) {
+      const kept = list.filter((t) => now - t < 3600_000);
+      if (kept.length) rate.set(k, kept); else rate.delete(k);
+    }
+    if (rate.size > 2000) rate.clear();
+  }
   const arr = (rate.get(uid) || []).filter((t) => now - t < windowMs);
   if (arr.length >= limit) return true;
   arr.push(now);
@@ -1388,7 +1476,7 @@ async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
 
 async function aiChat(env, request) {
   const user = await verifyIdToken(request, env);
-  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "ai:" + user.sub)) return json(env, request, 429, { error: "rate_limited" });
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
@@ -1439,8 +1527,10 @@ async function aiChat(env, request) {
       }
     } catch (e) { lastErr = e; }
   }
-  const refunded = await refundCredit(env, user.sub, ps.plan, ps.period);
-  if (!refunded) await recordPendingRefund(env, user.sub, ps.plan, ps.period);
+  if (!ps.unlimited) {
+    const refunded = await refundCredit(env, user.sub, ps.plan, ps.period, reserved.source);
+    if (!refunded) await recordPendingRefund(env, user.sub, ps.plan, ps.period, reserved.source);
+  }
   return json(env, request, 502, { error: "ai_unavailable" });
 }
 
@@ -1541,7 +1631,7 @@ function timingSafeEqual(a, b) {
 }
 async function socialStart(env, request, provider) {
   const user = await verifyIdToken(request, env);
-  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified", message: "وثّق إيميلك أولاً عشان تربط حساباتك." });
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified", message: "وثّق إيميلك أولاً عشان تربط حساباتك." });
   if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
   if (await rateLimitedDurable(env, "social-start:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   // ربط بجلسة المتصفح: المتصفح يولّد nonce ويحتفظ به عنده، وبصمته
@@ -1568,18 +1658,18 @@ function socialRedirect(env, provider, status) {
 async function socialCallback(env, request, provider) {
   const url = new URL(request.url);
   if (!metaConfigured(env)) {
-    return new Response(`<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رواج — ربط الحسابات</title></head><body style="margin:0;background:#0a192f;color:#fff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:520px;padding:36px;text-align:center"><div style="font-size:44px;font-weight:800;color:#e8c55a">Rawaj</div><p style="font-size:18px;line-height:1.9">${LINKING_PENDING}</p><a href="${env.APP_URL || "https://rawaj.top/"}" style="color:#e8c55a;font-weight:700">ارجع لرواج</a></div></body></html>`,
+    return new Response(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رواج — ربط الحسابات</title></head><body style="margin:0;background:#0a192f;color:#fff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh"><div style="max-width:520px;padding:36px;text-align:center"><div style="font-size:44px;font-weight:800;color:#e8c55a">رواج</div><p style="font-size:18px;line-height:1.9">${LINKING_PENDING}</p><a href="${env.APP_URL || "https://rawaj.top/"}" style="color:#e8c55a;font-weight:700">ارجع لرواج</a></div></body></html>`,
       { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } });
   }
-  const code = url.searchParams.get("code");
-  const state = await verifyState(env, url.searchParams.get("state"));
-  if (!code || !state || state.provider !== provider || !state.nh) return socialRedirect(env, provider, "failed");
   try {
+    const code = url.searchParams.get("code");
+    const state = await verifyState(env, url.searchParams.get("state"));
+    if (!code || !state || state.provider !== provider || !state.nh) return socialRedirect(env, provider, "failed");
     const tokenParams = new URLSearchParams({
       client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET,
       redirect_uri: callbackUrl(request, provider), code,
     });
-    const tokenRes = await fetch(`${GRAPH}/oauth/access_token?${tokenParams}`);
+    const tokenRes = await fetch(`${GRAPH}/oauth/access_token?${tokenParams}`, { signal: AbortSignal.timeout(10000) });
     const tokenData = await tokenRes.json();
     if (!tokenData.access_token) return socialRedirect(env, provider, "failed");
     // Exchange for a long-lived user token (best effort).
@@ -1588,12 +1678,12 @@ async function socialCallback(env, request, provider) {
       grant_type: "fb_exchange_token", client_id: env.META_APP_ID,
       client_secret: env.META_APP_SECRET, fb_exchange_token: userToken,
     });
-    const longRes = await fetch(`${GRAPH}/oauth/access_token?${longParams}`);
+    const longRes = await fetch(`${GRAPH}/oauth/access_token?${longParams}`, { signal: AbortSignal.timeout(10000) });
     const longData = await longRes.json().catch(() => ({}));
     if (longData.access_token) userToken = longData.access_token;
-    const meRes = await fetch(`${GRAPH}/me?fields=id,name`, { headers: { Authorization: `Bearer ${userToken}` } });
+    const meRes = await fetch(`${GRAPH}/me?fields=id,name`, { headers: { Authorization: `Bearer ${userToken}` }, signal: AbortSignal.timeout(10000) });
     const me = await meRes.json().catch(() => ({}));
-    const pagesRes = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`, { headers: { Authorization: `Bearer ${userToken}` } });
+    const pagesRes = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`, { headers: { Authorization: `Bearer ${userToken}` }, signal: AbortSignal.timeout(10000) });
     const pagesData = await pagesRes.json().catch(() => ({}));
     const pages = (pagesData.data || []).map((pg) => ({
       id: pg.id, name: pg.name, token: pg.access_token,
@@ -1635,7 +1725,7 @@ function publicSocial(data) {
 async function socialStatus(env, request) {
   const user = await verifyIdToken(request, env);
   if (await rateLimitedDurable(env, "social-status:" + user.sub, 120, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
-  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   const { data } = await readSocial(env, user.sub);
   return json(env, request, 200, { ok: true, configured: metaConfigured(env),
     message: metaConfigured(env) ? "" : LINKING_PENDING, ...publicSocial(data) });
@@ -1643,7 +1733,7 @@ async function socialStatus(env, request) {
 async function socialConfirm(env, request) {
   const user = await verifyIdToken(request, env);
   if (await rateLimitedDurable(env, "social-confirm:" + user.sub, 30, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
-  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
   const nonce = typeof body.nonce === "string" ? body.nonce : "";
@@ -1674,15 +1764,15 @@ async function fetchMetaEntry(env, userToken) {
       grant_type: "fb_exchange_token", client_id: env.META_APP_ID,
       client_secret: env.META_APP_SECRET, fb_exchange_token: userToken,
     });
-    const longData = await (await fetch(`${GRAPH}/oauth/access_token?${longParams}`)).json().catch(() => ({}));
+    const longData = await (await fetch(`${GRAPH}/oauth/access_token?${longParams}`, { signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
     if (longData.access_token) token = longData.access_token;
   }
   const me = await (await fetch(`${GRAPH}/me?fields=id,name,email`,
-    { headers: { Authorization: `Bearer ${token}` } })).json().catch(() => ({}));
+    { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
   if (!me.id) return null;
   const pagesData = await (await fetch(
     `${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`,
-    { headers: { Authorization: `Bearer ${token}` } })).json().catch(() => ({}));
+    { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
   const pages = (pagesData.data || []).map((pg) => ({
     id: pg.id, name: pg.name, token: pg.access_token,
     ig: pg.instagram_business_account
@@ -1714,8 +1804,10 @@ async function socialAutoLink(env, request) {
     const entry = await fetchMetaEntry(env, accessToken);
     if (!entry || !identityIds.map(String).includes(String(entry.userId)))
       return json(env, request, 403, { error: "provider_mismatch" });
-    data.facebook = entry;
-    if (entry.pages.some((pg) => pg.ig)) data.instagram = entry;
+    data.facebook = { ...entry, pages: entry.pages.map((pg) => ({ ...pg })) };
+    if (entry.pages.some((pg) => pg.ig)) {
+      data.instagram = { ...entry, pages: entry.pages.filter((pg) => pg.ig).map((pg) => ({ ...pg })) };
+    }
   } else {
     data[provider] = { userId: String(identityIds[0]), name: user.name || "",
       email: user.email || "", connectedAt: new Date().toISOString(), via: "login" };
@@ -1744,6 +1836,7 @@ async function socialDisconnect(env, request) {
 async function graphPost(path, token, params) {
   const res = await fetch(`${GRAPH}/${path}`, {
     method: "POST",
+    signal: AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ ...params, access_token: token }).toString(),
   });
@@ -1753,7 +1846,7 @@ async function graphPost(path, token, params) {
 }
 async function socialPublish(env, request) {
   const user = await verifyIdToken(request, env);
-  if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+  if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (!metaConfigured(env)) return json(env, request, 503, { error: "linking_pending", message: LINKING_PENDING });
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = body.provider === "instagram" ? "instagram" : "facebook";
@@ -1770,7 +1863,8 @@ async function socialPublish(env, request) {
   if (await rateLimitedDurable(env, "publish:" + user.sub, 60, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (!message && !imageUrl) return json(env, request, 400, { error: "empty_post", message: "اكتب نص المنشور أولاً." });
   const { data } = await readSocial(env, user.sub);
-  const entry = data[provider] || data.facebook || data.instagram;
+  // لا نستخدم حساب منصة أخرى بديلاً بعد فصل المنصة المطلوبة
+  const entry = data[provider];
   const pages = entry?.pages || [];
   // صفحة مختارة غير موجودة: توقّف، لا تحويل لصفحة ثانية
   const page = body.pageId
@@ -1877,9 +1971,10 @@ async function xLoginCallback(env, request) {
     if (!code) return xRedirect("xlogin_error=denied");
     const { v: verifier, n: nonce } = await xOpenState(env, url.searchParams.get("state"));
     const cookie = /(?:^|;\s*)rawaj_x_nonce=([^;]+)/.exec(request.headers.get("Cookie") || "");
-    if (!nonce || !cookie || cookie[1] !== nonce) return xRedirect("xlogin_error=browser_mismatch");
+    if (!nonce || !cookie || !timingSafeEqual(cookie[1], nonce)) return xRedirect("xlogin_error=browser_mismatch");
     const tokenRes = await fetch("https://api.x.com/2/oauth2/token", {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
         Authorization: "Basic " + btoa(env.X_CLIENT_ID + ":" + env.X_CLIENT_SECRET),
@@ -1893,7 +1988,7 @@ async function xLoginCallback(env, request) {
     if (!tokenRes.ok || !token.access_token) return xRedirect("xlogin_error=token_failed");
     const meRes = await fetch(
       "https://api.x.com/2/users/me?user.fields=name,username,profile_image_url",
-      { headers: { Authorization: "Bearer " + token.access_token } });
+      { headers: { Authorization: "Bearer " + token.access_token }, signal: AbortSignal.timeout(10000) });
     const me = await meRes.json().catch(() => ({}));
     const xu = me && me.data;
     if (!meRes.ok || !xu || !xu.id) return xRedirect("xlogin_error=user_failed");
@@ -1924,7 +2019,11 @@ async function firebaseAuthProxy(request) {
   headers.delete("host");
   const init = { method: request.method, headers, redirect: "manual" };
   if (request.method !== "GET" && request.method !== "HEAD") {
-    init.body = await request.arrayBuffer();
+    const contentLen = Number(request.headers.get("Content-Length") || 0);
+    if (contentLen > 131072) return new Response("Payload too large", { status: 413 });
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength > 131072) return new Response("Payload too large", { status: 413 });
+    init.body = buf;
   }
   const res = await fetch(target, init);
   const out = new Headers(res.headers);
@@ -1956,7 +2055,9 @@ function priceUnits(price, decimals) {
 }
 async function verifyTronPayment(txid) {
   const res = await fetch("https://api.trongrid.io/wallet/gettransactioninfobyid", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST",
+    signal: AbortSignal.timeout(12000),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ value: txid }) });
   if (!res.ok) throw new Error("chain_unavailable");
   const info = await res.json().catch(() => ({}));
@@ -1970,14 +2071,18 @@ async function verifyTronPayment(txid) {
     if (String(log.address || "").toLowerCase() !== BINANCE_PAY.tron.contractHex) continue;
     if (String(topics[0] || "").toLowerCase() !== TRANSFER_TOPIC) continue;
     if (!String(topics[2] || "").toLowerCase().endsWith(BINANCE_PAY.tron.addressHex)) continue;
-    amount += BigInt("0x" + (log.data || "0"));
+    const rawHex = String(log.data || "").replace(/^0x/i, "");
+    if (!rawHex || !/^[0-9a-f]+$/i.test(rawHex)) continue;
+    amount += BigInt("0x" + rawHex);
   }
   if (amount === 0n) return { ok: false, error: "no_transfer_to_us" };
   return { ok: true, amount, timestamp: ts };
 }
 async function bscRpc(method, params) {
   const res = await fetch("https://bsc-dataseed.binance.org", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST",
+    signal: AbortSignal.timeout(12000),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
   if (!res.ok) throw new Error("chain_unavailable");
   const out = await res.json().catch(() => ({}));
@@ -1992,6 +2097,7 @@ async function verifyBscPayment(txid) {
   if (latest - parseInt(receipt.blockNumber, 16) < 3)
     return { ok: false, error: "tx_pending" };
   const block = await bscRpc("eth_getBlockByNumber", [receipt.blockNumber, false]);
+  if (!block || !block.timestamp) throw new Error("chain_unavailable");
   const ts = parseInt(block.timestamp, 16) * 1000;
   let amount = 0n;
   for (const log of receipt.logs || []) {
@@ -1999,7 +2105,9 @@ async function verifyBscPayment(txid) {
     const topics = log.topics || [];
     if (String(topics[0] || "").toLowerCase() !== "0x" + TRANSFER_TOPIC) continue;
     if (!String(topics[2] || "").toLowerCase().endsWith(BINANCE_PAY.bsc.address.slice(2))) continue;
-    amount += BigInt(log.data || "0x0");
+    const rawHex = String(log.data || "").replace(/^0x/i, "");
+    if (!rawHex || !/^[0-9a-f]+$/i.test(rawHex)) continue;
+    amount += BigInt("0x" + rawHex);
   }
   if (amount === 0n) return { ok: false, error: "no_transfer_to_us" };
   return { ok: true, amount, timestamp: ts };
@@ -2052,11 +2160,17 @@ async function binanceVerify(env, request) {
         createdAt: { timestampValue: new Date().toISOString() } } },
         currentDocument: { exists: false } }] }) });
   if (!claim.ok) {
+    if (claim.status !== 409 && claim.status !== 400) {
+      return json(env, request, 502, { error: "payment_store_unavailable" });
+    }
     // موجودة قبل: لنفس الحساب ونفس الخطة وغير مفعّلة = إعادة محاولة تفعيل فقط.
     const existing = await fetch(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}`,
       { headers: { Authorization: `Bearer ${access}` } });
-    const doc = existing.ok ? await existing.json().catch(() => null) : null;
+    if (!existing.ok) {
+      return json(env, request, existing.status === 404 ? 502 : 502, { error: "payment_store_unavailable" });
+    }
+    const doc = await existing.json().catch(() => null);
     const f = doc && doc.fields || {};
     if (!doc || f.uid?.stringValue !== user.sub)
       return json(env, request, 409, { error: "tx_already_used" });
@@ -2069,8 +2183,17 @@ async function binanceVerify(env, request) {
   const base = currentActive && ent.plan === plan ? Date.parse(ent.expiresAt) : Date.now();
   const expiresAt = new Date(base + days * 86400_000).toISOString();
   const period = new Date().toISOString().slice(0, 7);
-  await writeEntitlement(access, user.sub, { plan, credits: PLAN_CREDITS[plan],
-    creditPeriod: period, billingPeriod, expiresAt });
+  await writeEntitlement(access, user.sub, {
+    ...(ent || {}),
+    plan,
+    credits: PLAN_CREDITS[plan],
+    creditPeriod: period,
+    billingPeriod,
+    expiresAt,
+    extraCredits: ent?.extraCredits || 0,
+    unlimited: !!ent?.unlimited,
+    unlimitedExpiresAt: ent?.unlimitedExpiresAt || null,
+  });
   await fetch(
     `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}?updateMask.fieldPaths=activated&updateMask.fieldPaths=activatedAt`,
     { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -2078,7 +2201,7 @@ async function binanceVerify(env, request) {
         activatedAt: { timestampValue: new Date().toISOString() } } }) }).catch(() => null);
   logEvent("binance_payment_activated", { network, plan, billingPeriod });
   return json(env, request, 200, { ok: true, plan, billingPeriod, expiresAt,
-    credits: PLAN_CREDITS[plan] });
+    credits: PLAN_CREDITS[plan] + (ent?.extraCredits || 0) });
 }
 
 async function routeRequest(request, env, ctx) {
@@ -2114,7 +2237,7 @@ async function routeRequest(request, env, ctx) {
       if (url.pathname === "/ai/chat" && request.method === "POST") return await aiChat(env, request);
       if (url.pathname === "/account/entitlement" && request.method === "POST") {
         const user = await verifyIdToken(request, env);
-        if (!user.email_verified) return json(env, request, 403, { error: "email_not_verified" });
+        if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
         if (await rateLimitedDurable(env, "entitlement:" + user.sub, 240, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
         await reconcilePendingRefunds(env, user.sub);
         const ownerEnt = await ensureGrantedEntitlement(env, user);
@@ -2144,7 +2267,8 @@ async function routeRequest(request, env, ctx) {
       return json(env, request, 404, { error: "not_found" });
     } catch (e) {
       const msg = String(e && e.message || e);
-      const status = msg === "too_large" ? 413 : /token|aud|iss|expired|kid|sig|alg|revoked/.test(msg) ? 401 : 500;
+      const AUTH_ERRORS = new Set(["missing_token", "bad_token", "bad_aud", "bad_iss", "bad_alg", "expired", "bad_kid", "bad_sig", "token_revoked"]);
+      const status = msg === "too_large" ? 413 : AUTH_ERRORS.has(msg) ? 401 : 500;
       return json(env, request, status, { error: status === 401 ? "unauthorized" : status === 413 ? "too_large" : "server_error" });
     }
 }
