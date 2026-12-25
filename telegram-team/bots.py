@@ -123,8 +123,9 @@ def _id_set(env_name):
             try:
                 out.add(int(part))
             except ValueError:
-                pass
-    return out or None
+                print(f"تحذير: قيمة غير صالحة في {env_name}: {part!r}", flush=True)
+    # إذا ضُبط المتغير ولم تبقَ أي قيمة صالحة، نرجع set() لإغلاق الوصول (fail-closed)
+    return out
 
 
 ALLOWED_CHATS = _id_set("TELEGRAM_ALLOWED_CHAT_IDS")
@@ -167,7 +168,8 @@ def ask_openrouter(api_key, member, history, question):
                 headers=headers,
                 timeout=120,
             )
-            text = result["choices"][0]["message"]["content"].strip()
+            content = ((result.get("choices") or [{}])[0].get("message") or {}).get("content")
+            text = content.strip() if isinstance(content, str) else ""
             if text:
                 return text
             last_error = "رد فارغ"
@@ -229,10 +231,18 @@ class Bot:
                 return text[len(command):].strip() or "ما رأيك؟"
             # صيغة تلغرام عند تعدد البوتات: /team@BotName
             if lowered.startswith(command + "@"):
+                first = text.split(None, 1)[0]
+                target = first.split("@", 1)[1].lower()
+                if self.username and target != self.username.lower():
+                    return None
                 rest = text.split(None, 1)
                 return rest[1].strip() if len(rest) > 1 else "ما رأيك؟"
-        if self.username and f"@{self.username.lower()}" in lowered:
-            return text.replace(f"@{self.username}", "").strip() or "ما رأيك؟"
+        if self.username:
+            mention = f"@{self.username.lower()}"
+            idx = lowered.find(mention)
+            if idx != -1:
+                cleaned = (text[:idx] + text[idx + len(mention):]).strip()
+                return cleaned or "ما رأيك؟"
         reply_to = message.get("reply_to_message") or {}
         if (reply_to.get("from") or {}).get("id") == self.bot_id:
             return text
@@ -245,6 +255,12 @@ class Bot:
         chat_id = message["chat"]["id"]
         now = time.time()
         with self.lock:
+            if len(self.last_reply_at) > 500:
+                cutoff = now - 3600
+                self.last_reply_at = {k: v for k, v in self.last_reply_at.items() if v >= cutoff}
+            if len(self.history) > 500:
+                oldest_key = next(iter(self.history))
+                self.history.pop(oldest_key, None)
             if now - self.last_reply_at.get(chat_id, 0) < MIN_SECONDS_BETWEEN:
                 return
             self.last_reply_at[chat_id] = now
@@ -257,19 +273,22 @@ class Bot:
             )
         except Exception:
             pass
+        ok = True
         try:
             answer = ask_openrouter(self.api_key, self.member, history, question)
         except Exception as exc:
+            ok = False
             answer = (
                 f"تعذر عليّ الرد الآن ({self.member['name']})، "
                 f"غالباً حد النماذج المجانية اليومي. جرّب بعد قليل. [{exc}]"
             )
         self.send(chat_id, answer, reply_to=message.get("message_id"))
-        with self.lock:
-            turns = self.history.setdefault(chat_id, [])
-            turns.append({"role": "user", "content": question})
-            turns.append({"role": "assistant", "content": answer})
-            del turns[:-MAX_HISTORY]
+        if ok:
+            with self.lock:
+                turns = self.history.setdefault(chat_id, [])
+                turns.append({"role": "user", "content": question})
+                turns.append({"role": "assistant", "content": answer})
+                del turns[:-MAX_HISTORY]
 
     def run(self):
         me = self.call("getMe", timeout=30)["result"]

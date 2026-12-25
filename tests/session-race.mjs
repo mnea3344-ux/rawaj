@@ -23,12 +23,24 @@ const respond = (i, body, ok = true, status = 200) =>
 const code = `
   var FIREBASE_CONFIG = {apiKey:"test", projectId:"rawaj-470cf"};
   var RAWAJ_API_BASE = "https://api.test";
+  var navigator = { onLine: true };
   var authUser = null, sessionEpoch = 0, cloudSaving = false, cloudLoadedUid = "",
-      workOwnerUid = "", lastSavedJson = "", statusLog = [], applied = null;
+      workOwnerUid = "", lastSavedJson = "", statusLog = [], applied = null,
+      cloudConflict = false, saveFailNotified = false, workDirty = false, workDirtySeq = 0,
+      cloudSavingTag = null, cloudUpdateTime = null;
   function persistSession(){}
   function updateSyncStatus(k,t){ statusLog.push(t||k); }
   function updateChatContext(){}
   function resetWorkState(){}
+  function showCloudSkeleton(){}
+  function hideCloudSkeleton(){}
+  function queueOfflineWork(){}
+  function clearOfflineQueue(){}
+  function readOfflineQueue(){ return null; }
+  function offlineStatus(){}
+  function rawajNotice(){}
+  function toast(){}
+  function mergeWork(local, remote){ return remote; }
   function serializeWork(){ return {app:"rawaj", marker: authUser ? authUser.uid : "guest"}; }
   function applyWork(d){ applied = d; return true; }
   function identityCall(action, body){
@@ -40,6 +52,7 @@ const code = `
   ${extract("lookupUser")}
   ${extract("cloudDocUrl")}
   ${extract("saveCloud")}
+  ${extract("loadCloudInner")}
   ${extract("loadCloud")}
   ${extract("changeDisplayName")}
   ${extract("revokeAllSessions")}
@@ -131,7 +144,7 @@ const revokeP = api.revokeAllSessions().catch(e => e);
 await tick();
 api.bumpEpoch();
 api.authUser = { uid: "C", email: "c@x", name: "Cee", idToken: "tokC", refreshToken: "rC", expiresAt: Date.now() + 3600e3, verified: true };
-respond(0, {});
+respond(0, { ok: true, revoked: true });
 const revokeErr = await revokeP;
 check("stale revoke rejected", revokeErr && revokeErr.staleSession === true);
 check("C session untouched by stale revoke", api.authUser.uid === "C" && api.authUser.idToken === "tokC");
@@ -154,7 +167,7 @@ await tick(); respond(0, { displayName: "Dee Two" }); await rename2P;
 check("current rename applies", api.authUser.name === "Dee Two");
 pending = [];
 const revoke2P = api.revokeAllSessions();
-await tick(); respond(0, {}); await revoke2P;
+await tick(); respond(0, { ok: true, revoked: true }); await revoke2P;
 check("current revoke resolves", api.authUser.uid === "D");
 pending = [];
 const delete2P = api.deleteCurrentAccount();

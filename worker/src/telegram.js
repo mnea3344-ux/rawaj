@@ -79,8 +79,9 @@ async function webhookSecret(env) {
 // للمفتاح الخام: تسريب توكن الإدارة لا يكشف مفتاح OpenRouter.
 async function adminToken(env) {
   if (env.TELEGRAM_ADMIN_SECRET) return env.TELEGRAM_ADMIN_SECRET;
+  if (!env.OPENROUTER_API_KEY) return "";
   const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(env.OPENROUTER_API_KEY || ""),
+    "raw", new TextEncoder().encode(env.OPENROUTER_API_KEY),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign(
     "HMAC", key, new TextEncoder().encode("rawaj-telegram-admin-v1"));
@@ -97,7 +98,13 @@ function timingSafeEqual(a, b) {
 }
 async function isAdmin(env, given) {
   if (!given) return false;
-  return timingSafeEqual(given, await adminToken(env));
+  const expected = await adminToken(env);
+  if (!expected) return false;
+  return timingSafeEqual(given, expected);
+}
+function extractBearerToken(request) {
+  const auth = request?.headers.get("Authorization") || "";
+  return /^Bearer\s+(.+)$/i.test(auth) ? auth.replace(/^Bearer\s+/i, "").trim() : "";
 }
 
 function escapeRegExp(s) {
@@ -132,7 +139,7 @@ export function parseMessage(text) {
     for (const alias of member.aliases) {
       const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(alias)}(?=$|[^\\p{L}\\p{N}])`, "iu");
       if (re.test(lower)) {
-        const question = raw.replace(new RegExp(escapeRegExp(alias), "iu"), "").replace(/^[\s،,:؛-]+/, "").trim();
+        const question = raw.replace(re, "$1").replace(/^[\s،,:؛-]+/, "").trim();
         return { kind: "member", member, question: question || raw };
       }
     }
@@ -154,7 +161,7 @@ async function allowed(env, chatId, userId) {
   const given = validTelegramId(userId);
   if (!given) return false;
   if (validTelegramId(env.TELEGRAM_OWNER_USER_ID) === given) return true;
-  if (!ownerCache.id || Date.now() - ownerCache.at > 300_000) {
+  if (!ownerCache.at || Date.now() - ownerCache.at > 300_000) {
     const config = await readNotifyConfig(env);
     ownerCache = { id: validTelegramId(config?.ownerUserId), at: Date.now() };
   }
@@ -164,30 +171,41 @@ async function allowed(env, chatId, userId) {
 async function telegram(env, method, payload) {
   const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   return res.ok;
 }
 
-async function sendLong(env, chatId, text, replyTo) {
-  // يقسم على حدود الفقرات حتى لا تتجاوز رسالة حد تلغرام
+function splitLongText(text, limit = TELEGRAM_LIMIT) {
   const chunks = [];
   let current = "";
-  for (const part of text.split("\n\n")) {
-    if (current && current.length + part.length + 2 > TELEGRAM_LIMIT) {
-      chunks.push(current);
-      current = part;
-    } else {
-      current = current ? `${current}\n\n${part}` : part;
+  for (const part of String(text || "").split("\n\n")) {
+    const pieces = [];
+    for (let i = 0; i < part.length; i += limit) pieces.push(part.slice(i, i + limit));
+    if (!pieces.length) pieces.push("");
+    for (const piece of pieces) {
+      if (current && current.length + piece.length + 2 > limit) {
+        chunks.push(current);
+        current = piece;
+      } else {
+        current = current ? `${current}\n\n${piece}` : piece;
+      }
     }
   }
   if (current) chunks.push(current);
+  return chunks;
+}
+
+async function sendLong(env, chatId, text, replyTo) {
+  // يقسم على حدود الفقرات ثم يقطع الفقرات الطويلة جداً بدون ضياع نص
+  const chunks = splitLongText(text, TELEGRAM_LIMIT);
   let allOk = true;
   for (const chunk of chunks) {
     const sent = await telegram(env, "sendMessage", {
       chat_id: chatId,
-      text: chunk.slice(0, 4096),
+      text: chunk,
       reply_to_message_id: replyTo,
       disable_web_page_preview: true,
     });
@@ -389,7 +407,8 @@ async function handleUpdate(env, update) {
   if (!chatId) return;
 
   const parsed = parseMessage(msg.text);
-  if (parsed.kind === "none" || parsed.kind === "help") {
+  if (parsed.kind === "none") return;
+  if (parsed.kind === "help") {
     // المساعدة للمالك فقط؛ الغريب لا يتلقى أي رد
     if (await allowed(env, chatId, msg.from?.id)) {
       await sendLong(env, chatId, HELP, msg.message_id);
@@ -400,14 +419,7 @@ async function handleUpdate(env, update) {
     const config = await readNotifyConfig(env);
     const userId = validTelegramId(msg.from?.id);
     if (!isTelegramOwner(env, userId, config)) {
-      await sendLong(
-        env,
-        chatId,
-        `معرف هذه المحادثة: ${chatId}\n` +
-          "ما انحفظت كوجهة للإشعارات؛ الحفظ التلقائي مسموح لصاحب البوت فقط.",
-        msg.message_id
-      );
-      return;
+      return; // الغريب لا يتلقى أي رد (fail-closed)
     }
     const saved = await writeNotifyConfig(env, {
       chatId: String(chatId),
@@ -437,6 +449,7 @@ async function handleUpdate(env, update) {
   const now = Date.now();
   const wait = parsed.kind === "team" ? 10000 : 3000;
   const coolKey = `${chatId}:${parsed.kind}`;
+  if (lastCallByChat.size > 500) lastCallByChat.clear();
   if (now - (lastCallByChat.get(coolKey) || 0) < wait) {
     await sendLong(env, chatId, "استنى شوي بين الأسئلة عشان الحصة المجانية 🙏", msg.message_id);
     return;
@@ -458,34 +471,38 @@ async function handleUpdate(env, update) {
 
 // POST /telegram/webhook — يتحقق من سر الـwebhook ويرد 200 فوراً، والمعالجة بالخلفية.
 export async function telegramWebhook(env, request, ctx) {
-  const ok = (body) =>
+  const ok = (body, status = 200) =>
     new Response(JSON.stringify(body), {
-      status: 200,
+      status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
-    return ok({ ok: false, error: "telegram_not_configured" });
+    return ok({ ok: false, error: "telegram_not_configured" }, 503);
   }
   const expectedSecret = await webhookSecret(env);
   const given = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
   if (!timingSafeEqual(given, expectedSecret)) {
-    return new Response(JSON.stringify({ ok: false }), {
-      status: 401,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-    });
+    return ok({ ok: false }, 401);
   }
   let update;
   try {
-    update = await request.json();
+    const raw = await request.text();
+    if (raw.length > 65536) return ok({ ok: false, error: "too_large" }, 413);
+    update = JSON.parse(raw);
   } catch {
-    return ok({ ok: false, error: "bad_json" });
+    return ok({ ok: false, error: "bad_json" }, 400);
   }
   if (update?.update_id != null) {
     if (seenUpdates.has(update.update_id)) return ok({ ok: true, duplicate: true });
     seenUpdates.add(update.update_id);
-    if (seenUpdates.size > 500) seenUpdates.clear();
+    if (seenUpdates.size > 500) {
+      const oldest = seenUpdates.values().next().value;
+      if (oldest !== undefined) seenUpdates.delete(oldest);
+    }
   }
-  const work = handleUpdate(env, update).catch(() => {});
+  const work = handleUpdate(env, update).catch((err) => {
+    try { console.log(JSON.stringify({ event: "telegram_update_failed", msg: String(err && err.message || "").slice(0, 80) })); } catch {}
+  });
   if (ctx?.waitUntil) ctx.waitUntil(work);
   else await work;
   return ok({ ok: true });
@@ -502,17 +519,18 @@ export async function telegramSetup(env, request) {
       status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-  if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
-    return reply({ ok: false, error: "telegram_not_configured" });
+  if (!env.TELEGRAM_BOT_TOKEN || (!env.TELEGRAM_ADMIN_SECRET && !env.OPENROUTER_API_KEY)) {
+    return reply({ ok: false, error: "telegram_not_configured" }, 503);
   }
-  const given = (request?.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const given = extractBearerToken(request);
   if (!(await isAdmin(env, given))) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
-  const secretConfigured = true; // يدوي أو محسوب من مفتاح البوت — دائماً موجود
+  const secretConfigured = Boolean(env.TELEGRAM_WEBHOOK_SECRET || env.TELEGRAM_BOT_TOKEN);
   try {
     const infoRes = await fetch(
-      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`
+      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`,
+      { signal: AbortSignal.timeout(10000) }
     );
     const info = await infoRes.json().catch(() => null);
     const already = Boolean(info?.ok && info.result?.url === WEBHOOK_URL);
@@ -527,12 +545,13 @@ export async function telegramSetup(env, request) {
       `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`,
       {
         method: "POST",
+        signal: AbortSignal.timeout(10000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       }
     );
     const set = await setRes.json().catch(() => null);
-    if (!set?.ok) return reply({ ok: false, error: "set_webhook_failed" });
+    if (!set?.ok) return reply({ ok: false, error: "set_webhook_failed" }, 502);
     const body = request ? await request.json().catch(() => ({})) : {};
     const destination = await resolveNotifyDestination(env);
     const base = {
@@ -549,6 +568,7 @@ export async function telegramSetup(env, request) {
       return reply({ ...base, notify_test_sent: false, already_confirmed: true });
     }
     const now = Date.now();
+    if (lastNotifyTestByChat.size > 200) lastNotifyTestByChat.clear();
     if (now - (lastNotifyTestByChat.get(destination.chatId) || 0) < 3600_000) {
       return reply({ ...base, notify_test_sent: false, rate_limited: true }, 429);
     }
@@ -572,7 +592,7 @@ export async function telegramSetup(env, request) {
     });
     return reply({ ...base, notify_test_sent: true, marker_saved: markerSaved });
   } catch {
-    return reply({ ok: false, error: "telegram_unreachable" });
+    return reply({ ok: false, error: "telegram_unreachable" }, 502);
   }
 }
 
@@ -590,10 +610,10 @@ export async function telegramNotify(env, request) {
       status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-  if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
-    return reply({ ok: false, error: "telegram_not_configured" });
+  if (!env.TELEGRAM_BOT_TOKEN || (!env.TELEGRAM_ADMIN_SECRET && !env.OPENROUTER_API_KEY)) {
+    return reply({ ok: false, error: "telegram_not_configured" }, 503);
   }
-  const given = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const given = extractBearerToken(request);
   if (!(await isAdmin(env, given))) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
@@ -607,11 +627,12 @@ export async function telegramNotify(env, request) {
   const chatId = destination.chatId;
   const text = String(body?.text || "").trim();
   if (!/^-?\d+$/.test(chatId)) {
-    return reply({ ok: false, error: "chat_id_missing" });
+    return reply({ ok: false, error: "chat_id_missing" }, 503);
   }
   if (!text) return reply({ ok: false, error: "text_missing" }, 400);
   // تهدئة بسيطة ضد الإغراق (أفضل جهد داخل الذاكرة)
   const now = Date.now();
+  if (lastNotifyByChat.size > 200) lastNotifyByChat.clear();
   if (now - (lastNotifyByChat.get(chatId) || 0) < 5000) {
     return reply({ ok: false, error: "rate_limited" }, 429);
   }

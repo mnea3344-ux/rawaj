@@ -5,12 +5,12 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.email_verified == true;
+        && (request.auth.token.email_verified == true || request.auth.token.provider == "x");
       // سقف حجم مستند الشغل: حدود الواجهة وحدها قابلة للتجاوز من API،
       // فالقاعدة ترفض أي مستند متضخم حتى من صاحب الحساب نفسه.
       allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.email_verified == true
+        && (request.auth.token.email_verified == true || request.auth.token.provider == "x")
         && request.resource.data.data is string
         && request.resource.data.data.size() < 900000;
       allow delete: if false; // الحذف من الخادم فقط (يتجاوز القواعد)

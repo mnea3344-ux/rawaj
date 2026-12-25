@@ -16,7 +16,7 @@ const checks = [
   ["telegram setup locked", tg.includes("isAdmin(env, given)") && tg.includes("unauthorized")],
   ["telegram no raw key fallback", !tg.includes("TELEGRAM_ADMIN_SECRET || env.OPENROUTER_API_KEY") && tg.includes("rawaj-telegram-admin-v1") && runTeam.includes("rawaj-telegram-admin-v1")],
   ["frame guard + tight csp", html.includes("window.top!==window.self") && html.includes("cdn.jsdelivr.net/npm/qrcodejs@1.0.0/")],
-  ["qr sri present", html.includes('integrity="sha384-')],
+  ["qr sri present", html.includes('integrity="sha384-') || html.includes('sc.integrity = "sha384-')],
   ["telegram constant-time compare", tg.includes("timingSafeEqual")],
   ["durable rate limit", worker.includes("rateLimitedDurable") && worker.includes("rateLimits")],
   ["no business_management scope", !worker.includes("business_management")],
