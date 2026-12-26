@@ -10,9 +10,12 @@
 // اختياري: TELEGRAM_ALLOWED_CHAT_IDS / TELEGRAM_ALLOWED_USER_IDS (فواصل)
 //           AI_TEAM_MODEL_<NAME> لتجاوز نموذج أي عضو، AI_TEAM_FALLBACK_MODEL للاحتياطي.
 //           TELEGRAM_NOTIFY_CHAT_ID معرف محادثة/قروب تصل إليه ملخصات نقاش GitHub
-//           (ليس سراً). TELEGRAM_OWNER_USER_ID هو صاحب البوت الوحيد المسموح
+//           (ليس سراً). OWNER_TELEGRAM_ID (أو الاسم القديم
+//           TELEGRAM_OWNER_USER_ID) هو صاحب البوت الوحيد المسموح
 //           له بتغيير وجهة الإشعارات تلقائياً بأمر /id؛ تُحفظ الوجهة الجديدة
 //           في Firestore الخاص بالخادم وتتقدّم على المتغير عند الإرسال.
+//           TELEGRAM_BOT_USERNAME اختياري (وإلا يُجلب بـgetMe): به
+//           تُتجاهل الأوامر الموجّهة لبوت آخر (/team@OtherBot).
 // POST /telegram/notify — سير عمل GitHub يرسل ملخص النقاش هنا بعد اكتماله،
 // والخادم يوصله بالبوت. التوثيق: سر إداري منفصل (TELEGRAM_ADMIN_SECRET)
 // إن ضُبط في الطرفين، وإلا توكن مشتق بـHMAC من مفتاح OpenRouter —
@@ -21,7 +24,14 @@
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_QUESTION_CHARS = 2000;
 const MAX_ANSWER_CHARS = 520; // حتى تتسع سبع فقرات في رسالة تلغرام واحدة غالباً
-const TELEGRAM_LIMIT = 4000;
+const TELEGRAM_LIMIT = 4000; // أقل من حد تلغرام 4096 بهامش أمان
+const OWNER_CACHE_TTL_MS = 300_000;
+const OWNER_CACHE_NEGATIVE_TTL_MS = 60_000; // نتيجة فارغة تُحفظ أيضاً حتى لا نقرأ Firestore كل رسالة
+const OPENROUTER_TOTAL_BUDGET_MS = 25_000; // ضمن مهلة waitUntil بعد رد الـwebhook
+const OPENROUTER_ATTEMPT_MS = 9_000;
+const OPENROUTER_MAX_CANDIDATES = 4;
+const TEAM_CONCURRENCY = 3;
+const MAX_TRACKED_KEYS = 500;
 
 export const TEAM = [
   { key: "CLAUDE", name: "Claude", role: "مراجع معماري",
@@ -104,40 +114,67 @@ async function isAdmin(env, given) {
 }
 function extractBearerToken(request) {
   const auth = request?.headers.get("Authorization") || "";
-  return /^Bearer\s+(.+)$/i.test(auth) ? auth.replace(/^Bearer\s+/i, "").trim() : "";
+  // لا يُقبل إلا مخطط Bearer صراحة وبقيمة واحدة بلا فراغات داخلية؛
+  // أي صيغة أخرى (سر خام، Basic، ...) تُرفض ولا تصل للمقارنة أصلاً.
+  const match = auth.match(/^Bearer[ \t]+([^\s]+)$/i);
+  return match ? match[1] : "";
+}
+
+// إخلاء FIFO محدود الحجم بدل clear() الكلي الذي يسمح بتكرار المعالجة
+// أو يصفّر تهدئة كل المحادثات دفعة واحدة.
+function pruneOldest(mapOrSet, max = MAX_TRACKED_KEYS) {
+  while (mapOrSet.size > max) {
+    const oldest = mapOrSet.keys().next().value;
+    if (oldest === undefined) break;
+    mapOrSet.delete(oldest);
+  }
+}
+
+function logTelegram(event, fields = {}) {
+  try { console.log(JSON.stringify({ event, ...fields })); } catch {}
 }
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// يفسّر نص الرسالة: { kind: "help"|"team"|"member"|"none", member?, question }
-export function parseMessage(text) {
+// يفسّر نص الرسالة: { kind: "help"|"team"|"member"|"id"|"none", member?, question, addressedToBot }
+// botUsername اختياري: إن عُرف، أمر موجّه لبوت آخر (/team@OtherBot) يُتجاهل.
+export function parseMessage(text, botUsername = "") {
   const raw = String(text || "").trim();
   if (!raw) return { kind: "none", question: "" };
   // أمر تلغرام: /فريق أو /team أو /claude مع لاحقة @BotName اختيارية
-  const cmd = raw.match(/^\/([^\s@]+)(?:@[A-Za-z0-9_]+)?\s*([\s\S]*)$/);
+  const cmd = raw.match(/^\/([^\s@]+)(?:@([A-Za-z0-9_]+))?(?:\s+([\s\S]*))?$/);
   if (cmd) {
     const name = cmd[1].toLowerCase();
-    const rest = (cmd[2] || "").trim();
+    const addressedTo = (cmd[2] || "").toLowerCase();
+    const ownName = String(botUsername || "").replace(/^@/, "").toLowerCase();
+    if (addressedTo && ownName && addressedTo !== ownName) {
+      return { kind: "none", question: "" }; // أمر لبوت آخر في نفس القروب
+    }
+    const addressedToBot = Boolean(addressedTo && ownName && addressedTo === ownName);
+    const rest = (cmd[3] || "").trim();
     if (name === "start" || name === "help" || name === "مساعدة") {
-      return { kind: "help", question: "" };
+      return { kind: "help", question: "", addressedToBot };
     }
     if (name === "id" || name === "chatid" || name === "معرفي") {
-      return { kind: "id", question: "" };
+      return { kind: "id", question: "", addressedToBot };
     }
     if (name === "فريق" || name === "team") {
-      return { kind: "team", question: rest };
+      return { kind: "team", question: rest, addressedToBot };
     }
     const member = TEAM.find((m) => m.aliases.includes(name) || m.key.toLowerCase() === name);
-    if (member) return { kind: "member", member, question: rest };
+    if (member) return { kind: "member", member, question: rest, addressedToBot };
     return { kind: "none", question: "" };
   }
-  // منشن اسم نموذج داخل النص (عربي أو إنجليزي)
+  // منشن اسم نموذج داخل النص (عربي أو إنجليزي) على حدود كلمة حقيقية:
+  // الشرطة السفلية و@ جزء من أسماء المستخدمين، فلا يطابق my_claude_bot
+  // ولا @claude_bot، بينما يطابق «كلود،» و"claude:".
   const lower = raw.toLowerCase();
   for (const member of TEAM) {
     for (const alias of member.aliases) {
-      const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(alias)}(?=$|[^\\p{L}\\p{N}])`, "iu");
+      const re = new RegExp(
+        `(^|[^\\p{L}\\p{N}_@])${escapeRegExp(alias)}(?=$|[^\\p{L}\\p{N}_])`, "iu");
       if (re.test(lower)) {
         const question = raw.replace(re, "$1").replace(/^[\s،,:؛-]+/, "").trim();
         return { kind: "member", member, question: question || raw };
@@ -147,8 +184,15 @@ export function parseMessage(text) {
   return { kind: "none", question: "" };
 }
 
+// معرف صاحب البوت من البيئة: الاسم الجديد OWNER_TELEGRAM_ID أولاً،
+// والقديم TELEGRAM_OWNER_USER_ID احتياطاً حتى يكتمل نقل الإعدادات.
+function ownerTelegramId(env) {
+  return validTelegramId(env?.OWNER_TELEGRAM_ID) ||
+    validTelegramId(env?.TELEGRAM_OWNER_USER_ID);
+}
+
 // قفل البوت على صاحبه: قوائم سماح صريحة إن ضُبطت، وإلا صاحب البوت
-// وحده (TELEGRAM_OWNER_USER_ID أو المحفوظ بإعدادات الإشعارات).
+// وحده (OWNER_TELEGRAM_ID أو المحفوظ بإعدادات الإشعارات).
 // إذا لم يُعرف صاحب بعد، الرفض مغلق (fail-closed) حتى لا يحرق أي
 // غريب حصة OpenRouter المجانية.
 let ownerCache = { id: "", at: 0 };
@@ -160,8 +204,11 @@ async function allowed(env, chatId, userId) {
   }
   const given = validTelegramId(userId);
   if (!given) return false;
-  if (validTelegramId(env.TELEGRAM_OWNER_USER_ID) === given) return true;
-  if (!ownerCache.at || Date.now() - ownerCache.at > 300_000) {
+  if (ownerTelegramId(env) === given) return true;
+  // النتيجة الفارغة تُحفظ بمهلة أقصر أيضاً (negative cache): بلا هذا
+  // كانت كل رسالة من غريب تعيد قراءة Firestore من جديد.
+  const ttl = ownerCache.id ? OWNER_CACHE_TTL_MS : OWNER_CACHE_NEGATIVE_TTL_MS;
+  if (!ownerCache.at || Date.now() - ownerCache.at > ttl) {
     const config = await readNotifyConfig(env);
     ownerCache = { id: validTelegramId(config?.ownerUserId), at: Date.now() };
   }
@@ -169,49 +216,60 @@ async function allowed(env, chatId, userId) {
 }
 
 async function telegram(env, method, payload) {
-  const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
-    method: "POST",
-    signal: AbortSignal.timeout(10000),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  return res.ok;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) logTelegram("telegram_api_failed", { method, status: res.status });
+    return res.ok;
+  } catch (err) {
+    // لا يُسجَّل الرابط أبداً (فيه مفتاح البوت)، فقط الطريقة ونوع الخطأ
+    logTelegram("telegram_api_error", { method, error: String(err?.name || "error") });
+    return false;
+  }
 }
 
-function splitLongText(text, limit = TELEGRAM_LIMIT) {
+// يقسم نصاً أطول من حد تلغرام على حدود فقرة/سطر/كلمة قدر الإمكان،
+// وقطعاً صلباً عند الحاجة، دون كسر زوج surrogate ودون تجاوز الحد أبداً.
+export function splitLongText(text, limit = TELEGRAM_LIMIT) {
+  let rest = String(text || "");
   const chunks = [];
-  let current = "";
-  for (const part of String(text || "").split("\n\n")) {
-    const pieces = [];
-    for (let i = 0; i < part.length; i += limit) pieces.push(part.slice(i, i + limit));
-    if (!pieces.length) pieces.push("");
-    for (const piece of pieces) {
-      if (current && current.length + piece.length + 2 > limit) {
-        chunks.push(current);
-        current = piece;
-      } else {
-        current = current ? `${current}\n\n${piece}` : piece;
-      }
-    }
+  while (rest.length > limit) {
+    const window = rest.slice(0, limit);
+    let cut = window.lastIndexOf("\n\n");
+    if (cut < limit * 0.5) cut = window.lastIndexOf("\n");
+    if (cut < limit * 0.5) cut = window.lastIndexOf(" ");
+    if (cut < limit * 0.5) cut = limit;
+    // لا نقطع بين نصفي حرف خارج BMP (إيموجي مثلاً)
+    const before = rest.charCodeAt(cut - 1);
+    if (before >= 0xd800 && before <= 0xdbff) cut -= 1;
+    const chunk = rest.slice(0, cut).replace(/\s+$/, "");
+    if (chunk) chunks.push(chunk);
+    rest = rest.slice(cut).replace(/^\s+/, "");
+    if (!rest) break;
   }
-  if (current) chunks.push(current);
+  if (rest) chunks.push(rest);
   return chunks;
 }
 
 async function sendLong(env, chatId, text, replyTo) {
-  // يقسم على حدود الفقرات ثم يقطع الفقرات الطويلة جداً بدون ضياع نص
   const chunks = splitLongText(text, TELEGRAM_LIMIT);
-  let allOk = true;
-  for (const chunk of chunks) {
+  if (!chunks.length) return false;
+  for (let i = 0; i < chunks.length; i++) {
     const sent = await telegram(env, "sendMessage", {
       chat_id: chatId,
-      text: chunk,
-      reply_to_message_id: replyTo,
+      text: chunks[i],
+      // الرد على الرسالة الأصلية في أول جزء فقط حتى لا تتكرر الإشارة
+      ...(i === 0 && replyTo ? { reply_to_message_id: replyTo } : {}),
       disable_web_page_preview: true,
     });
-    if (!sent) allOk = false;
+    // نتوقف عند أول فشل: إرسال الباقي يصل ناقصاً وبترتيب مضلل
+    if (!sent) return false;
   }
-  return allOk;
+  return true;
 }
 
 
@@ -290,7 +348,7 @@ async function readNotifyConfig(env) {
       headers: { Authorization: `Bearer ${access}` },
     });
     if (res.status === 404) return null;
-    if (!res.ok) return null;
+    if (!res.ok) return { unavailable: true };
     const data = await res.json().catch(() => null);
     const fields = data?.fields || {};
     return {
@@ -299,7 +357,7 @@ async function readNotifyConfig(env) {
       confirmedChatId: validTelegramId(fields.confirmedChatId?.stringValue),
     };
   } catch {
-    return null;
+    return { unavailable: true };
   }
 }
 
@@ -341,7 +399,7 @@ function isTelegramOwner(env, userId, config) {
   const given = validTelegramId(userId);
   if (!given) return false;
   const owners = [
-    validTelegramId(env.TELEGRAM_OWNER_USER_ID),
+    ownerTelegramId(env),
     validTelegramId(config?.ownerUserId),
   ].filter(Boolean);
   return owners.includes(given);
@@ -357,23 +415,49 @@ const FREE_FALLBACKS = [
   "nvidia/nemotron-3.5-lightning:free",
 ];
 
-async function askModel(env, member, question) {
+const MODEL_UNAVAILABLE =
+  "تعذّر الرد هلق (النموذج المجاني مش متاح مؤقتاً)، جرّب بعد شوي.";
+
+function modelAnswerText(content) {
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part === "string" ? part : part?.text || ""))
+      .join("")
+      .trim();
+  }
+  return "";
+}
+
+// deadline مشترك لكل الفريق: سلسلة البدائل لا تتجاوز مهلة waitUntil
+// مهما طالت، وكل محاولة مقيدة بما تبقى من الميزانية.
+async function askModel(env, member, question, deadline = Date.now() + OPENROUTER_TOTAL_BUDGET_MS) {
+  if (!env.OPENROUTER_API_KEY) {
+    logTelegram("openrouter_not_configured", { member: member.key });
+    return MODEL_UNAVAILABLE;
+  }
   const model = env[`AI_TEAM_MODEL_${member.key}`] || member.model;
   const candidates = [...new Set([
     model,
     env.AI_TEAM_FALLBACK_MODEL,
     ...FREE_FALLBACKS,
-  ].filter(Boolean))];
+  ].filter(Boolean))].slice(0, OPENROUTER_MAX_CANDIDATES);
   const system =
     `أنت ${member.name}، ${member.role} في فريق تطوير منصة رواج ` +
     `(منصة عربية لاشتراكات المحتوى للبائعين وصنّاع المحتوى). تركيزك: ${member.focus} ` +
     `أجب بالعربية بفقرة واحدة مركزة لا تتجاوز ٦٠٠ حرف، من زاوية دورك فقط، ` +
     `بدون مقدمات وبدون تكرار السؤال.`;
   for (const candidate of candidates) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1_000) {
+      logTelegram("openrouter_deadline", { member: member.key, model: candidate });
+      break;
+    }
+    const started = Date.now();
     try {
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(Math.min(OPENROUTER_ATTEMPT_MS, remaining)),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
@@ -389,15 +473,69 @@ async function askModel(env, member, question) {
           ],
         }),
       });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const answer = data?.choices?.[0]?.message?.content?.trim();
+      if (!res.ok) {
+        logTelegram("openrouter_attempt_failed", {
+          member: member.key, model: candidate, status: res.status,
+          ms: Date.now() - started,
+        });
+        continue;
+      }
+      const data = await res.json().catch(() => null);
+      const answer = modelAnswerText(data?.choices?.[0]?.message?.content);
       if (answer) return answer.slice(0, MAX_ANSWER_CHARS);
-    } catch {
-      // جرّب الاحتياطي
+      logTelegram("openrouter_empty_answer", {
+        member: member.key, model: candidate, ms: Date.now() - started,
+      });
+    } catch (err) {
+      logTelegram("openrouter_attempt_error", {
+        member: member.key, model: candidate,
+        error: String(err?.name || "error"), ms: Date.now() - started,
+      });
     }
   }
-  return "تعذّر الرد هلق (النموذج المجاني مش متاح مؤقتاً)، جرّب بعد شوي.";
+  return MODEL_UNAVAILABLE;
+}
+
+// الفريق كله بتوازٍ محدود ومهلة واحدة، مع حفظ ترتيب الأعضاء في الرد.
+async function askTeam(env, question) {
+  const deadline = Date.now() + OPENROUTER_TOTAL_BUDGET_MS;
+  const answers = new Array(TEAM.length);
+  let next = 0;
+  async function worker() {
+    while (next < TEAM.length) {
+      const i = next++;
+      answers[i] = await askModel(env, TEAM[i], question, deadline);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(TEAM_CONCURRENCY, TEAM.length) }, worker));
+  return answers;
+}
+
+// اسم البوت لتمييز الأوامر الموجّهة له عن أوامر بوتات أخرى في القروب:
+// من البيئة إن ضُبط، وإلا getMe مرة واحدة مع تخزين مؤقت (نتيجة فارغة
+// تُحفظ دقيقة حتى لا نضرب API تلغرام مع كل أمر عند عطل).
+let botUsernameCache = { name: "", at: 0 };
+async function resolveBotUsername(env) {
+  const configured = String(env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, "");
+  if (configured) return configured;
+  const ttl = botUsernameCache.name ? 3_600_000 : 60_000;
+  if (botUsernameCache.at && Date.now() - botUsernameCache.at < ttl) {
+    return botUsernameCache.name;
+  }
+  let name = "";
+  try {
+    const res = await fetch(
+      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getMe`,
+      { signal: AbortSignal.timeout(5000) });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.ok) name = String(data.result?.username || "");
+    else logTelegram("telegram_getme_failed", { status: res.status });
+  } catch (err) {
+    logTelegram("telegram_getme_error", { error: String(err?.name || "error") });
+  }
+  botUsernameCache = { name, at: Date.now() };
+  return name;
 }
 
 async function handleUpdate(env, update) {
@@ -406,21 +544,28 @@ async function handleUpdate(env, update) {
   const chatId = msg.chat?.id;
   if (!chatId) return;
 
-  const parsed = parseMessage(msg.text);
+  const botUsername = msg.text.trimStart().startsWith("/")
+    ? await resolveBotUsername(env) : "";
+  const parsed = parseMessage(msg.text, botUsername);
   if (parsed.kind === "none") return;
   if (parsed.kind === "help") {
-    // المساعدة للمالك فقط؛ الغريب لا يتلقى أي رد
-    if (await allowed(env, chatId, msg.from?.id)) {
+    // المساعدة للمالك فقط، وفي الخاص فقط — في القروب لا يرد البوت بـHELP
+    // على أي محادثة إلا إذا وُجّه الأمر له صراحة (/help@BotName معروف).
+    const isPrivate = msg.chat?.type === "private";
+    if ((isPrivate || parsed.addressedToBot) &&
+        await allowed(env, chatId, msg.from?.id)) {
       await sendLong(env, chatId, HELP, msg.message_id);
     }
     return;
   }
   if (parsed.kind === "id") {
+    // بوابة المالك قبل أي رد: الغريب لا يعرف حتى معرف محادثته من البوت
     const config = await readNotifyConfig(env);
     const userId = validTelegramId(msg.from?.id);
     if (!isTelegramOwner(env, userId, config)) {
       return; // الغريب لا يتلقى أي رد (fail-closed)
     }
+    ownerCache = { id: userId, at: Date.now() };
     const saved = await writeNotifyConfig(env, {
       chatId: String(chatId),
       ownerUserId: userId,
@@ -449,7 +594,7 @@ async function handleUpdate(env, update) {
   const now = Date.now();
   const wait = parsed.kind === "team" ? 10000 : 3000;
   const coolKey = `${chatId}:${parsed.kind}`;
-  if (lastCallByChat.size > 500) lastCallByChat.clear();
+  pruneOldest(lastCallByChat);
   if (now - (lastCallByChat.get(coolKey) || 0) < wait) {
     await sendLong(env, chatId, "استنى شوي بين الأسئلة عشان الحصة المجانية 🙏", msg.message_id);
     return;
@@ -464,7 +609,7 @@ async function handleUpdate(env, update) {
     return;
   }
 
-  const answers = await Promise.all(TEAM.map((m) => askModel(env, m, parsed.question)));
+  const answers = await askTeam(env, parsed.question);
   const text = TEAM.map((m, i) => `🔹 ${m.name} — ${m.role}\n${answers[i]}`).join("\n\n");
   await sendLong(env, chatId, text, msg.message_id);
 }
@@ -476,7 +621,9 @@ export async function telegramWebhook(env, request, ctx) {
       status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-  if (!env.TELEGRAM_BOT_TOKEN || !env.OPENROUTER_API_KEY) {
+  // مفتاح OpenRouter مطلوب لردود الفريق فقط؛ /id والمساعدة والإشعارات
+  // تعمل بدونه، فلا نعطّل الـwebhook كله لغيابه.
+  if (!env.TELEGRAM_BOT_TOKEN) {
     return ok({ ok: false, error: "telegram_not_configured" }, 503);
   }
   const expectedSecret = await webhookSecret(env);
@@ -495,10 +642,7 @@ export async function telegramWebhook(env, request, ctx) {
   if (update?.update_id != null) {
     if (seenUpdates.has(update.update_id)) return ok({ ok: true, duplicate: true });
     seenUpdates.add(update.update_id);
-    if (seenUpdates.size > 500) {
-      const oldest = seenUpdates.values().next().value;
-      if (oldest !== undefined) seenUpdates.delete(oldest);
-    }
+    pruneOldest(seenUpdates); // FIFO: الأقدم فقط، لا مسح كلي يسمح بالتكرار
   }
   const work = handleUpdate(env, update).catch((err) => {
     try { console.log(JSON.stringify({ event: "telegram_update_failed", msg: String(err && err.message || "").slice(0, 80) })); } catch {}
@@ -526,7 +670,9 @@ export async function telegramSetup(env, request) {
   if (!(await isAdmin(env, given))) {
     return reply({ ok: false, error: "unauthorized" }, 401);
   }
-  const secretConfigured = Boolean(env.TELEGRAM_WEBHOOK_SECRET || env.TELEGRAM_BOT_TOKEN);
+  // secret_configured تعني سراً صريحاً مضبوطاً فقط؛ السر المشتق من
+  // مفتاح البوت يُذكر باسمه حتى لا يوحي الرد بإعداد غير موجود.
+  const secretConfigured = Boolean(env.TELEGRAM_WEBHOOK_SECRET);
   try {
     const infoRes = await fetch(
       `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`,
@@ -558,6 +704,7 @@ export async function telegramSetup(env, request) {
       ok: true,
       already,
       secret_configured: secretConfigured,
+      webhook_secret_mode: secretConfigured ? "configured" : "derived",
       notify_chat_configured: Boolean(destination.chatId),
     };
     if (body?.test_notify !== true) return reply(base);
@@ -568,9 +715,10 @@ export async function telegramSetup(env, request) {
       return reply({ ...base, notify_test_sent: false, already_confirmed: true });
     }
     const now = Date.now();
-    if (lastNotifyTestByChat.size > 200) lastNotifyTestByChat.clear();
+    pruneOldest(lastNotifyTestByChat, 200);
     if (now - (lastNotifyTestByChat.get(destination.chatId) || 0) < 3600_000) {
-      return reply({ ...base, notify_test_sent: false, rate_limited: true }, 429);
+      return reply(
+        { ...base, ok: false, error: "rate_limited", notify_test_sent: false }, 429);
     }
     lastNotifyTestByChat.set(destination.chatId, now);
     const sent = await sendLong(
@@ -586,11 +734,15 @@ export async function telegramSetup(env, request) {
     const markerSaved = await writeNotifyConfig(env, {
       chatId: destination.chatId,
       ownerUserId:
-        destination.config?.ownerUserId ||
-        validTelegramId(env.TELEGRAM_OWNER_USER_ID),
+        destination.config?.ownerUserId || ownerTelegramId(env),
       confirmedChatId: destination.chatId,
     });
-    return reply({ ...base, notify_test_sent: true, marker_saved: markerSaved });
+    if (!markerSaved) {
+      return reply(
+        { ...base, ok: false, error: "marker_save_failed",
+          notify_test_sent: true, marker_saved: false }, 502);
+    }
+    return reply({ ...base, notify_test_sent: true, marker_saved: true });
   } catch {
     return reply({ ok: false, error: "telegram_unreachable" }, 502);
   }
@@ -630,16 +782,20 @@ export async function telegramNotify(env, request) {
     return reply({ ok: false, error: "chat_id_missing" }, 503);
   }
   if (!text) return reply({ ok: false, error: "text_missing" }, 400);
+  // لا قصّ صامت: نص أطول من الحد يُرفض صراحة بدل وصوله ناقصاً
+  if (text.length > NOTIFY_MAX_CHARS) {
+    return reply({ ok: false, error: "text_too_long" }, 413);
+  }
   // تهدئة بسيطة ضد الإغراق (أفضل جهد داخل الذاكرة)
   const now = Date.now();
-  if (lastNotifyByChat.size > 200) lastNotifyByChat.clear();
+  pruneOldest(lastNotifyByChat, 200);
   if (now - (lastNotifyByChat.get(chatId) || 0) < 5000) {
     return reply({ ok: false, error: "rate_limited" }, 429);
   }
   lastNotifyByChat.set(chatId, now);
   let sent;
   try {
-    sent = await sendLong(env, chatId, text.slice(0, NOTIFY_MAX_CHARS), undefined);
+    sent = await sendLong(env, chatId, text, undefined);
   } catch {
     return reply({ ok: false, error: "telegram_unreachable" }, 502);
   }

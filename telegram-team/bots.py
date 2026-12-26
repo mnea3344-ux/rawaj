@@ -38,6 +38,7 @@ Actions وحده لا يكفي للتشغيل الدائم لأن الجلسة �
 
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -46,6 +47,8 @@ import urllib.request
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 TELEGRAM_API = "https://api.telegram.org/bot{token}/{method}"
 MAX_HISTORY = 8          # آخر رسائل محفوظة لكل بوت في كل محادثة
+MAX_HISTORY_CHATS = 500  # أقصى محادثات محفوظة لكل بوت (إخلاء FIFO)
+MAX_HISTORY_CHARS = 4000  # أقصى طول لرسالة واحدة داخل التاريخ
 MAX_REPLY_CHARS = 3500   # حد رسالة تلغرام 4096 حرفاً
 MIN_SECONDS_BETWEEN = 3  # تهدئة بسيطة لحماية الحصة المجانية
 
@@ -123,7 +126,8 @@ def _id_set(env_name):
             try:
                 out.add(int(part))
             except ValueError:
-                print(f"تحذير: قيمة غير صالحة في {env_name}: {part!r}", flush=True)
+                # لا نطبع القيمة نفسها في السجل، يكفي اسم المتغير
+                print(f"تحذير: قيمة غير صالحة في {env_name} تُجاهل.", flush=True)
     # إذا ضُبط المتغير ولم تبقَ أي قيمة صالحة، نرجع set() لإغلاق الوصول (fail-closed)
     return out
 
@@ -168,7 +172,17 @@ def ask_openrouter(api_key, member, history, question):
                 headers=headers,
                 timeout=120,
             )
-            content = ((result.get("choices") or [{}])[0].get("message") or {}).get("content")
+            choices = result.get("choices") if isinstance(result, dict) else None
+            first = choices[0] if isinstance(choices, list) and choices else {}
+            message = first.get("message") if isinstance(first, dict) else {}
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                content = "".join(
+                    part if isinstance(part, str)
+                    else str(part.get("text") or "")
+                    if isinstance(part, dict) else ""
+                    for part in content
+                )
             text = content.strip() if isinstance(content, str) else ""
             if text:
                 return text
@@ -223,25 +237,33 @@ class Bot:
         text = (message.get("text") or "").strip()
         if not text:
             return None
-        if chat.get("type") == "private":
-            return text
         lowered = text.lower()
         for command in ("/team", "/فريق"):
-            if lowered == command or lowered.startswith(command + " "):
-                return text[len(command):].strip() or "ما رأيك؟"
-            # صيغة تلغرام عند تعدد البوتات: /team@BotName
+            # صيغة تلغرام عند تعدد البوتات: /team@BotName — مقارنة بلا
+            # حساسية لحالة الأحرف، وأمر لبوت آخر يُتجاهل تماماً حتى لو
+            # لم يُعرف اسم هذا البوت بعد (fail-closed لا fail-open).
             if lowered.startswith(command + "@"):
                 first = text.split(None, 1)[0]
-                target = first.split("@", 1)[1].lower()
-                if self.username and target != self.username.lower():
+                target = first.split("@", 1)[1]
+                if not self.username or target.lower() != self.username.lower():
                     return None
                 rest = text.split(None, 1)
                 return rest[1].strip() if len(rest) > 1 else "ما رأيك؟"
+            if lowered == command or lowered.startswith(command + " "):
+                return text[len(command):].strip() or "ما رأيك؟"
+        if chat.get("type") == "private":
+            return text
         if self.username:
-            mention = f"@{self.username.lower()}"
-            idx = lowered.find(mention)
-            if idx != -1:
-                cleaned = (text[:idx] + text[idx + len(mention):]).strip()
+            # منشن على حدود اسم مستخدم حقيقية: @mybot لا يطابق @mybot2،
+            # والمقارنة بلا حساسية لحالة الأحرف على النص الأصلي.
+            match = re.search(
+                r"(?<![A-Za-z0-9_@])@" + re.escape(self.username) +
+                r"(?![A-Za-z0-9_])",
+                text,
+                flags=re.IGNORECASE,
+            )
+            if match:
+                cleaned = (text[:match.start()] + text[match.end():]).strip()
                 return cleaned or "ما رأيك؟"
         reply_to = message.get("reply_to_message") or {}
         if (reply_to.get("from") or {}).get("id") == self.bot_id:
@@ -255,12 +277,14 @@ class Bot:
         chat_id = message["chat"]["id"]
         now = time.time()
         with self.lock:
-            if len(self.last_reply_at) > 500:
-                cutoff = now - 3600
-                self.last_reply_at = {k: v for k, v in self.last_reply_at.items() if v >= cutoff}
-            if len(self.history) > 500:
-                oldest_key = next(iter(self.history))
-                self.history.pop(oldest_key, None)
+            cutoff = now - 3600
+            self.last_reply_at = {
+                k: v for k, v in self.last_reply_at.items() if v >= cutoff
+            }
+            while len(self.last_reply_at) > MAX_HISTORY_CHATS:
+                self.last_reply_at.pop(next(iter(self.last_reply_at)), None)
+            while len(self.history) > MAX_HISTORY_CHATS:
+                self.history.pop(next(iter(self.history)), None)
             if now - self.last_reply_at.get(chat_id, 0) < MIN_SECONDS_BETWEEN:
                 return
             self.last_reply_at[chat_id] = now
@@ -285,10 +309,20 @@ class Bot:
         self.send(chat_id, answer, reply_to=message.get("message_id"))
         if ok:
             with self.lock:
-                turns = self.history.setdefault(chat_id, [])
-                turns.append({"role": "user", "content": question})
-                turns.append({"role": "assistant", "content": answer})
+                # إعادة الإدراج تجعل المحادثة النشطة أحدث ما في FIFO
+                turns = self.history.pop(chat_id, [])
+                turns.append({
+                    "role": "user",
+                    "content": question[:MAX_HISTORY_CHARS],
+                })
+                turns.append({
+                    "role": "assistant",
+                    "content": answer[:MAX_HISTORY_CHARS],
+                })
                 del turns[:-MAX_HISTORY]
+                self.history[chat_id] = turns
+                while len(self.history) > MAX_HISTORY_CHATS:
+                    self.history.pop(next(iter(self.history)), None)
 
     def run(self):
         me = self.call("getMe", timeout=30)["result"]

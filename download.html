@@ -59,7 +59,7 @@ h1{margin:16px 0 6px;font-size:27px;color:#fff}
     نزّله من Uptodown
   </a>
   </div>
-  <p id="status">جارٍ تجهيز الملف…</p>
+  <p id="status">اضغط زر التنزيل لبدء تنزيل التطبيق.</p>
   <p class="note">بعد التنزيل اضغط على الملف لتثبيت التطبيق.<br>قد يطلب الهاتف السماح بالتثبيت من المتصفح مرة واحدة.</p>
   <p class="sha"><b>SHA-256</b><code id="appSha">6a91a6b41f71a77f7d400ffe962ebdaf11603611485dc17e904dbfbf4db6ab5b</code></p>
   <a class="home" href="/">rawaj.top</a>
@@ -109,13 +109,9 @@ function download(){
     setStatus("تعذّر تجهيز الملف. تحقق من الاتصال وحاول مرة أخرى.");
   });
 }
-btn.addEventListener("click",function(){ btn.disabled=true; download().then(function(){btn.disabled=false;}); });
-versionReady.then(prepare).then(function(){
-  setStatus("الملف جاهز وتم التحقق منه.");
-  if(!/[?&]manual=1/.test(location.search)) download();
-}).catch(function(){
-  preparing=null;
-  setStatus("تعذّر تجهيز الملف. تحقق من الاتصال وحاول مرة أخرى.");
+btn.addEventListener("click",function(){ btn.disabled=true; setStatus("جارٍ تجهيز الملف والتحقق منه…"); download().then(function(){btn.disabled=false;}); });
+versionReady.then(function(){
+  setStatus("اضغط زر التنزيل لبدء تنزيل التطبيق.");
 });
 })();
 </script>
