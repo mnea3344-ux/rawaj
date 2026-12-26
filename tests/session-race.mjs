@@ -1,17 +1,46 @@
 import { readFileSync } from "node:fs";
-const html = readFileSync("index.html", "utf8");
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const html = readFileSync(join(ROOT, "index.html"), "utf8");
+
+// استخراج جسم دالة بعدّ الأقواس مع تجاهل ما داخل النصوص والتعليقات
+// والقوالب، حتى لا يكسر قوس داخل سلسلة الاستخراج (ومعه متغيرات
+// الحالة مثل cloudConflict التي تعرّفها هيئة الاختبار أدناه).
 function extract(name) {
-  const start = html.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error("missing " + name);
-  let i = html.indexOf("{", start), depth = 0;
+  const decl = new RegExp(`(^|[^\\w$])(async\\s+)?function\\s+${name}\\s*\\(`).exec(html);
+  if (!decl) throw new Error("missing " + name);
+  const start = decl.index + decl[1].length;
+  let i = html.indexOf("{", start);
+  if (i < 0) throw new Error("unbalanced " + name);
+  let depth = 0;
   for (let j = i; j < html.length; j++) {
-    if (html[j] === "{") depth++;
-    else if (html[j] === "}" && --depth === 0) return html.slice(start, j + 1);
+    const ch = html[j], next = html[j + 1] || "";
+    if (ch === "/" && next === "/") {
+      const end = html.indexOf("\n", j);
+      j = end < 0 ? html.length : end;
+    } else if (ch === "/" && next === "*") {
+      const end = html.indexOf("*/", j + 2);
+      if (end < 0) break;
+      j = end + 1;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      // سلسلة/قالب: تخطَّ حتى الإغلاق مع احترام الهروب؛ تعبيرات ${}
+      // داخل القالب متوازنة الأقواس بطبيعتها فتخطيها كاملة آمن هنا
+      for (j++; j < html.length; j++) {
+        if (html[j] === "\\") j++;
+        else if (html[j] === ch) break;
+      }
+    } else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return html.slice(start, j + 1);
   }
   throw new Error("unbalanced " + name);
 }
 const helpersStart = html.indexOf("function sessionTag()");
 const helpersEnd = html.indexOf("function resetWorkState()");
+if (helpersStart < 0 || helpersEnd <= helpersStart) {
+  throw new Error("session helpers not found in expected order");
+}
 const helpers = html.slice(helpersStart, helpersEnd);
 
 // Controlled fetch: each call returns a promise we resolve manually.
@@ -61,6 +90,7 @@ const code = `
            get epoch(){return sessionEpoch}, bumpEpoch(){sessionEpoch++},
            refreshIdToken, lookupUser, saveCloud, loadCloud, changeDisplayName, revokeAllSessions, deleteCurrentAccount,
            get cloudLoadedUid(){return cloudLoadedUid}, set cloudLoadedUid(v){cloudLoadedUid=v},
+           get cloudConflict(){return cloudConflict},
            get lastSavedJson(){return lastSavedJson}, get applied(){return applied},
            get statusLog(){return statusLog} };
 `;
@@ -68,6 +98,7 @@ const api = new Function("fetch", "window", code)(globalThis.fetch, { confirm: (
 let fail = 0;
 const check = (name, ok) => { console.log(ok ? "PASS" : "FAIL", name); if (!ok) fail++; };
 const tick = () => new Promise(r => setTimeout(r, 0));
+check("harness defines cloudConflict state", api.cloudConflict === false);
 
 // 1) Refresh started for A, account switches to B, A's late response must not touch B.
 pending = [];

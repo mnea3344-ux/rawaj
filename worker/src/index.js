@@ -40,6 +40,11 @@ function corsHeaders(env, request) {
   return headers;
 }
 
+// كل طلب خارجي بمهلة قصوى حتى لا يعلّق طلب مستخدم على خدمة بطيئة؛
+// إشارة صريحة في init تتغلب على الافتراضية.
+function ft(url, init = {}) {
+  return fetch(url, { ...init, signal: init.signal || AbortSignal.timeout(15000) });
+}
 async function readJsonBody(request, maxBytes = 131072) {
   // قراءة متدفقة بسقف صارم: لا يُحمَّل جسم ضخم كاملاً قبل رفضه
   if (!request.body) return {};
@@ -77,10 +82,10 @@ function logEvent(event, fields = {}) {
 
 const alertSeen = new Map(); // مفتاح الخطأ -> آخر تنبيه (منع إغراق المالك)
 async function sendOwnerAlert(env, text) {
-  const chatId = env.TELEGRAM_NOTIFY_CHAT_ID || env.TELEGRAM_OWNER_USER_ID;
+  const chatId = env.OWNER_TELEGRAM_ID || env.TELEGRAM_NOTIFY_CHAT_ID || env.TELEGRAM_OWNER_USER_ID;
   if (!env.TELEGRAM_BOT_TOKEN || !chatId) return false;
   try {
-    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    const res = await ft(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: chatId, text: text.slice(0, 1000) }),
@@ -116,7 +121,7 @@ async function enqueueOpsJob(env, type, payload) {
     const access = await googleAccessToken(env);
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
-    const res = await fetch(
+    const res = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/opsJobs?documentId=${id}`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         signal: AbortSignal.timeout(8000),
@@ -141,7 +146,7 @@ async function processOpsJobs(env, force = false) {
   let processed = 0;
   try {
     const access = await googleAccessToken(env);
-    const q = await fetch(
+    const q = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         signal: AbortSignal.timeout(10000),
@@ -164,12 +169,20 @@ async function processOpsJobs(env, force = false) {
       const status = doc.fields?.status?.stringValue || "";
       if (status !== "pending" && status !== "processing") continue;
       const attempts = Number(doc.fields?.attempts?.integerValue || 0);
+      if (attempts >= 5) {
+        // استُنفدت المحاولات (مثلاً انهيار بعد المطالبة الأخيرة): dead ولا إعادة معالجة
+        await ft(`https://firestore.googleapis.com/v1/${doc.name}?updateMask.fieldPaths=status`,
+          { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(8000),
+            body: JSON.stringify({ fields: { status: { stringValue: "dead" } } }) }).catch(() => null);
+        continue;
+      }
       const type = doc.fields?.type?.stringValue || "";
       let payload = {};
       try { payload = JSON.parse(doc.fields?.payloadJson?.stringValue || "{}"); } catch {}
       // مطالبة ذرية: pending -> processing بشرط updateTime وبمهلة 5 دقائق لاستعادة المهام العالقة
       const leaseUntil = new Date(nowMs + 300_000).toISOString();
-      const claim = await fetch(
+      const claim = await ft(
         `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
           signal: AbortSignal.timeout(8000),
@@ -186,13 +199,13 @@ async function processOpsJobs(env, force = false) {
       if (type === "owner_alert") ok = await sendOwnerAlert(env, String(payload.text || "تنبيه رواج"));
       const docUrl = `https://firestore.googleapis.com/v1/${doc.name}`;
       if (ok) {
-        await fetch(docUrl, { method: "DELETE", headers: { Authorization: `Bearer ${access}` },
+        await ft(docUrl, { method: "DELETE", headers: { Authorization: `Bearer ${access}` },
           signal: AbortSignal.timeout(8000) });
         logEvent("ops_job_done", { type, attempts: attempts + 1 });
       } else {
         const dead = attempts + 1 >= 5;
         const nextAt = new Date(nowMs + Math.min(3600_000, 60_000 * 2 ** attempts)).toISOString();
-        await fetch(docUrl + "?updateMask.fieldPaths=status&updateMask.fieldPaths=nextAt", {
+        await ft(docUrl + "?updateMask.fieldPaths=status&updateMask.fieldPaths=nextAt", {
           method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
           signal: AbortSignal.timeout(8000),
           body: JSON.stringify({ fields: {
@@ -226,7 +239,7 @@ async function readyCheck(env, request) {
   if (checks.firebase === "configured") {
     try {
       const access = await googleAccessToken(env);
-      const res = await fetch(
+      const res = await ft(
         `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/opsHealth/ping`,
         { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(5000) });
       // 404 يعني Firestore يرد والمستند غير موجود — هذا وصول سليم
@@ -234,7 +247,8 @@ async function readyCheck(env, request) {
     } catch { checks.firestore = "down"; }
   }
   const ok = checks.firestore === "ok" && checks.firebase === "configured";
-  const body = { ok, checks };
+  // Public response is {ok} only — internal check details stay in logs.
+  const body = { ok };
   readyCache = { at: Date.now(), status: ok ? 200 : 503, body };
   logEvent("ready_check", { ok, firestore: checks.firestore });
   return json(env, request, readyCache.status, body);
@@ -244,7 +258,7 @@ async function readyCheck(env, request) {
 let jwksCache = { keys: null, at: 0 };
 async function getJwks() {
   if (jwksCache.keys && Date.now() - jwksCache.at < 3600_000) return jwksCache.keys;
-  const res = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", { signal: AbortSignal.timeout(5000) });
+  const res = await ft("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", { signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error("jwks_failed");
   const data = await res.json();
   if (!Array.isArray(data.keys)) throw new Error("jwks_failed");
@@ -274,21 +288,27 @@ async function verifyIdToken(request, env) {
     payload = b64urlJson(p);
     sigBytes = b64urlToBytes(sig);
   } catch { throw new Error("bad_token"); }
+  if (!header || typeof header !== "object" || !payload || typeof payload !== "object")
+    throw new Error("bad_token");
   const now = Math.floor(Date.now() / 1000);
   if (payload.aud !== PROJECT_ID) throw new Error("bad_aud");
   if (payload.iss !== `https://securetoken.google.com/${PROJECT_ID}`) throw new Error("bad_iss");
   if (header.alg !== "RS256") throw new Error("bad_alg");
   if (typeof payload.sub !== "string" || !payload.sub || typeof payload.exp !== "number" || typeof payload.iat !== "number" || payload.exp < now || payload.iat > now + 300) throw new Error("expired");
-  const keys = await getJwks();
+  let keys;
+  try { keys = await getJwks(); } catch { throw new Error("auth_check_unavailable"); }
   const jwk = keys.find((k) => k.kid === header.kid);
   if (!jwk) throw new Error("bad_kid");
-  const key = await crypto.subtle.importKey(
-    "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
-  );
-  const ok = await crypto.subtle.verify(
-    "RSASSA-PKCS1-v1_5", key, sigBytes,
-    new TextEncoder().encode(`${h}.${p}`)
-  );
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey(
+      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    );
+    ok = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5", key, sigBytes,
+      new TextEncoder().encode(`${h}.${p}`)
+    );
+  } catch { throw new Error("bad_sig"); }
   if (!ok) throw new Error("bad_sig");
   // checkRevoked: جلسة أُلغيت بـ«إنهاء كل الجلسات» (validSince) تُرفض فوراً
   // حتى لو رمزها لسا ما انتهى (auth_time قبل لحظة الإلغاء).
@@ -301,35 +321,32 @@ async function verifyIdToken(request, env) {
 }
 
 
-// validSince لكل مستخدم (ثوانٍ) مع كاش قصير؛ عند فشل الفحص لا نُخزّن 0 حتى لا تمر توكنات ملغاة
+// validSince لكل مستخدم (ثوانٍ) مع كاش قصير. عند تعذر الفحص نُغلق
+// (fail-closed): يُرفض الطلب مؤقتاً بـ503 بدل تمرير توكن قد يكون ملغى،
+// ولا تُخزَّن نتيجة فاشلة في الكاش أبداً.
 const validSinceCache = new Map();
 async function userValidSince(env, uid) {
   const hit = validSinceCache.get(uid);
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
-  let v = 0;
-  let ok = false;
+  let res;
   try {
     const access = await googleAccessToken(env);
-    const res = await fetch(
+    res = await ft(
       `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
       { method: "POST",
         signal: AbortSignal.timeout(6000),
         headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ localId: [uid] }) });
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      const u = data.users && data.users[0];
-      if (u && u.validSince) v = Number(u.validSince) || 0;
-      ok = true;
-    }
-  } catch { /* لا نخزّن نتيجة فاشلة في الكاش */ }
-  if (ok) {
-    if (validSinceCache.size > 1000) validSinceCache.clear();
-    validSinceCache.set(uid, { v, at: Date.now() });
-    return v;
-  }
-  // إذا كان لدينا قيمة إلغاء سابقة محفوظة نستخدمها، وإلا نسمح مؤقتاً بآخر قيمة دون تسميم الكاش
-  return hit ? hit.v : 0;
+  } catch { throw new Error("auth_check_unavailable"); }
+  if (!res.ok) throw new Error("auth_check_unavailable");
+  const data = await res.json().catch(() => null);
+  if (!data) throw new Error("auth_check_unavailable");
+  const u = data.users && data.users[0];
+  if (!u || u.disabled) throw new Error("token_revoked");
+  const v = u.validSince ? Number(u.validSince) || 0 : 0;
+  if (validSinceCache.size > 1000) validSinceCache.clear();
+  validSinceCache.set(uid, { v, at: Date.now() });
+  return v;
 }
 // ---------- الأجهزة المرتبطة ----------
 function deviceDocUrl(uid, deviceId) {
@@ -344,7 +361,7 @@ async function devicesRegister(env, request) {
   if (!deviceId) return json(env, request, 400, { error: "bad_device" });
   const access = await googleAccessToken(env);
   const url = deviceDocUrl(user.sub, deviceId);
-  const cur = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+  const cur = await ft(url, { headers: { Authorization: `Bearer ${access}` } });
   const curData = cur.ok ? await cur.json().catch(() => ({})) : {};
   const f = curData.fields || {};
   const revoked = !!(f.revoked && f.revoked.booleanValue);
@@ -358,7 +375,7 @@ async function devicesRegister(env, request) {
     lastSeen: { timestampValue: now }, revoked: { booleanValue: false },
   };
   const mask = Object.keys(fields).map((k) => "updateMask.fieldPaths=" + k).join("&");
-  const res = await fetch(url + "?" + mask, { method: "PATCH",
+  const res = await ft(url + "?" + mask, { method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields }) });
   if (!res.ok) return json(env, request, 502, { error: "device_register_failed" });
@@ -369,10 +386,10 @@ async function devicesList(env, request) {
   if (!user.email_verified && user.provider !== "x") return json(env, request, 403, { error: "email_not_verified" });
   if (await rateLimitedDurable(env, "devlist:" + user.sub, 240, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const access = await googleAccessToken(env);
-  const q = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+  const q = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
-        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 200 } }) });
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 500 } }) });
   if (!q.ok) return json(env, request, 502, { error: "devices_failed" });
   const rows = await q.json();
   const devices = (Array.isArray(rows) ? rows : []).filter((r) => r.document).map((r) => {
@@ -394,7 +411,7 @@ async function devicesRevoke(env, request) {
   if (!deviceId) return json(env, request, 400, { error: "bad_device" });
   const access = await googleAccessToken(env);
   const now = new Date().toISOString();
-  const res = await fetch(deviceDocUrl(user.sub, deviceId) + "?updateMask.fieldPaths=revoked&updateMask.fieldPaths=revokedAt",
+  const res = await ft(deviceDocUrl(user.sub, deviceId) + "?updateMask.fieldPaths=revoked&updateMask.fieldPaths=revokedAt",
     { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ fields: { revoked: { booleanValue: true }, revokedAt: { timestampValue: now } } }) });
   if (!res.ok) return json(env, request, 502, { error: "revoke_failed" });
@@ -408,7 +425,7 @@ async function revokeSessions(env, request) {
   if (await rateLimitedDurable(env, "revoke:" + user.sub, 10, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   const access = await googleAccessToken(env);
   const validSince = String(Math.floor(Date.now() / 1000));
-  const res = await fetch(
+  const res = await ft(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`,
     { method: "POST",
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -451,7 +468,7 @@ async function googleAccessToken(env) {
     "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)
   );
   const jwt = `${unsigned}.${bytesToB64url(new Uint8Array(sig))}`;
-  const res = await fetch("https://oauth2.googleapis.com/token", {
+  const res = await ft("https://oauth2.googleapis.com/token", {
     method: "POST",
     signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -488,7 +505,7 @@ async function createAuthLink(env, type, oobLink, lang) {
   const id = await sha256Hex(token);
   const access = await googleAccessToken(env);
   const now = Date.now();
-  const res = await fetch(
+  const res = await ft(
     `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/authLinks?documentId=${id}`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ fields: {
@@ -512,12 +529,12 @@ async function consumeAuthLink(env, request, type) {
   const id = await sha256Hex(token);
   const access = await googleAccessToken(env);
   const docUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/authLinks/${id}`;
-  const got = await fetch(docUrl, { headers: { Authorization: `Bearer ${access}` } });
+  const got = await ft(docUrl, { headers: { Authorization: `Bearer ${access}` } });
   if (!got.ok) return json(env, request, 410, { error: "link_invalid_or_expired" });
   const doc = await got.json(); const f = doc.fields || {};
   if (f.type?.stringValue !== type || f.used?.booleanValue || Date.parse(f.expiresAt?.timestampValue || "") <= Date.now())
     return json(env, request, 410, { error: "link_invalid_or_expired" });
-  const claim = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
+  const claim = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
     method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ writes: [{ update: { name: doc.name, fields: {
       used: { booleanValue: true }, usedAt: { timestampValue: new Date().toISOString() } } },
@@ -529,7 +546,7 @@ async function consumeAuthLink(env, request, type) {
   const payload = type === "verify" ? { oobCode } : { oobCode, newPassword: password };
   let res;
   try {
-    res = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}`, {
+    res = await ft(`https://identitytoolkit.googleapis.com/v1/${endpoint}`, {
       method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify(payload) });
   } catch { res = null; }
@@ -537,7 +554,7 @@ async function consumeAuthLink(env, request, type) {
     const data = res ? await res.json().catch(() => ({})) : {};
     const code = String(data?.error?.message || "");
     if (!res || res.status >= 500) {
-      await fetch(docUrl + "?updateMask.fieldPaths=used", { method: "PATCH",
+      await ft(docUrl + "?updateMask.fieldPaths=used", { method: "PATCH",
         headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ fields: { used: { booleanValue: false } } }) }).catch(() => null);
       return json(env, request, 502, { error: "try_again" });
@@ -603,16 +620,53 @@ function verificationEmailHtml(link, opts = {}) {
 </table></td></tr></table></body></html>`;
 }
 
+// إرسال بريد: Mailjet أولاً ثم Brevo احتياطياً عند فشله. يعيد true/false فقط.
+function mailConfigured(env) {
+  const sender = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
+  return Boolean(sender && ((env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) || env.BREVO_API_KEY));
+}
+async function sendMail(env, to, subject, html, text) {
+  const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
+  if (!senderEmail) return false;
+  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
+    try {
+      const res = await ft("https://api.mailjet.com/v3.1/send", {
+        method: "POST", signal: AbortSignal.timeout(10000),
+        headers: { Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
+          "Content-Type": "application/json" },
+        body: JSON.stringify({ Messages: [{ From: { Email: senderEmail, Name: "Rawaj" },
+          To: [{ Email: to }], Subject: subject, HTMLPart: html, TextPart: text }] }),
+      });
+      if (res.ok) return true;
+      logEvent("mailjet_send_failed", { status: res.status });
+    } catch { logEvent("mailjet_send_failed", {}); }
+  }
+  if (env.BREVO_API_KEY) {
+    try {
+      const res = await ft("https://api.brevo.com/v3/smtp/email", {
+        method: "POST", signal: AbortSignal.timeout(10000),
+        headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ sender: { name: "Rawaj", email: senderEmail },
+          to: [{ email: to }], subject, htmlContent: html, textContent: text }),
+      });
+      if (res.ok) return true;
+      logEvent("brevo_send_failed", { status: res.status });
+    } catch { logEvent("brevo_send_failed", {}); }
+  }
+  return false;
+}
+
 async function sendVerification(env, request) {
   const user = await verifyIdToken(request, env);
   if (!user.email) return json(env, request, 400, { error: "no_email" });
   if (await rateLimitedDurable(env, "verify:" + user.sub, 3, 3600_000)) return json(env, request, 429, { error: "rate_limited" });
   if (user.email_verified) return json(env, request, 200, { ok: true, already: true });
+  if (!mailConfigured(env)) return json(env, request, 503, { error: "mail_not_configured" });
   const reqBody = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const lang = authLang(reqBody.lang);
   const c = authCopy(lang, "verify");
   const access = await googleAccessToken(env);
-  const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
+  const linkRes = await ft("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
     method: "POST",
     signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -624,53 +678,15 @@ async function sendVerification(env, request) {
       continueUrl: env.APP_URL || "https://rawaj.top/",
     }),
   });
-  const linkData = await linkRes.json();
-  if (!linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
-  const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
+  const linkData = await linkRes.json().catch(() => ({}));
+  if (!linkRes.ok || !linkData.oobLink) return json(env, request, 502, { error: "link_failed" });
   const rawajLink = await createAuthLink(env, "verify", linkData.oobLink, lang);
   const html = verificationEmailHtml(rawajLink, { lang, type: "verify" });
   const text = `${c.subject}\n${rawajLink}\n${c.intro}`;
-  let mailRes;
-  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
-    mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
-      method: "POST",
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        Messages: [{
-          From: { Email: senderEmail, Name: "Rawaj" },
-          To: [{ Email: user.email }],
-          Subject: c.subject,
-          HTMLPart: html,
-          TextPart: text,
-        }],
-      }),
-    });
-  } else if (env.BREVO_API_KEY) {
-    mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      signal: AbortSignal.timeout(10000),
-      headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sender: { name: "Rawaj", email: senderEmail },
-        to: [{ email: user.email }],
-        subject: c.subject,
-        htmlContent: html,
-        textContent: text,
-      }),
-    });
-  } else {
-    return json(env, request, 503, { error: "mail_not_configured" });
-  }
-  if (!mailRes.ok) {
+  if (!(await sendMail(env, user.email, c.subject, html, text)))
     return json(env, request, 502, { error: "mail_failed" });
-  }
   return json(env, request, 200, { ok: true });
 }
-
 
 async function sendPasswordReset(env, request) {
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
@@ -678,10 +694,12 @@ async function sendPasswordReset(env, request) {
   const lang = authLang(body.lang);
   const c = authCopy(lang, "reset");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(env, request, 400, { error: "bad_email" });
+  // غياب إعداد البريد يُعلن للجميع قبل أي فحص حساب: لا يكشف وجود الحساب
+  if (!mailConfigured(env)) return json(env, request, 503, { error: "mail_not_configured" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (await rateLimitedDurable(env, "reset:" + email, 3, 3600_000) || await rateLimitedDurable(env, "reset-ip:" + ip, 10, 3600_000)) return json(env, request, 200, { ok: true });
   const access = await googleAccessToken(env);
-  const linkRes = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
+  const linkRes = await ft("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode", {
     method: "POST",
     signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -693,54 +711,26 @@ async function sendPasswordReset(env, request) {
       continueUrl: env.APP_URL || "https://rawaj.top/",
     }),
   });
-  const linkData = await linkRes.json();
-  if (!linkData.oobLink) return json(env, request, 200, { ok: true });
+  const linkData = await linkRes.json().catch(() => ({}));
+  if (!linkData.oobLink) {
+    // حساب غير موجود أو خطأ عابر: نفس الرد الخارجي حتى لا نكشف وجود الحساب،
+    // لكن الخطأ العابر يُسجَّل ويُنبَّه المالك بدل ابتلاعه بصمت.
+    if (linkRes.status >= 500) {
+      logEvent("password_reset_link_failed", { status: linkRes.status });
+      await enqueueOpsJob(env, "owner_alert", { text: "تنبيه رواج: تعذّر توليد رابط إعادة تعيين كلمة السر (خطأ خادم عند مزوّد الهوية)." });
+    }
+    return json(env, request, 200, { ok: true });
+  }
   const rawajLink = await createAuthLink(env, "reset", linkData.oobLink, lang);
   const html = verificationEmailHtml(rawajLink, { lang, type: "reset" });
   const text = `${c.subject}\n${rawajLink}\n${c.intro}`;
-  const senderEmail = env.SENDER_EMAIL || env.BREVO_SENDER_EMAIL;
-  let mailRes;
-  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
-    mailRes = await fetch("https://api.mailjet.com/v3.1/send", {
-      method: "POST",
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        Authorization: "Basic " + btoa(`${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        Messages: [{
-          From: { Email: senderEmail, Name: "Rawaj" },
-          To: [{ Email: email }],
-          Subject: c.subject,
-          HTMLPart: html,
-          TextPart: text,
-        }],
-      }),
-    });
-  } else if (env.BREVO_API_KEY) {
-    mailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      signal: AbortSignal.timeout(10000),
-      headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sender: { name: "Rawaj", email: senderEmail },
-        to: [{ email }],
-        subject: c.subject,
-        htmlContent: html,
-        textContent: text,
-      }),
-    });
-  } else {
-    return json(env, request, 503, { error: "mail_not_configured" });
-  }
-  if (!mailRes.ok) {
-    logEvent("password_reset_mail_failed", { status: mailRes.status });
-    return json(env, request, 502, { error: "mail_failed" });
+  if (!(await sendMail(env, email, c.subject, html, text))) {
+    // لا نعيد خطأً هنا حتى لا نكشف أن الحساب موجود؛ نسجّل وننبّه المالك.
+    logEvent("password_reset_mail_failed", {});
+    await enqueueOpsJob(env, "owner_alert", { text: "تنبيه رواج: فشل إرسال بريد إعادة تعيين كلمة السر عبر كل المزوّدين." });
   }
   return json(env, request, 200, { ok: true });
 }
-
 
 // ---------- رصد أخطاء خفيف من المتصفح (بدون محتوى المستخدم) ----------
 async function clientError(env, request) {
@@ -775,7 +765,7 @@ async function clientError(env, request) {
   const fp = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
   const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/clientErrors/${fp}`;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const existing = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+    const existing = await ft(url, { headers: { Authorization: `Bearer ${access}` } });
     let count = 0, updateTime = null, firstAt = new Date().toISOString();
     if (existing.ok) {
       const doc = await existing.json();
@@ -798,7 +788,7 @@ async function clientError(env, request) {
         } },
       updateMask: { fieldPaths: ["message", "source", "line", "ua", "count", "firstAt", "lastAt", "at"] },
       currentDocument: updateTime ? { updateTime } : { exists: false } };
-    const commit = await fetch(
+    const commit = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ writes: [write] }) });
@@ -815,7 +805,7 @@ function firestoreDocUrl(uid) {
 }
 async function readUserWork(env, uid) {
   const access = await googleAccessToken(env);
-  const res = await fetch(firestoreDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+  const res = await ft(firestoreDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
   if (res.status === 404) return { access, work: null };
   if (!res.ok) throw new Error("firestore_read_failed");
   const doc = await res.json();
@@ -825,7 +815,7 @@ async function readUserWork(env, uid) {
   return { access, work };
 }
 async function writeUserWork(access, uid, work) {
-  const res = await fetch(firestoreDocUrl(uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt", {
+  const res = await ft(firestoreDocUrl(uid) + "?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt", {
     method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields: {
@@ -840,7 +830,7 @@ function entitlementDocUrl(uid) {
 }
 async function readEntitlement(env, uid) {
   const access = await googleAccessToken(env);
-  const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+  const res = await ft(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
   if (res.status === 404) return { access, ent: null };
   if (!res.ok) throw new Error("entitlement_read_failed");
   const doc = await res.json();
@@ -869,25 +859,30 @@ async function writeEntitlement(access, uid, ent) {
     unlimited: { booleanValue: !!ent.unlimited },
     updatedAt: { timestampValue: new Date().toISOString() },
   };
+  if (ent.lastBinanceClaim) fields.lastBinanceClaim = { stringValue: String(ent.lastBinanceClaim) };
   fields.billingPeriod = ent.billingPeriod ? { stringValue: ent.billingPeriod } : { nullValue: null };
   fields.expiresAt = ent.expiresAt ? { timestampValue: ent.expiresAt } : { nullValue: null };
   fields.unlimitedExpiresAt = ent.unlimitedExpiresAt ? { timestampValue: ent.unlimitedExpiresAt } : { nullValue: null };
   const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`).join("&");
-  const res = await fetch(entitlementDocUrl(uid) + "?" + mask, {
+  const res = await ft(entitlementDocUrl(uid) + "?" + mask, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields }),
   });
   if (!res.ok) throw new Error("entitlement_write_failed");
 }
-// قائمة بريد المالكين في سرّ Worker (OWNER_BUSINESS_EMAILS، مفصولة بفواصل):
-// لا بريد إلكتروني ثابت داخل الكود العام، والتحقق من بريد موثّق داخل توكن Firebase نفسه.
+// مالك المنصة: لا بريد صريح في الكود العام. إن ضُبط سرّ OWNER_EMAILS
+// (أو الاسم الأقدم OWNER_BUSINESS_EMAILS، مفصولة بفواصل) يُستخدم هو؛
+// وإلا تُقارن بصمة SHA-256 للبريد المُطبَّع (trim + lowercase) ببصمة
+// المالك الثابتة أدناه، فيعمل تقييد الإدارة ببريد المالك الموثّق دون أي إعداد.
+const OWNER_EMAIL_SHA256 = "90dd69e14dae8a18334fe9a7fa148d9fd9348fa222e63d249233ae311acfc245";
 async function isOwnerBusiness(env, user) {
   const email = String(user?.email || "").trim().toLowerCase();
   if (!email || !user?.email_verified) return false;
-  const list = String(env?.OWNER_BUSINESS_EMAILS || "")
+  const list = String(env?.OWNER_EMAILS || env?.OWNER_BUSINESS_EMAILS || "")
     .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return list.includes(email);
+  if (list.length) return list.includes(email);
+  return timingSafeEqual(await sha256Hex(email), OWNER_EMAIL_SHA256);
 }
 async function ensureOwnerEntitlement(env, user) {
   if (!(await isOwnerBusiness(env, user))) return null;
@@ -963,7 +958,7 @@ function applyGrantToEntitlement(ent, grant) {
 async function grantEntitlementByUid(env, uid, grant) {
   const access = await googleAccessToken(env);
   for (let attempt = 0; attempt < 5; attempt++) {
-    const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+    const res = await ft(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
     let ent = null, updateTime = null;
     if (res.ok) { const doc = await res.json(); updateTime = doc.updateTime; ent = parseEntitlementFields(doc.fields || {}); }
     else if (res.status !== 404) throw new Error("entitlement_read_failed");
@@ -979,7 +974,7 @@ async function grantEntitlementByUid(env, uid, grant) {
     fields.expiresAt = next.expiresAt ? { timestampValue: next.expiresAt } : { nullValue: null };
     fields.unlimitedExpiresAt = next.unlimitedExpiresAt ? { timestampValue: next.unlimitedExpiresAt } : { nullValue: null };
     const name = `projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`;
-    const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
+    const commit = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
       method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ writes: [{ update: { name, fields },
         updateMask: { fieldPaths: Object.keys(fields) },
@@ -994,7 +989,7 @@ async function ensurePendingAdminGrant(env, user) {
   if (!email || !user?.email_verified) return null;
   const id = await sha256Hex(email);
   const access = await googleAccessToken(env);
-  const res = await fetch(adminGrantDocUrl(id), { headers: { Authorization: `Bearer ${access}` } });
+  const res = await ft(adminGrantDocUrl(id), { headers: { Authorization: `Bearer ${access}` } });
   if (res.status === 404) return null;
   if (!res.ok) return null;
   const doc = await res.json().catch(() => null);
@@ -1004,7 +999,7 @@ async function ensurePendingAdminGrant(env, user) {
     generations: Number(f.generations?.integerValue || 0),
     durationDays: Number(f.durationDays?.integerValue || 0) };
   // مطالبة ذرية: حذف مشروط حتى لا يُطبق المنح مرتين.
-  const claim = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
+  const claim = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`, {
     method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ writes: [{ delete: doc.name, currentDocument: { updateTime: doc.updateTime } }] }) });
   if (!claim.ok) return null;
@@ -1012,7 +1007,7 @@ async function ensurePendingAdminGrant(env, user) {
     return await grantEntitlementByUid(env, user.sub, grant);
   } catch (e) {
     // إعادة المنح المعلّق حتى لا يضيع عند فشل الكتابة.
-    await fetch(adminGrantDocUrl(id), { method: "PATCH",
+    await ft(adminGrantDocUrl(id), { method: "PATCH",
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ fields: f }) }).catch(() => null);
     throw e;
@@ -1034,7 +1029,7 @@ async function adminGrant(env, request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (!plan && !generations))
     return json(env, request, 400, { error: "bad_request" });
   const access = await googleAccessToken(env);
-  const lookup = await fetch(
+  const lookup = await ft(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ email: [email] }), signal: AbortSignal.timeout(10000) });
@@ -1049,12 +1044,14 @@ async function adminGrant(env, request) {
       plan: ent.plan, unlimited: !!ent.unlimited, extraCredits: ent.extraCredits });
   }
   const id = await sha256Hex(email);
-  const prevRes = await fetch(adminGrantDocUrl(id), { headers: { Authorization: `Bearer ${access}` } });
+  const prevRes = await ft(adminGrantDocUrl(id), { headers: { Authorization: `Bearer ${access}` } });
   const prev = prevRes.ok ? ((await prevRes.json().catch(() => null))?.fields || {}) : {};
   const mergedPlan = plan || prev.plan?.stringValue || "";
   const mergedGenerations = Math.min(100000, generations + Number(prev.generations?.integerValue || 0));
-  const mergedDays = plan ? durationDays : (Number(prev.durationDays?.integerValue || 0) || durationDays);
-  const save = await fetch(adminGrantDocUrl(id), { method: "PATCH",
+  const prevDays = prev.durationDays ? Number(prev.durationDays.integerValue) : NaN;
+  const mergedDays = plan ? durationDays
+    : ([0, 30, 365].includes(prevDays) ? prevDays : durationDays);
+  const save = await ft(adminGrantDocUrl(id), { method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields: {
       email: { stringValue: email }, plan: { stringValue: mergedPlan },
@@ -1093,7 +1090,7 @@ async function adminUsers(env, request) {
   const access = await googleAccessToken(env);
   const params = new URLSearchParams({ maxResults: String(limit) });
   if (pageToken) params.set("nextPageToken", pageToken);
-  const authRes = await fetch(
+  const authRes = await ft(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchGet?${params}`,
     { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(10000) });
   if (!authRes.ok) return json(env, request, 502, { error: "admin_users_failed" });
@@ -1109,7 +1106,7 @@ async function adminUsers(env, request) {
       names.push(`projects/${PROJECT_ID}/databases/(default)/documents/entitlements/${uid}`);
       names.push(`projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}`);
     }
-    const batchRes = await fetch(
+    const batchRes = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:batchGet`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ documents: names,
@@ -1138,7 +1135,7 @@ async function adminUsers(env, request) {
   // آخر ظهور جهاز معروف لهذه الصفحة فقط.
   const deviceSeen = new Map();
   if (uids.length) {
-    const q = await fetch(
+    const q = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
@@ -1182,7 +1179,7 @@ async function adminUsers(env, request) {
 async function reserveCredit(env, uid) {
   const access = await googleAccessToken(env);
   for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+    const res = await ft(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
     let ent = null, updateTime = null;
     if (res.ok) { const doc = await res.json(); updateTime = doc.updateTime;
       const f = doc.fields || {};
@@ -1202,7 +1199,7 @@ async function reserveCredit(env, uid) {
         creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
       updateMask: { fieldPaths: ["plan","credits","extraCredits","unlimited","creditPeriod","updatedAt"] },
       currentDocument: updateTime ? { updateTime } : { exists: false } };
-    const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+    const commit = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ writes: [write] }) });
     if (commit.ok) return { access, ps: { ...ps, credits: ps.credits - 1, baseCredits: nextBase, extraCredits: nextExtra }, reserved: true, source };
@@ -1220,7 +1217,7 @@ async function refundCredit(env, uid, plan, period, source = "base") {
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const access = await googleAccessToken(env);
-      const res = await fetch(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+      const res = await ft(entitlementDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
       if (res.status === 404) return true;
       if (!res.ok) continue;
       const doc = await res.json();
@@ -1244,7 +1241,7 @@ async function refundCredit(env, uid, plan, period, source = "base") {
           creditPeriod: { stringValue: ps.period }, updatedAt: { timestampValue: new Date().toISOString() } } },
         updateMask: { fieldPaths: ["plan","credits","extraCredits","creditPeriod","updatedAt"] },
         currentDocument: { updateTime: doc.updateTime } };
-      const commit = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
+      const commit = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
           body: JSON.stringify({ writes: [write] }) });
       if (commit.ok) return true;
@@ -1258,7 +1255,7 @@ async function recordPendingRefund(env, uid, plan, period, source = "base") {
   try {
     const access = await googleAccessToken(env);
     const id = `${uid}_${crypto.randomUUID()}`;
-    const res = await fetch(
+    const res = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/pendingRefunds?documentId=${encodeURIComponent(id)}`,
       { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ fields: {
@@ -1272,7 +1269,7 @@ async function recordPendingRefund(env, uid, plan, period, source = "base") {
 }
 async function listPendingRefunds(env, uid) {
   const access = await googleAccessToken(env);
-  const res = await fetch(
+  const res = await ft(
     `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ structuredQuery: {
@@ -1297,7 +1294,7 @@ async function reconcilePendingRefunds(env, uid) {
       // مطالبة ذرية بالمستند قبل الإرجاع: حذف مشروط بـupdateTime، فطلبان
       // متزامنان لا يرجعان نفس الرصيد مرتين — واحد فقط ينجح بالمطالبة.
       const access = await googleAccessToken(env);
-      const claim = await fetch(
+      const claim = await ft(
         `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
           body: JSON.stringify({ writes: [{ delete: doc.name,
@@ -1339,58 +1336,78 @@ async function deleteAccount(env, request) {
   if (REASONS.includes(body.reason)) {
     try {
       const rid = crypto.randomUUID();
-      await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/deletionReasons?documentId=${rid}`, {
+      await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/deletionReasons?documentId=${rid}`, {
         method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
         body: JSON.stringify({ fields: { reason: { stringValue: body.reason }, at: { timestampValue: new Date().toISOString() } } }),
       });
     } catch { /* السبب اختياري ولا يعطّل الحذف */ }
   }
   // 1) Delete the user's Firestore document (all saved work + plan).
-  const delDoc = await fetch(firestoreDocUrl(user.sub), {
+  const delDoc = await ft(firestoreDocUrl(user.sub), {
     method: "DELETE", headers: { Authorization: `Bearer ${access}` },
   });
   if (!delDoc.ok && delDoc.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
   // 1b) Delete linked social tokens + entitlement (server-only docs).
   for (const url of [socialDocUrl(user.sub), entitlementDocUrl(user.sub)]) {
-    const r = await fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    const r = await ft(url, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
     if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
   }
-  // 1c) Delete any pending-refund records for this account.
-  try {
-    for (const doc of await listPendingRefunds(env, user.sub)) {
-      const r = await fetch(`https://firestore.googleapis.com/v1/${doc.name}`,
+  // 1c) تنظيف بدفعات حتى الفراغ (لا سقف دفعة واحدة): إرجاعات معلّقة،
+  // جلسات أجهزة، ومطالبات دفع تُجهَّل (تبقى فقط لمنع إعادة استخدام TxID).
+  // أي فشل هنا يوقف الحذف قبل حذف حساب الدخول، فيمكن إعادة المحاولة.
+  const queryByUid = async (collection, limit) => {
+    const q = await ft(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }],
+          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit } }) });
+    if (!q.ok) return null;
+    const rows = await q.json().catch(() => null);
+    if (!Array.isArray(rows)) return null;
+    return rows.filter((r) => r.document).map((r) => r.document);
+  };
+  for (let batch = 0; batch < 50; batch++) {
+    const docs = await queryByUid("pendingRefunds", 100);
+    if (!docs) return json(env, request, 502, { error: "data_delete_failed" });
+    if (!docs.length) break;
+    for (const doc of docs) {
+      const r = await ft(`https://firestore.googleapis.com/v1/${doc.name}`,
         { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
       if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
     }
-  } catch { return json(env, request, 502, { error: "data_delete_failed" }); }
-  // 1d) Delete device sessions; anonymize payment claims (kept only to block TxID reuse).
-  try {
-    const q = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
-      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "deviceSessions" }],
-          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 200 } }) });
-    if (q.ok) {
-      for (const row of await q.json().catch(() => [])) {
-        if (!row.document) continue;
-        await fetch(`https://firestore.googleapis.com/v1/${row.document.name}`,
-          { method: "DELETE", headers: { Authorization: `Bearer ${access}` } }).catch(() => null);
-      }
+    if (batch === 49) return json(env, request, 502, { error: "data_delete_failed" });
+  }
+  for (let batch = 0; batch < 50; batch++) {
+    const docs = await queryByUid("deviceSessions", 200);
+    if (!docs) return json(env, request, 502, { error: "data_delete_failed" });
+    if (!docs.length) break;
+    for (const doc of docs) {
+      const r = await ft(`https://firestore.googleapis.com/v1/${doc.name}`,
+        { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+      if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
     }
-    const qp = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
-      { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "cryptoPayments" }],
-          where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: user.sub } } }, limit: 200 } }) });
-    if (qp.ok) {
-      for (const row of await qp.json().catch(() => [])) {
-        if (!row.document) continue;
-        await fetch(`https://firestore.googleapis.com/v1/${row.document.name}?updateMask.fieldPaths=uid`,
-          { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ fields: { uid: { stringValue: "deleted" } } }) }).catch(() => null);
-      }
+    if (batch === 49) return json(env, request, 502, { error: "data_delete_failed" });
+  }
+  for (let batch = 0; batch < 50; batch++) {
+    const docs = await queryByUid("cryptoPayments", 200);
+    if (!docs) return json(env, request, 502, { error: "data_delete_failed" });
+    if (!docs.length) break;
+    for (const doc of docs) {
+      const r = await ft(`https://firestore.googleapis.com/v1/${doc.name}?updateMask.fieldPaths=uid`,
+        { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: { uid: { stringValue: "deleted" } } }) });
+      if (!r.ok) return json(env, request, 502, { error: "data_delete_failed" });
     }
-  } catch { /* تنظيف إضافي لا يعطّل الحذف الأساسي */ }
+    if (batch === 49) return json(env, request, 502, { error: "data_delete_failed" });
+  }
+  // 1d) منح إداري معلّق مرتبط بالبريد لا يبقى بعد حذف الحساب
+  if (user.email) {
+    const grantId = await sha256Hex(String(user.email).trim().toLowerCase());
+    const r = await ft(adminGrantDocUrl(grantId),
+      { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    if (!r.ok && r.status !== 404) return json(env, request, 502, { error: "data_delete_failed" });
+  }
   // 2) Delete the Firebase Auth account itself.
-  const delAuth = await fetch(
+  const delAuth = await ft(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchDelete`,
     { method: "POST",
       headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
@@ -1401,10 +1418,10 @@ async function deleteAccount(env, request) {
     return json(env, request, 502, { error: "auth_delete_failed" });
   // تحقق فعلي قبل إعلان النجاح: المستندات محذوفة والحساب غير موجود
   for (const url of [firestoreDocUrl(user.sub), socialDocUrl(user.sub), entitlementDocUrl(user.sub)]) {
-    const chk = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+    const chk = await ft(url, { headers: { Authorization: `Bearer ${access}` } });
     if (chk.status !== 404) return json(env, request, 502, { error: "delete_unverified" });
   }
-  const lookup = await fetch(
+  const lookup = await ft(
     `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ localId: [user.sub] }) });
@@ -1413,6 +1430,7 @@ async function deleteAccount(env, request) {
   if (!lb || (Array.isArray(lb.users) && lb.users.length))
     return json(env, request, 502, { error: "delete_unverified" });
   validSinceCache.delete(user.sub);
+  lastReconcileByUid.delete(user.sub);
   return json(env, request, 200, { ok: true, deleted: true });
 }
 
@@ -1449,7 +1467,7 @@ async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
     const access = await googleAccessToken(env);
     const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/rateLimits/${docId}`;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${access}` } });
+      const res = await ft(url, { headers: { Authorization: `Bearer ${access}` } });
       let count = 0, updateTime = null;
       if (res.ok) {
         const doc = await res.json();
@@ -1463,7 +1481,7 @@ async function rateLimitedDurable(env, key, limit = 30, windowMs = 3600_000) {
           expiresAt: { timestampValue: new Date((bucket + 2) * windowMs).toISOString() } } },
         updateMask: { fieldPaths: ["count", "expiresAt"] },
         currentDocument: updateTime ? { updateTime } : { exists: false } };
-      const commit = await fetch(
+      const commit = await ft(
         `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
         { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
           body: JSON.stringify({ writes: [write] }) });
@@ -1547,9 +1565,14 @@ function metaConfigured(env) { return Boolean(env.META_APP_ID && env.META_APP_SE
 function socialDocUrl(uid) {
   return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/socialAccounts/${encodeURIComponent(uid)}`;
 }
-async function socialKey(env) {
-  const material = new TextEncoder().encode("rawaj-social:" + (env.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
-  const digest = await crypto.subtle.digest("SHA-256", material);
+// مفتاح تشفير التوكنات: سرّ مخصص SOCIAL_TOKEN_KEY إن ضُبط، وإلا الاشتقاق
+// الأقدم من سرّ حساب الخدمة (توافق خلفي). فك التشفير يجرّب المخصص ثم
+// الأقدم، فلا تضيع خزائن محفوظة قبل ضبط السرّ المخصص.
+async function socialKey(env, legacy = false) {
+  const secret = !legacy && env.SOCIAL_TOKEN_KEY
+    ? "rawaj-social-key:" + env.SOCIAL_TOKEN_KEY
+    : "rawaj-social:" + (env.FIREBASE_SERVICE_ACCOUNT_JSON || "");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
   return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 function bytesToB64(bytes) {
@@ -1567,24 +1590,38 @@ async function decryptSocial(env, stored) {
   const [ivB64, dataB64] = stored.split(".");
   const iv = Uint8Array.from(atob(ivB64), (c) => c.charCodeAt(0));
   const data = Uint8Array.from(atob(dataB64), (c) => c.charCodeAt(0));
-  const key = await socialKey(env);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
-  return JSON.parse(new TextDecoder().decode(plain));
+  const tries = env.SOCIAL_TOKEN_KEY ? [false, true] : [true];
+  let lastErr = null;
+  for (const legacy of tries) {
+    try {
+      const key = await socialKey(env, legacy);
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+      return JSON.parse(new TextDecoder().decode(plain));
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("social_decrypt_failed");
 }
 async function readSocial(env, uid) {
   const access = await googleAccessToken(env);
-  const res = await fetch(socialDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
+  const res = await ft(socialDocUrl(uid), { headers: { Authorization: `Bearer ${access}` } });
   if (res.status === 404) return { access, data: {} };
   if (!res.ok) throw new Error("social_read_failed");
   const doc = await res.json();
   const stored = doc?.fields?.vault?.stringValue;
   let data = {};
-  try { data = stored ? (await decryptSocial(env, stored)) || {} : {}; } catch { data = {}; }
+  if (stored) {
+    try { data = (await decryptSocial(env, stored)) || {}; }
+    catch {
+      // خزانة لا تُفك: خطأ صريح بدل {} صامت قد يُكتب فوقه فيضيع الربط
+      logEvent("social_vault_decrypt_failed", {});
+      throw new Error("social_decrypt_failed");
+    }
+  }
   return { access, data };
 }
 async function writeSocial(env, access, uid, data) {
   const vault = await encryptSocial(env, data);
-  const res = await fetch(socialDocUrl(uid) + "?updateMask.fieldPaths=vault&updateMask.fieldPaths=updatedAt", {
+  const res = await ft(socialDocUrl(uid) + "?updateMask.fieldPaths=vault&updateMask.fieldPaths=updatedAt", {
     method: "PATCH",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields: {
@@ -1669,7 +1706,7 @@ async function socialCallback(env, request, provider) {
       client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET,
       redirect_uri: callbackUrl(request, provider), code,
     });
-    const tokenRes = await fetch(`${GRAPH}/oauth/access_token?${tokenParams}`, { signal: AbortSignal.timeout(10000) });
+    const tokenRes = await ft(`${GRAPH}/oauth/access_token?${tokenParams}`, { signal: AbortSignal.timeout(10000) });
     const tokenData = await tokenRes.json();
     if (!tokenData.access_token) return socialRedirect(env, provider, "failed");
     // Exchange for a long-lived user token (best effort).
@@ -1678,12 +1715,12 @@ async function socialCallback(env, request, provider) {
       grant_type: "fb_exchange_token", client_id: env.META_APP_ID,
       client_secret: env.META_APP_SECRET, fb_exchange_token: userToken,
     });
-    const longRes = await fetch(`${GRAPH}/oauth/access_token?${longParams}`, { signal: AbortSignal.timeout(10000) });
+    const longRes = await ft(`${GRAPH}/oauth/access_token?${longParams}`, { signal: AbortSignal.timeout(10000) });
     const longData = await longRes.json().catch(() => ({}));
     if (longData.access_token) userToken = longData.access_token;
-    const meRes = await fetch(`${GRAPH}/me?fields=id,name`, { headers: { Authorization: `Bearer ${userToken}` }, signal: AbortSignal.timeout(10000) });
+    const meRes = await ft(`${GRAPH}/me?fields=id,name`, { headers: { Authorization: `Bearer ${userToken}` }, signal: AbortSignal.timeout(10000) });
     const me = await meRes.json().catch(() => ({}));
-    const pagesRes = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`, { headers: { Authorization: `Bearer ${userToken}` }, signal: AbortSignal.timeout(10000) });
+    const pagesRes = await ft(`${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`, { headers: { Authorization: `Bearer ${userToken}` }, signal: AbortSignal.timeout(10000) });
     const pagesData = await pagesRes.json().catch(() => ({}));
     const pages = (pagesData.data || []).map((pg) => ({
       id: pg.id, name: pg.name, token: pg.access_token,
@@ -1764,13 +1801,13 @@ async function fetchMetaEntry(env, userToken) {
       grant_type: "fb_exchange_token", client_id: env.META_APP_ID,
       client_secret: env.META_APP_SECRET, fb_exchange_token: userToken,
     });
-    const longData = await (await fetch(`${GRAPH}/oauth/access_token?${longParams}`, { signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
+    const longData = await (await ft(`${GRAPH}/oauth/access_token?${longParams}`, { signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
     if (longData.access_token) token = longData.access_token;
   }
-  const me = await (await fetch(`${GRAPH}/me?fields=id,name,email`,
+  const me = await (await ft(`${GRAPH}/me?fields=id,name,email`,
     { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
   if (!me.id) return null;
-  const pagesData = await (await fetch(
+  const pagesData = await (await ft(
     `${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50`,
     { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
   const pages = (pagesData.data || []).map((pg) => ({
@@ -1822,11 +1859,18 @@ async function socialDisconnect(env, request) {
   const body = await readJsonBody(request).catch((e) => { if (e && e.message === "too_large") throw e; return {}; });
   const provider = ["facebook", "instagram", "google", "microsoft", "yahoo", "x"]
     .includes(body.provider) ? body.provider : "facebook";
-  const { access, data } = await readSocial(env, user.sub);
+  let access, data;
+  try { ({ access, data } = await readSocial(env, user.sub)); }
+  catch (e) {
+    if (!e || e.message !== "social_decrypt_failed") throw e;
+    access = await googleAccessToken(env);
+    await ft(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    return json(env, request, 200, { ok: true, ...publicSocial({}) });
+  }
   delete data[provider];
   if (data.pending && data.pending.provider === provider) delete data.pending;
   if (!["facebook","instagram","google","microsoft","yahoo","x"].some((k) => data[k])) {
-    if (!data.pending) await fetch(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
+    if (!data.pending) await ft(socialDocUrl(user.sub), { method: "DELETE", headers: { Authorization: `Bearer ${access}` } });
     else await writeSocial(env, access, user.sub, data);
   } else {
     await writeSocial(env, access, user.sub, data);
@@ -1834,7 +1878,7 @@ async function socialDisconnect(env, request) {
   return json(env, request, 200, { ok: true, ...publicSocial(data) });
 }
 async function graphPost(path, token, params) {
-  const res = await fetch(`${GRAPH}/${path}`, {
+  const res = await ft(`${GRAPH}/${path}`, {
     method: "POST",
     signal: AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1972,7 +2016,7 @@ async function xLoginCallback(env, request) {
     const { v: verifier, n: nonce } = await xOpenState(env, url.searchParams.get("state"));
     const cookie = /(?:^|;\s*)rawaj_x_nonce=([^;]+)/.exec(request.headers.get("Cookie") || "");
     if (!nonce || !cookie || !timingSafeEqual(cookie[1], nonce)) return xRedirect("xlogin_error=browser_mismatch");
-    const tokenRes = await fetch("https://api.x.com/2/oauth2/token", {
+    const tokenRes = await ft("https://api.x.com/2/oauth2/token", {
       method: "POST",
       signal: AbortSignal.timeout(10000),
       headers: {
@@ -1986,7 +2030,7 @@ async function xLoginCallback(env, request) {
     });
     const token = await tokenRes.json().catch(() => ({}));
     if (!tokenRes.ok || !token.access_token) return xRedirect("xlogin_error=token_failed");
-    const meRes = await fetch(
+    const meRes = await ft(
       "https://api.x.com/2/users/me?user.fields=name,username,profile_image_url",
       { headers: { Authorization: "Bearer " + token.access_token }, signal: AbortSignal.timeout(10000) });
     const me = await meRes.json().catch(() => ({}));
@@ -2021,11 +2065,24 @@ async function firebaseAuthProxy(request) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     const contentLen = Number(request.headers.get("Content-Length") || 0);
     if (contentLen > 131072) return new Response("Payload too large", { status: 413 });
-    const buf = await request.arrayBuffer();
-    if (buf.byteLength > 131072) return new Response("Payload too large", { status: 413 });
-    init.body = buf;
+    // قراءة متدفقة بسقف صارم: Content-Length قد يكذب أو يغيب (chunked)
+    if (request.body) {
+      const reader = request.body.getReader();
+      const chunks = []; let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > 131072) { try { await reader.cancel(); } catch {}
+          return new Response("Payload too large", { status: 413 }); }
+        chunks.push(value);
+      }
+      const buf = new Uint8Array(total); let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+      init.body = buf;
+    }
   }
-  const res = await fetch(target, init);
+  const res = await ft(target, init);
   const out = new Headers(res.headers);
   const loc = out.get("location");
   if (loc) out.set("location", loc.replace("https://" + PROJECT_ID + ".firebaseapp.com", "https://rawaj.top"));
@@ -2054,7 +2111,7 @@ function priceUnits(price, decimals) {
     + BigInt((frac + "0".repeat(decimals)).slice(0, decimals) || "0");
 }
 async function verifyTronPayment(txid) {
-  const res = await fetch("https://api.trongrid.io/wallet/gettransactioninfobyid", {
+  const res = await ft("https://api.trongrid.io/wallet/gettransactioninfobyid", {
     method: "POST",
     signal: AbortSignal.timeout(12000),
     headers: { "Content-Type": "application/json" },
@@ -2079,7 +2136,7 @@ async function verifyTronPayment(txid) {
   return { ok: true, amount, timestamp: ts };
 }
 async function bscRpc(method, params) {
-  const res = await fetch("https://bsc-dataseed.binance.org", {
+  const res = await ft("https://bsc-dataseed.binance.org", {
     method: "POST",
     signal: AbortSignal.timeout(12000),
     headers: { "Content-Type": "application/json" },
@@ -2093,6 +2150,7 @@ async function verifyBscPayment(txid) {
   const receipt = await bscRpc("eth_getTransactionReceipt", ["0x" + txid]);
   if (!receipt) return { ok: false, error: "tx_not_found" };
   if (receipt.status !== "0x1") return { ok: false, error: "tx_failed" };
+  if (!receipt.blockNumber) return { ok: false, error: "tx_pending" };
   const latest = parseInt(await bscRpc("eth_blockNumber", []), 16);
   if (latest - parseInt(receipt.blockNumber, 16) < 3)
     return { ok: false, error: "tx_pending" };
@@ -2148,7 +2206,7 @@ async function binanceVerify(env, request) {
   const access = await googleAccessToken(env);
   const claimId = network + "_" + txid;
   const claimName = `projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}`;
-  const claim = await fetch(
+  const claim = await ft(
     `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,
     { method: "POST", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ writes: [{ update: { name: claimName, fields: {
@@ -2164,11 +2222,11 @@ async function binanceVerify(env, request) {
       return json(env, request, 502, { error: "payment_store_unavailable" });
     }
     // موجودة قبل: لنفس الحساب ونفس الخطة وغير مفعّلة = إعادة محاولة تفعيل فقط.
-    const existing = await fetch(
+    const existing = await ft(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}`,
       { headers: { Authorization: `Bearer ${access}` } });
     if (!existing.ok) {
-      return json(env, request, existing.status === 404 ? 502 : 502, { error: "payment_store_unavailable" });
+      return json(env, request, 502, { error: "payment_store_unavailable" });
     }
     const doc = await existing.json().catch(() => null);
     const f = doc && doc.fields || {};
@@ -2180,10 +2238,21 @@ async function binanceVerify(env, request) {
       return json(env, request, 409, { error: "tx_already_used" });
   }
   const days = billingPeriod === "yearly" ? 365 : 30;
+  // علامة عدم تكرار: إن طُبّقت هذه العملية على الاستحقاق سابقاً وفشل فقط
+  // وسمها activated، لا نمدّد المدة مرة ثانية عند إعادة المحاولة.
+  let alreadyApplied = false;
+  {
+    const chk = await ft(entitlementDocUrl(user.sub), { headers: { Authorization: `Bearer ${access}` } });
+    if (chk.ok) {
+      const chkDoc = await chk.json().catch(() => null);
+      alreadyApplied = chkDoc?.fields?.lastBinanceClaim?.stringValue === claimId;
+    }
+  }
   const base = currentActive && ent.plan === plan ? Date.parse(ent.expiresAt) : Date.now();
-  const expiresAt = new Date(base + days * 86400_000).toISOString();
+  const expiresAt = alreadyApplied && ent?.expiresAt
+    ? ent.expiresAt : new Date(base + days * 86400_000).toISOString();
   const period = new Date().toISOString().slice(0, 7);
-  await writeEntitlement(access, user.sub, {
+  if (!alreadyApplied) await writeEntitlement(access, user.sub, {
     ...(ent || {}),
     plan,
     credits: PLAN_CREDITS[plan],
@@ -2193,12 +2262,16 @@ async function binanceVerify(env, request) {
     extraCredits: ent?.extraCredits || 0,
     unlimited: !!ent?.unlimited,
     unlimitedExpiresAt: ent?.unlimitedExpiresAt || null,
+    lastBinanceClaim: claimId,
   });
-  await fetch(
+  const markRes = await ft(
     `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/cryptoPayments/${claimId}?updateMask.fieldPaths=activated&updateMask.fieldPaths=activatedAt`,
     { method: "PATCH", headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
       body: JSON.stringify({ fields: { activated: { booleanValue: true },
         activatedAt: { timestampValue: new Date().toISOString() } } }) }).catch(() => null);
+  // الخطة فُعّلت فعلاً؛ فشل العلامة يُسجَّل ولا يُفشل الرد (إعادة المحاولة بنفس
+  // الحساب والخطة تعيد التفعيل ذاته دون حرق العملية)
+  if (!markRes || !markRes.ok) logEvent("binance_mark_activated_failed", { network, plan });
   logEvent("binance_payment_activated", { network, plan, billingPeriod });
   return json(env, request, 200, { ok: true, plan, billingPeriod, expiresAt,
     credits: PLAN_CREDITS[plan] + (ent?.extraCredits || 0) });
@@ -2268,8 +2341,10 @@ async function routeRequest(request, env, ctx) {
     } catch (e) {
       const msg = String(e && e.message || e);
       const AUTH_ERRORS = new Set(["missing_token", "bad_token", "bad_aud", "bad_iss", "bad_alg", "expired", "bad_kid", "bad_sig", "token_revoked"]);
-      const status = msg === "too_large" ? 413 : AUTH_ERRORS.has(msg) ? 401 : 500;
-      return json(env, request, status, { error: status === 401 ? "unauthorized" : status === 413 ? "too_large" : "server_error" });
+      const status = msg === "too_large" ? 413 : AUTH_ERRORS.has(msg) ? 401
+        : msg === "auth_check_unavailable" ? 503 : 500;
+      return json(env, request, status, { error: status === 401 ? "unauthorized"
+        : status === 413 ? "too_large" : status === 503 ? "auth_check_unavailable" : "server_error" });
     }
 }
 

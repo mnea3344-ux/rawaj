@@ -38,8 +38,11 @@ for (const [name, url, expected] of targets) {
     let ok = result.status === expected;
     if (name === "api-ready") {
       try {
+        // /ready مقصود أن يرجع {ok:true} فقط (تصليب: لا تفاصيل داخلية
+        // مثل checks.firestore تُكشف للعامة) — أي حقل إضافي فشل.
         const parsed = JSON.parse(result.body);
-        ok = ok && parsed.ok === true && parsed.checks && parsed.checks.firestore === "ok";
+        ok = ok && parsed.ok === true &&
+          Object.keys(parsed).length === 1;
       } catch { ok = false; }
     }
     if (name === "api-health") {

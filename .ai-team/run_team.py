@@ -116,6 +116,39 @@ def http_json(url, payload, headers):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def extract_content(data):
+    """يستخرج نص الرد بأمان: content قد يكون None أو قائمة أجزاء أو غائباً.
+
+    لا strip() على None أبداً (Issue #7): أي شكل غير متوقع يرجع نصاً
+    فارغاً فيجرّب المستدعي النموذج الاحتياطي بدل الانهيار.
+    """
+    if not isinstance(data, dict):
+        return ""
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return ""
+    first = choices[0]
+    if not isinstance(first, dict):
+        return ""
+    message = first.get("message")
+    if not isinstance(message, dict):
+        return ""
+    content = message.get("content")
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for part in content:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict):
+                text = part.get("text") or part.get("content")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "".join(parts).strip()
+    return ""
+
+
 def ask_model(api_key, member, task, transcript, round_no):
     system = (
         f"أنت {member['name']}، {member['role']} في فريق تطوير منصة رواج "
@@ -147,8 +180,7 @@ def ask_model(api_key, member, task, transcript, round_no):
                 "X-Title": "Rawaj AI Team",
             },
         )
-        content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
-        text = content.strip() if isinstance(content, str) else ""
+        text = extract_content(data)
         if not text:
             raise ValueError("empty_model_response")
         return text
